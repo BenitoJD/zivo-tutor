@@ -15,7 +15,7 @@
   max-height: 90vh;
   overflow: auto;
   background: var(--surface, #ffffff);
-  color: var(--ink, #101828);
+  color: var(--ink, #172317);
   border: 1px solid var(--border, #e4e7ec);
   border-radius: 16px;
   padding: 20px;
@@ -46,8 +46,8 @@
   cursor: pointer;
 }
 .zav-chip[aria-pressed="true"], .zav-btn-primary {
-  background: var(--accent, #2463eb);
-  border-color: var(--accent, #2463eb);
+  background: var(--accent, #c75f38);
+  border-color: var(--accent, #c75f38);
   color: #ffffff;
 }
 .zav-btn[disabled] { opacity: 0.5; cursor: not-allowed; }
@@ -56,7 +56,7 @@
   border: 0;
   padding: 0;
   font: inherit;
-  color: var(--accent, #2463eb);
+  color: var(--accent, #c75f38);
   text-decoration: underline;
   cursor: pointer;
 }
@@ -92,7 +92,7 @@ html[data-theme="dark"] .zav-context {
   font-size: 13.5px;
 }
 .zav-unit[aria-pressed="true"] {
-  border-color: var(--accent, #2463eb);
+  border-color: var(--accent, #c75f38);
   background: rgba(36, 99, 235, 0.08);
 }
 .zav-unit-num {
@@ -174,10 +174,10 @@ html[data-theme="dark"] .zav-context {
 }
 .zav-loop-btn:hover {
   background: var(--soft, #f2f3f5);
-  color: var(--ink, #101828);
+  color: var(--ink, #172317);
 }
 .zav-loop-btn:focus-visible {
-  outline: 2px solid var(--ink, #101828);
+  outline: 2px solid var(--ink, #172317);
   outline-offset: -2px;
 }
 .zav-loop-ico {
@@ -229,7 +229,7 @@ html[data-theme="dark"] .zav-context {
 }
 #zavDailyLoop #reviewOpenBtn.review-open-btn:hover {
   background: var(--soft, #f2f3f5) !important;
-  color: var(--ink, #101828) !important;
+  color: var(--ink, #172317) !important;
   transform: none !important;
   box-shadow: none !important;
 }
@@ -270,7 +270,7 @@ html[data-theme="dark"] .zav-context {
   height: 18px !important;
   padding: 0 5px !important;
   border-radius: 999px !important;
-  background: #fb5b34 !important;
+  background: #c75f38 !important;
   color: #ffffff !important;
   font-size: 10px !important;
   font-weight: 700 !important;
@@ -310,7 +310,7 @@ html[data-theme="dark"] .zav-context {
 .history-new-wrap .review-open-btn:hover {
   background: var(--soft, #f2f3f5) !important;
   border: 0 !important;
-  color: var(--ink, #101828) !important;
+  color: var(--ink, #172317) !important;
   transform: none !important;
   box-shadow: none !important;
 }
@@ -351,7 +351,7 @@ html[data-theme="dark"] .zav-context {
   height: 18px !important;
   padding: 0 5px !important;
   border-radius: 999px !important;
-  background: var(--ink, #101828) !important;
+  background: var(--ink, #172317) !important;
   color: var(--bg, #ffffff) !important;
   font-size: 10px !important;
   font-weight: 700 !important;

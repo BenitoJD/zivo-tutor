@@ -443,8 +443,7 @@ main > section:nth-of-type(even) { background: transparent; }
 .answer {
   background: var(--card);
   border: 1px solid var(--line);
-  border-left: 4px solid var(--clay);
-  border-radius: 20px;
+  border-radius: 22px;
   color: var(--ink-strong);
   padding: 22px 26px;
 }

@@ -19,7 +19,7 @@ html[data-theme="dark"] .cv-card .cr-line.is-wrong-mark .cr-line-no{color:#f08a8
 .cv-conf-row{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:2px 0 8px}
 .cv-mini-label{font-size:10.5px;font-weight:750;letter-spacing:.08em;line-height:1.3;text-transform:uppercase;color:#7b8497}
 .cv-conf-chip,.cv-lang-chip,.cv-mini-btn,.cv-footer-btn{border:1px solid #d7e0ee;border-radius:999px;background:#ffffff;color:#33405a;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:650;line-height:1.2;cursor:pointer}
-.cv-conf-chip.is-chosen,.cv-lang-chip.is-chosen{border-color:var(--blue);background:var(--blue-soft);color:#1d4ed8}
+.cv-conf-chip.is-chosen,.cv-lang-chip.is-chosen{border-color:var(--blue);background:var(--blue-soft);color:#9e4422}
 .cv-conf-chip:disabled,.cv-mini-btn:disabled,.cv-footer-btn:disabled{opacity:.5;cursor:default}
 .cv-conf-chip:hover:not(:disabled),.cv-mini-btn:hover:not(:disabled),.cv-footer-btn:hover:not(:disabled),.cv-lang-chip:hover:not(:disabled){background:#f0f4fb;border-color:#c3d2ec}
 .cv-notes{margin:8px 0 0;padding:9px 11px;border:1px solid #dfe5ef;border-radius:12px;background:#f7f9fc}
@@ -105,7 +105,7 @@ html[data-theme="dark"] .cv-card .cr-line.is-wrong-mark .cr-line-no{color:#f08a8
 .cv-trace-cases{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px}
 .cv-trace-cases[hidden]{display:none!important}
 .cv-trace-case{border:1px solid #d7e0ee;border-radius:999px;background:#ffffff;color:#33405a;padding:4px 9px;font:inherit;font-size:11px;font-weight:650;cursor:pointer}
-.cv-trace-case.is-chosen{border-color:var(--blue);background:var(--blue-soft);color:#1d4ed8}
+.cv-trace-case.is-chosen{border-color:var(--blue);background:var(--blue-soft);color:#9e4422}
 .cv-trace-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:4px}
 .cv-trace-input{font-size:11px;color:#7b8497;overflow-wrap:anywhere}
 .cv-trace-note{margin:4px 0 6px;font-size:12.5px;line-height:1.45;color:#33405a}
@@ -143,13 +143,13 @@ html[data-theme="dark"] .cv-key-row.is-missed .cv-key-dot{color:#ff9b90}
 .cv-lang-filter[hidden]{display:none!important}
 .cv-chooser-loading,.cv-chooser-empty{font-size:11.5px;line-height:1.4;color:#7b8497}
 .cv-chooser-chip{border:1px solid #d7e0ee;border-radius:999px;background:#ffffff;color:#33405a;padding:6px 11px;font:inherit;font-size:12px;font-weight:650;line-height:1.2;cursor:pointer}
-.cv-chooser-chip.is-chosen{border-color:var(--blue);background:var(--blue-soft);color:#1d4ed8}
+.cv-chooser-chip.is-chosen{border-color:var(--blue);background:var(--blue-soft);color:#9e4422}
 .cv-chooser-link{border:0;background:transparent;padding:6px 4px;color:#5b6b86;font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline}
 .cv-chooser-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}
-.cv-chooser-go{border:1px solid var(--blue);border-radius:999px;background:#ffffff;color:#1d4ed8;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.cv-chooser-go{border:1px solid var(--blue);border-radius:999px;background:#ffffff;color:#9e4422;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 .cv-chooser-go.is-primary{background:var(--blue);color:#ffffff}
 .cv-chooser-go:hover{filter:none;background:var(--blue-soft)}
-.cv-chooser-go.is-primary:hover{background:#2457d6;border-color:#2457d6}
+.cv-chooser-go.is-primary:hover{background:#9e4422;border-color:#9e4422}
 .zl-verify-btn{white-space:nowrap}
 html[data-theme="dark"] .cv-verdict,html[data-theme="dark"] .cv-conf-chip,html[data-theme="dark"] .cv-lang-chip,html[data-theme="dark"] .cv-mini-btn,html[data-theme="dark"] .cv-footer-btn,html[data-theme="dark"] .cv-mic-btn,html[data-theme="dark"] .cv-fix-option,html[data-theme="dark"] .cv-line-input{background:#11141b;border-color:rgba(255,255,255,.14);color:#e5ebf5}
 html[data-theme="dark"] .cv-verdict:hover:not(:disabled),html[data-theme="dark"] .cv-conf-chip:hover:not(:disabled),html[data-theme="dark"] .cv-mini-btn:hover:not(:disabled),html[data-theme="dark"] .cv-footer-btn:hover:not(:disabled),html[data-theme="dark"] .cv-fix-option:hover:not(:disabled),html[data-theme="dark"] .cv-mic-btn:hover:not(:disabled){background:#182033;border-color:#6f9bff}

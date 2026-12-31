@@ -153,9 +153,14 @@
       shareBtn.disabled = busy || !files.length || over;
       if (clearBtn) clearBtn.disabled = busy || !files.length;
       if (shareBtn) {
+        var nextLabel = busy ? 'Uploading...' : (share && files.some(function (f) { return f.status === 'error'; }) ? 'Retry upload' : 'Create share link');
         var label = shareBtn.querySelector('span');
-        if (!label) { label = document.createElement('span'); shareBtn.appendChild(label); }
-        label.textContent = busy ? 'Uploading...' : (share && files.some(function (f) { return f.status === 'error'; }) ? 'Retry upload' : 'Create share link');
+        if (!label) {
+          shareBtn.textContent = '';
+          label = document.createElement('span');
+          shareBtn.appendChild(label);
+        }
+        label.textContent = nextLabel;
       }
       if (retryBtn) retryBtn.disabled = busy;
     }

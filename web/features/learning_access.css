@@ -16,10 +16,10 @@
   --zl-surface-2: var(--surface-2, var(--soft, #f6f6f3));
   --zl-ink: var(--ink, #121212);
   --zl-muted: var(--muted, #797977);
-  --zl-accent: var(--blue, #2c65e9);
-  --zl-accent-soft: var(--blue-soft, #edf3ff);
-  --zl-accent-ink: var(--blue-ink, var(--blue, #2c65e9));
-  --zl-focus: var(--focus, var(--blue, #2c65e9));
+  --zl-accent: var(--blue, #c75f38);
+  --zl-accent-soft: var(--blue-soft, #fbe3d9);
+  --zl-accent-ink: var(--blue-ink, var(--blue, #c75f38));
+  --zl-focus: var(--focus, var(--blue, #c75f38));
 }
 html[data-theme="dark"] {
   --zl-ok: #8fe0ad;

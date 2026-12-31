@@ -13,7 +13,7 @@
 .zl-practice-step { font-size: 13px; line-height: 1.4; color: var(--ink, #101828); }
 .zl-practice-step-n { font-weight: 700; margin-right: 6px; }
 .zl-practice-step-text { color: var(--muted, #566176); }
-.zl-practice-tick { margin-left: 6px; font-size: 11px; font-weight: 700; color: #047857; }
+.zl-practice-tick { margin-left: 6px; font-size: 11px; font-weight: 700; color: var(--green, #4a7a35); }
 .zl-practice-slot { margin-bottom: 8px; }
 .zl-practice-slot .zl-textarea { width: 100%; margin-top: 4px; }
 .zl-practice-feedback { min-height: 0; margin: 8px 0; }
@@ -22,8 +22,8 @@
 .zl-practice-twin { border-top: 1px solid var(--line, #e4e7ec); margin-top: 10px; padding-top: 10px; }
 .zl-practice-track { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
 .zl-practice-rung { font-size: 12px; font-weight: 650; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line, #e4e7ec); color: var(--muted, #566176); background: var(--surface, #fff); }
-.zl-practice-rung.is-current { border-color: var(--accent, #2463eb); color: var(--accent, #2463eb); background: var(--accent-soft, #eff4ff); }
-.zl-practice-rung.is-done { color: #047857; border-color: #a7f3d0; }
+.zl-practice-rung.is-current { border-color: var(--clay, #c75f38); color: var(--clay-ink, #8d3f1f); background: var(--clay-soft, #fbe3d9); }
+.zl-practice-rung.is-done { color: var(--green-ink, #2c5627); border-color: var(--green-line, #c4dbb7); background: var(--green-soft, #eaf1e4); }
 .zl-practice-prompt { font-size: 14px; line-height: 1.45; font-weight: 600; margin: 6px 0 8px; color: var(--ink, #101828); }
 .zl-practice-stage .zl-input { width: 100%; margin-bottom: 8px; }
 .zl-practice-model { margin-top: 8px; }

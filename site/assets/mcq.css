@@ -222,8 +222,12 @@ body.mcq-public .mcq-hero h1 {
   font-family: var(--font); font-weight: 500; font-size: clamp(2.1rem, 4.5vw, 3.7rem);
   line-height: 1.02; letter-spacing: -.048em; text-wrap: balance;
 }
-body.mcq-public .mcq-hero .kicker { color: #f8b68f; }
-body.mcq-public .mcq-hero .kicker::before { background: #f8b68f; }
+body.mcq-public .mcq-hero .kicker {
+  color: #8d3f1f;
+  background: rgba(255, 255, 255, .94);
+  border-color: rgba(255, 255, 255, .45);
+}
+body.mcq-public .mcq-hero .kicker::before { background: #c75f38; }
 body.mcq-public .mcq-hero .crumbs {
   display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 18px;
   color: rgba(255, 255, 255, .66); font-family: var(--font); font-size: 11.5px; line-height: 1.5;

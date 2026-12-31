@@ -951,16 +951,40 @@ body.zs-mic-live .composer {
   box-shadow: var(--studio-shadow-sm) !important;
 }
 .pg-btn,
+.pg-btn.is-sm,
+.pg-action,
+.ab-back-btn,
+.ab-skip-btn,
+.ab-btn-danger,
+.dg-refine-row .pg-btn,
+.ns-toolbar .pg-btn,
+.ns-note-actions .pg-btn,
+.dg-toolbar .pg-btn,
+.dg-card-actions .pg-btn,
 .lib-filter,
 .ex-filter-chip,
 .ex-cat,
+.ex-use,
 .lib-pill,
 .rv-pill,
 .ui-chip,
 .style-chip,
 .vocab-filter,
-.review-tab {
+.review-tab,
+.pr-tab,
+.pr-chip,
+.pg-tab,
+.pg-subtab,
+.pg-filter,
+.pg-chip,
+.app-page .pg-card .pg-btn {
   border-radius: 999px !important;
+}
+html[data-theme="dark"] .page-head-art,
+html[data-theme="dark"] .zivo-empty-art-frame,
+html[data-theme="dark"] #pageTools .side-nav-item .side-nav-art {
+  filter: brightness(0.84) contrast(0.96) saturate(0.88) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
 }
 .pg-btn.is-primary,
 .btn-primary,

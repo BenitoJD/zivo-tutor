@@ -1082,55 +1082,58 @@ def build_report_projection(conn, *, days: int = 30, goal_space_id: Optional[int
 # Public HTML rendering (flat, escaped, no scripts)
 # ---------------------------------------------------------------------------
 _SHARE_CSS = """
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("/fonts/inter-latin-var.woff2") format("woff2")}
+:root{color-scheme:light dark;--sh-bg:#f3f3f3;--sh-card:#ffffff;--sh-soft:#f7f6f2;--sh-ink:#172317;--sh-muted:#5d625a;--sh-faint:#7b8077;--sh-line:rgba(23,35,23,.10);--sh-line-soft:rgba(23,35,23,.06);--sh-clay:#c75f38;--sh-clay-ink:#8d3f1f;--sh-clay-soft:#fbe3d9;--sh-font:"Inter",ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+@media(prefers-color-scheme:dark){:root{--sh-bg:#111310;--sh-card:#1a1d18;--sh-soft:#22261f;--sh-ink:#f2f1ea;--sh-muted:#a6a79d;--sh-faint:#84867c;--sh-line:rgba(255,255,255,.10);--sh-line-soft:rgba(255,255,255,.06);--sh-clay:#e07a4f;--sh-clay-ink:#f5b99b;--sh-clay-soft:rgba(224,122,79,.16)}}
 *{box-sizing:border-box}
-body{margin:0;background:#fcfcfa;color:#161616;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;line-height:1.5}
-a{color:#1b4ecb}
-.zsh-page{max-width:920px;margin:0 auto;padding:32px 24px 56px}
-.zsh-head{border-bottom:1px solid #d8d6ce;padding-bottom:16px;margin-bottom:20px}
-.zsh-kicker{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#6c7380;font-weight:700}
-h1{font-size:26px;line-height:1.2;margin:6px 0 8px}
-h2{font-size:17px;margin:26px 0 10px}
+body{margin:0;background:var(--sh-bg);color:var(--sh-ink);font-family:var(--sh-font);line-height:1.58;-webkit-font-smoothing:antialiased}
+a{color:var(--sh-clay-ink);text-underline-offset:3px}
+.zsh-page{max-width:920px;margin:0 auto;padding:36px 24px 64px}
+.zsh-head{border-bottom:1px solid var(--sh-line);padding-bottom:18px;margin-bottom:22px}
+.zsh-kicker{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--sh-clay-ink);font-weight:700}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;letter-spacing:-.035em;font-weight:560;margin:8px 0 10px;color:var(--sh-ink)}
+h2{font-size:18px;letter-spacing:-.02em;font-weight:600;margin:26px 0 10px;color:var(--sh-ink)}
 p{margin:8px 0}
-.zsh-muted{color:#5f6672;font-size:13px}
-.zsh-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
-.zsh-chip{border:1px solid #d8d6ce;background:#ffffff;border-radius:999px;padding:3px 10px;font-size:12px;color:#3e4450}
-.zsh-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
-.zsh-card{border:1px solid #d8d6ce;border-radius:12px;background:#ffffff;padding:12px 14px}
-.zsh-card b{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6c7380;margin-bottom:4px}
-.zsh-big{font-size:22px;font-weight:800}
-.zsh-table-wrap{overflow-x:auto;border:1px solid #d8d6ce;border-radius:12px;background:#ffffff}
+.zsh-muted{color:var(--sh-muted);font-size:13.5px}
+.zsh-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}
+.zsh-chip{border:1px solid var(--sh-line);background:var(--sh-card);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:500;color:var(--sh-muted)}
+.zsh-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+.zsh-card{border:1px solid var(--sh-line);border-radius:20px;background:var(--sh-card);padding:16px 18px}
+.zsh-card b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--sh-faint);margin-bottom:6px}
+.zsh-big{font-size:24px;font-weight:650;letter-spacing:-.03em;color:var(--sh-ink);font-variant-numeric:tabular-nums}
+.zsh-table-wrap{overflow-x:auto;border:1px solid var(--sh-line);border-radius:20px;background:var(--sh-card)}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{padding:8px 10px;border-bottom:1px solid #e8e6df;text-align:left;vertical-align:top}
+th,td{padding:10px 14px;border-bottom:1px solid var(--sh-line-soft);text-align:left;vertical-align:top}
 tr:last-child td{border-bottom:0}
-th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:#6c7380;background:#f5f5f2}
-td.zsh-num,th.zsh-num{text-align:right;white-space:nowrap}
-tr.zsh-selected td{background:#f2f6ff}
-.zsh-note{border:1px solid #d8d6ce;border-radius:12px;background:#ffffff;padding:12px 14px;margin:10px 0;font-size:13.5px}
-.zsh-foot{margin-top:28px;border-top:1px solid #d8d6ce;padding-top:12px;color:#6c7380;font-size:12px}
-.zsh-sheet{border:1px solid #d8d6ce;border-radius:14px;background:#ffffff;padding:24px 26px 30px}
-.zsh-paper-ruled{background:#fffdf7}
-.zsh-paper-grid{background:#fbfbf8}
-.zsh-paper-dotted{background:#fcfcfa}
-.zsh-paper-cornell{background:#fdfcf8}
-.zsh-paper-legal{background:#fffbe8}
-.zsh-paper-blank{background:#ffffff}
-.zsh-paper-two-column{background:#fcfcfa}
-.zsh-paper-kraft{background:#f6efe2}
-.zsh-sheet-head{border-bottom:1px solid #d8d6ce;padding-bottom:12px;margin-bottom:14px}
-.zsh-sheet-title{font-size:25px;font-weight:800;line-height:1.2;margin:0 0 4px}
-.zsh-sheet-sub{font-size:14px;color:#5f6672;margin:0}
-.zsh-section{margin:18px 0 0;padding-top:12px;border-top:1px solid #e8e6df}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--sh-muted);background:var(--sh-soft)}
+td.zsh-num,th.zsh-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.zsh-selected td{background:var(--sh-clay-soft)}
+.zsh-note{border:1px solid var(--sh-line);border-radius:20px;background:var(--sh-card);padding:14px 18px;margin:12px 0;font-size:13.5px}
+.zsh-foot{margin-top:32px;border-top:1px solid var(--sh-line);padding-top:14px;color:var(--sh-faint);font-size:12.5px}
+.zsh-sheet{border:1px solid var(--sh-line);border-radius:26px;background:var(--sh-card);padding:28px 30px 34px;box-shadow:0 1px 2px rgba(23,35,23,.04),0 18px 42px -24px rgba(23,35,23,.12)}
+.zsh-paper-ruled{background:#fffdf7;color:#172317}
+.zsh-paper-grid{background:#fbfbf8;color:#172317}
+.zsh-paper-dotted{background:#fcfcfa;color:#172317}
+.zsh-paper-cornell{background:#fdfcf8;color:#172317}
+.zsh-paper-legal{background:#fffbe8;color:#172317}
+.zsh-paper-blank{background:var(--sh-card)}
+.zsh-paper-two-column{background:#fcfcfa;color:#172317}
+.zsh-paper-kraft{background:#f6efe2;color:#172317}
+.zsh-sheet-head{border-bottom:1px solid var(--sh-line);padding-bottom:14px;margin-bottom:16px}
+.zsh-sheet-title{font-size:28px;font-weight:600;letter-spacing:-.035em;line-height:1.15;margin:0 0 6px}
+.zsh-sheet-sub{font-size:14.5px;color:var(--sh-muted);margin:0}
+.zsh-section{margin:20px 0 0;padding-top:14px;border-top:1px solid var(--sh-line-soft)}
 .zsh-section:first-of-type{border-top:0;padding-top:0}
-.zsh-section h2{font-size:16px;margin:0 0 6px}
+.zsh-section h2{font-size:16.5px;margin:0 0 8px}
 .zsh-points{margin:0;padding-left:20px}
-.zsh-points li{margin:4px 0}
-.zsh-diagram-bar{border-bottom:1px solid #d8d6ce;padding:12px 20px;background:#ffffff}
-.zsh-diagram-title{font-size:18px;font-weight:700;margin:0}
-.zsh-diagram-frame{width:100%;height:calc(100vh - 88px);min-height:360px;background:#ffffff}
+.zsh-points li{margin:5px 0}
+.zsh-diagram-bar{border-bottom:1px solid var(--sh-line);padding:14px 22px;background:var(--sh-card)}
+.zsh-diagram-title{font-size:18px;font-weight:600;letter-spacing:-.02em;margin:0}
+.zsh-diagram-frame{width:100%;height:calc(100vh - 88px);min-height:360px;background:var(--sh-card)}
 .zsh-diagram-frame iframe{display:block;width:100%;height:100%;border:0}
-.zsh-error{border:1px solid #d8d6ce;border-radius:12px;background:#ffffff;padding:16px}
-@media(max-width:640px){.zsh-page{padding:20px 14px 40px}.zsh-cards{grid-template-columns:1fr}.zsh-sheet{padding:18px 16px 22px}}
-@media print{body{background:#ffffff}.zsh-page{max-width:none;padding:0}}
+.zsh-error{border:1px solid var(--sh-line);border-radius:20px;background:var(--sh-card);padding:20px}
+@media(max-width:640px){.zsh-page{padding:20px 14px 44px}.zsh-cards{grid-template-columns:1fr}.zsh-sheet{padding:20px 16px 24px;border-radius:20px}}
+@media print{body{background:#ffffff;color:#172317}.zsh-page{max-width:none;padding:0}.zsh-sheet{box-shadow:none;border-color:#d8d6ce}}
 """
 
 
@@ -1210,30 +1213,31 @@ def render_og_card_svg(card: Dict[str, Any]) -> str:
         'role="img" aria-label="%s">' % esc(title),
         "<title>%s</title>" % esc(title),
         "<desc>%s</desc>" % esc(subtitle or title),
-        "<rect width=\"1200\" height=\"630\" fill=\"#f6f5f1\"/>",
-        "<rect x=\"36\" y=\"36\" width=\"1128\" height=\"558\" rx=\"26\" fill=\"#ffffff\" "
-        "stroke=\"#d8d6ce\" stroke-width=\"2\"/>",
-        "<rect x=\"36\" y=\"36\" width=\"1128\" height=\"10\" fill=\"#2c65e9\"/>",
-        "<text x=\"84\" y=\"122\" font-family=\"Georgia, serif\" font-size=\"44\" font-weight=\"700\" "
-        "fill=\"#171d2b\">zivo</text>",
-        "<text x=\"1116\" y=\"120\" text-anchor=\"end\" font-family=\"Arial, Helvetica, sans-serif\" "
-        "font-size=\"22\" font-weight=\"700\" letter-spacing=\"2\" fill=\"#2c65e9\">%s</text>" % esc(kicker.upper()),
+        "<rect width=\"1200\" height=\"630\" fill=\"#f3f3f3\"/>",
+        "<rect x=\"36\" y=\"36\" width=\"1128\" height=\"558\" rx=\"28\" fill=\"#ffffff\" "
+        "stroke=\"rgba(23,35,23,0.12)\" stroke-width=\"2\"/>",
+        "<rect x=\"84\" y=\"68\" width=\"84\" height=\"6\" rx=\"3\" fill=\"#c75f38\"/>",
+        "<text x=\"84\" y=\"132\" font-family=\"Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif\" "
+        "font-size=\"44\" font-weight=\"600\" letter-spacing=\"-1.5\" fill=\"#172317\">zivo"
+        "<tspan fill=\"#c75f38\">.</tspan></text>",
+        "<text x=\"1116\" y=\"130\" text-anchor=\"end\" font-family=\"Inter, Arial, Helvetica, sans-serif\" "
+        "font-size=\"22\" font-weight=\"700\" letter-spacing=\"2\" fill=\"#c75f38\">%s</text>" % esc(kicker.upper()),
     ]
-    y = 224
+    y = 228
     for line in title_lines:
         parts.append(
-            "<text x=\"84\" y=\"%d\" font-family=\"Georgia, serif\" font-size=\"56\" font-weight=\"700\" "
-            "fill=\"#121212\">%s</text>" % (y, esc(line))
+            "<text x=\"84\" y=\"%d\" font-family=\"Inter, -apple-system, BlinkMacSystemFont, Arial, sans-serif\" "
+            "font-size=\"54\" font-weight=\"600\" letter-spacing=\"-1.6\" fill=\"#172317\">%s</text>" % (y, esc(line))
         )
         y += 66
     y += 4
     for line in sub_lines:
         parts.append(
-            "<text x=\"84\" y=\"%d\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"27\" "
-            "fill=\"#5b6472\">%s</text>" % (y, esc(line))
+            "<text x=\"84\" y=\"%d\" font-family=\"Inter, Arial, Helvetica, sans-serif\" font-size=\"27\" "
+            "fill=\"#5d625a\">%s</text>" % (y, esc(line))
         )
         y += 36
-    stat_y = 512
+    stat_y = 442
     x = 84
     for stat in stats:
         label = _clean_line(stat, 40)
@@ -1241,17 +1245,17 @@ def render_og_card_svg(card: Dict[str, Any]) -> str:
         if x + width > 1116:
             break
         parts.append(
-            "<rect x=\"%d\" y=\"%d\" width=\"%d\" height=\"56\" rx=\"12\" fill=\"#f4f4f2\" "
-            "stroke=\"#d8d6ce\" stroke-width=\"1\"/>" % (x, stat_y, width)
+            "<rect x=\"%d\" y=\"%d\" width=\"%d\" height=\"52\" rx=\"26\" fill=\"#efeddc\" "
+            "stroke=\"rgba(23,35,23,0.10)\" stroke-width=\"1\"/>" % (x, stat_y, width)
         )
         parts.append(
-            "<text x=\"%d\" y=\"%d\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"20\" "
-            "font-weight=\"700\" fill=\"#2c2f36\">%s</text>" % (x + 16, stat_y + 35, esc(label))
+            "<text x=\"%d\" y=\"%d\" font-family=\"Inter, Arial, Helvetica, sans-serif\" font-size=\"20\" "
+            "font-weight=\"600\" fill=\"#172317\">%s</text>" % (x + 20, stat_y + 33, esc(label))
         )
         x += width + 16
     parts.append(
-        "<text x=\"84\" y=\"574\" font-family=\"Arial, Helvetica, sans-serif\" font-size=\"18\" "
-        "fill=\"#7b8391\">Shared from Zivo. The owner can revoke this link at any time.</text>"
+        "<text x=\"84\" y=\"548\" font-family=\"Inter, Arial, Helvetica, sans-serif\" font-size=\"18\" "
+        "fill=\"#7b8077\">Shared from Zivo. The owner can revoke this link at any time.</text>"
     )
     parts.append("</svg>")
     return "".join(parts)

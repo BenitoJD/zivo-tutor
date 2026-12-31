@@ -71,7 +71,7 @@ html[data-theme="dark"] .ab-status.is-error{color:#ffaba0}
 .ab-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .ab-badge{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border-radius:999px;font-size:10.5px;font-weight:600;line-height:1;background:var(--soft);color:var(--muted);white-space:nowrap}
 .ab-badge.is-study{background:rgba(22,128,61,.1);color:#15623b}
-.ab-badge.is-active{background:rgba(37,99,235,.1);color:#1d4ed8}
+.ab-badge.is-active{background:rgba(37,99,235,.1);color:#9e4422}
 .ab-badge.is-ready{background:rgba(22,128,61,.1);color:#15623b}
 .ab-badge.is-failed{background:rgba(185,48,37,.1);color:#9c2c23}
 html[data-theme="dark"] .ab-badge.is-study,html[data-theme="dark"] .ab-badge.is-ready{background:rgba(104,211,145,.14);color:#90dca9}

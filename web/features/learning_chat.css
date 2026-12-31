@@ -11,8 +11,8 @@
   --zl-surface: var(--surface, #ffffff);
   --zl-surface-2: var(--surface-2, #f6f6f3);
   --zl-surface-3: var(--surface-3, #f0f0ed);
-  --zl-blue: #2c65e9;
-  --zl-blue-soft: #edf3ff;
+  --zl-blue: #c75f38;
+  --zl-blue-soft: #fbe3d9;
   --zl-ok: #1f7a4d;
   --zl-ok-bg: #eaf6ef;
   --zl-warn: #8a5b0b;
@@ -23,7 +23,7 @@
   --zl-tint-line: #e6dcc8;
 }
 html[data-theme="dark"] {
-  --zl-bg: var(--bg, #050508);
+  --zl-bg: var(--bg, #111310);
   --zl-ink: var(--ink, #eef1f8);
   --zl-muted: var(--muted, #98a2b8);
   --zl-line: var(--line, rgba(255, 255, 255, 0.14));
