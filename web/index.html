@@ -16049,7 +16049,7 @@ window.addEventListener('keydown', e => {
 document.querySelector('.composer').addEventListener('click', e => { if (voiceMode && e.target && e.target.closest && e.target.closest('.zivo-upload-btn')) exitVoiceMode(); }, true);
 $('newChat').addEventListener('click', () => newChat());
 ['wheel','touchmove','pointerdown','keydown'].forEach(ev => window.addEventListener(ev, () => { if (activeReveal) activeReveal.stopFollow(); }, {passive:true}));
-document.querySelectorAll('.suggestion').forEach(b => b.addEventListener('click', () => { input.value = b.textContent; autosize(); updateSend(); submitFromInput(); }));
+document.querySelectorAll('.suggestion').forEach(b => b.addEventListener('click', () => { input.value = (b.dataset.zsAsk || b.textContent || '').trim(); autosize(); updateSend(); submitFromInput(); }));
 function drawOrb2D(c, t, energy, light, sListen, sThink, sSpeak, sMuted) {
   const cw = c.clientWidth; if (cw < 2) return;
   const dpr = Math.max(window.devicePixelRatio || 1, 2);

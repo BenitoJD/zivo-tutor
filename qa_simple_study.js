@@ -55,7 +55,8 @@ function check(name, ok, detail) {
         artGone: document.querySelectorAll('#welcome .sug-art').length === 0,
         wrapInWelcome: wrap.parentElement.id === 'welcome' && getComputedStyle(wrap).position === 'static',
         navHidden: !vis(document.getElementById('zsChatRow')) && !vis(document.getElementById('reviewOpenBtn')) && !vis(document.getElementById('sideNavToolsBtn')),
-        topClutterHidden: !vis(document.getElementById('zsSpeakBtn')) && !vis(document.getElementById('zsNewChatBtn')) && !document.getElementById('zsMcqLink'),
+        topClutterHidden: !vis(document.getElementById('zsSpeakBtn')) && !vis(document.getElementById('zsNewChatBtn')),
+        mcqShortcut: vis(document.getElementById('zsMcqLink')) && document.getElementById('zsMcqLink').getAttribute('href') === '/mcq/',
         noModalOpen: !document.getElementById('guestLimitOverlay') || document.getElementById('guestLimitOverlay').hidden,
         overflow: document.documentElement.scrollWidth > innerWidth + 1
       };
@@ -66,8 +67,8 @@ function check(name, ok, detail) {
       JSON.stringify(welcome));
     check('welcome shows three plain chips and no photo cards',
       welcome.chips.length === 3 && welcome.artGone && welcome.chips[0] === 'Why is the sky blue?', JSON.stringify(welcome.chips));
-    check('welcome groups the composer and hides empty chrome',
-      welcome.wrapInWelcome && welcome.navHidden && welcome.topClutterHidden && welcome.noModalOpen, JSON.stringify(welcome));
+    check('welcome groups the composer, shows the MCQ shortcut and hides empty chrome',
+      welcome.wrapInWelcome && welcome.navHidden && welcome.topClutterHidden && welcome.mcqShortcut && welcome.noModalOpen, JSON.stringify(welcome));
     check('welcome has no horizontal overflow', !welcome.overflow);
 
     await c.ev(`(() => { const i = document.getElementById('input'); i.value = 'hello'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);

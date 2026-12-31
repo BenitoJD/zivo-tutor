@@ -67,6 +67,7 @@
       speaker: '<path d="M4.5 9.5v5h3.2L12 18V6L7.7 9.5H4.5Z"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6"/><path d="M17.8 6.8a7.4 7.4 0 0 1 0 10.4"/>',
       'speaker-off': '<path d="M4.5 9.5v5h3.2L12 18V6L7.7 9.5H4.5Z"/><path d="M15.6 9.6l4.4 5.2M20 9.6l-4.4 5.2"/>',
       tag: '<path d="M20.4 13.4 13.4 20.4a2 2 0 0 1-2.8 0L3.6 13.4V3.6h9.8l7 7a2 2 0 0 1 0 2.8Z"/><circle cx="7.9" cy="7.9" r="1.2"/>',
+      mcq: '<circle cx="6.5" cy="8" r="1.25" fill="currentColor" stroke="none"/><circle cx="6.5" cy="16" r="1.25" fill="currentColor" stroke="none"/><path d="M10.5 8H19M10.5 16H19"/>',
       slash: '<path d="M5 5l14 14"/>'
     };
     return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (paths[kind] || paths.chat) + '</svg>';
@@ -256,6 +257,15 @@
     top.dataset.zsBuilt = '1';
     var right = top.querySelector('.top-right');
     if (!right) return;
+    if (!$('zsMcqLink')) {
+      right.appendChild(el('a', {
+        id: 'zsMcqLink', class: 'zs-mcq-link', href: '/mcq/',
+        'aria-label': 'Open MCQ practice', title: 'Open MCQ practice'
+      }, [
+        el('span', { class: 'zs-mcq-ico', 'aria-hidden': 'true', html: icon('mcq') }),
+        el('span', { class: 'zs-mcq-label', text: 'MCQ' })
+      ]));
+    }
     if (!$('zsNewChatBtn')) {
       var ncLabel = tr('shell.newChat', 'New chat');
       var newBtn = el('button', {
@@ -336,13 +346,32 @@
     var sug = qs('#welcome .welcome-suggestions');
     if (sug && !sug.dataset.zsPlain) {
       sug.dataset.zsPlain = '1';
-      var chips = ['Why is the sky blue?', 'Teach me basic Spanish', 'Quiz me on animals'];
+      var chips = [
+        {
+          text: 'Why is the sky blue?', tone: 'sky',
+          svg: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3.4v2.2M12 18.4v2.2M3.4 12h2.2M18.4 12h2.2M5.9 5.9l1.6 1.6M16.5 16.5l1.6 1.6M18.1 5.9l-1.6 1.6M7.5 16.5l-1.6 1.6"/></svg>'
+        },
+        {
+          text: 'Teach me basic Spanish', tone: 'lang',
+          svg: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7A3 3 0 0 1 7.5 4h9A3 3 0 0 1 19.5 7v5.4a3 3 0 0 1-3 3H12l-4.2 3.2v-3.2H7.5a3 3 0 0 1-3-3V7Z"/><path d="M8.5 8.5h7M8.5 11.6h4.4"/></svg>'
+        },
+        {
+          text: 'Quiz me on animals', tone: 'quiz',
+          svg: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.1" cy="9.2" r="1.5"/><circle cx="11.7" cy="6.8" r="1.5"/><circle cx="16.4" cy="9.2" r="1.5"/><path d="M7.3 15.4c0-2.2 2.1-4 4.7-4s4.7 1.8 4.7 4c0 1.8-1.5 3.1-3.4 3.1-.5 0-.9-.2-1.3-.2s-.8.2-1.3.2c-1.9 0-3.4-1.3-3.4-3.1Z"/></svg>'
+        }
+      ];
+      var arrow = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6.5l5.5 5.5L13 17.5"/></svg>';
       var keep = qsa('.suggestion', sug);
       keep.forEach(function (b, i) {
         if (i >= chips.length) { b.remove(); return; }
         qsa('.sug-art', b).forEach(function (art) { art.remove(); });
-        b.textContent = chips[i];
-        b.setAttribute('aria-label', 'Ask: ' + chips[i]);
+        var chip = chips[i];
+        b.textContent = '';
+        b.appendChild(el('span', { class: 'zs-sug-ico is-' + chip.tone, 'aria-hidden': 'true', html: chip.svg }));
+        b.appendChild(el('span', { class: 'zs-sug-text', text: chip.text }));
+        b.appendChild(el('span', { class: 'zs-sug-arrow', 'aria-hidden': 'true', html: arrow }));
+        b.dataset.zsAsk = chip.text;
+        b.setAttribute('aria-label', 'Ask: ' + chip.text);
       });
     }
   }
