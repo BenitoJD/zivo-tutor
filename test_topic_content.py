@@ -406,6 +406,47 @@ class TopicContentTests(unittest.TestCase):
                         (catalog_content.KIND_CONTENT, max_before),
                     )
 
+    def test_topic_content_task_serializes_datetime_fields(self):
+        import datetime
+
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                row = conn.execute(
+                    "INSERT INTO catalog.agent_tasks (kind, target, priority, status, dedupe_key, "
+                    "attempts, max_attempts, available_at) VALUES (%s, %s::jsonb, 35, 'queued', %s, "
+                    "0, 3, now() - interval '1 minute') RETURNING id",
+                    (
+                        catalog_content.KIND_CONTENT,
+                        json.dumps({"topic_id": self.topic_id}),
+                        "content:test-datetime:%d" % self.topic_id,
+                    ),
+                ).fetchone()
+        task_id = int(row["id"])
+        fake_result = {
+            "ok": True,
+            "status": "created",
+            "topic_id": self.topic_id,
+            "content": {"title": "QA Content", "sections": [], "summary": "x"},
+            "web_research": {
+                "status": "created",
+                "doc": {"id": 1, "updated_at": datetime.datetime.now(datetime.timezone.utc)},
+                "query": "qa query",
+                "sources": [{"url": "https://en.wikipedia.org/wiki/Test"}],
+                "pages_read": 1,
+            },
+            "usage": {"total_tokens": 10},
+        }
+        with mock.patch.object(catalog_content, "ensure_topic_content", return_value=dict(fake_result)):
+            result = catalog_content.handle_topic_content_task({"task_id": task_id})
+        self.assertEqual(result.get("status"), "done")
+        self.assertEqual(result["web_research"]["doc"]["updated_at"],
+                         fake_result["web_research"]["doc"]["updated_at"].isoformat())
+        with history_db._raw_connect("public") as conn:
+            saved = conn.execute(
+                "SELECT result FROM catalog.agent_tasks WHERE id = %s", (task_id,),
+            ).fetchone()
+        self.assertEqual(saved["result"].get("content_status"), "created")
+
     # ── Prep and public pages ─────────────────────────────────────────────
 
     def test_prep_session_and_public_pages_show_study_content(self):

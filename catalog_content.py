@@ -127,6 +127,22 @@ def _jsonb(value: Any) -> Any:
     return history_db._jsonb(value)
 
 
+def _json_safe(value: Any) -> Any:
+    """Recursively convert datetimes and other non-JSON values for task results."""
+    if isinstance(value, dict):
+        return {str(k): _json_safe(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(v) for v in value]
+    if hasattr(value, "isoformat"):
+        try:
+            return value.isoformat()
+        except Exception:
+            return str(value)
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    return str(value)
+
+
 def _clean_text(value: Any, limit: Optional[int] = None) -> str:
     text = _WS_RE.sub(" ", _DASH_RE.sub("-", str(value if value is not None else ""))).strip()
     if limit and len(text) > int(limit):
@@ -848,6 +864,7 @@ def handle_topic_content_task(payload: Dict[str, Any]) -> Dict[str, Any]:
             "content_status": str(result.get("status") or ""),
         })
         result["content"] = result.get("content") or None
+        result = _json_safe(result)
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
                 conn.execute(
