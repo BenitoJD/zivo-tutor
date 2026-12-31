@@ -289,11 +289,28 @@ html[data-theme="dark"] #historySidebar #sidebarNewChat.zs-new-chat:hover {
   font-weight: 480 !important;
   letter-spacing: -0.01em !important;
 }
-#historySidebar .zs-side-row .zs-side-art,
+#historySidebar .zs-side-row .zs-side-art:not(.zs-side-ico),
 #historySidebar .zs-side-row .sidebar-mini-art,
 #historySidebar #reviewOpenBtn .sidebar-mini-art,
 #historySidebar #sideNavToolsBtn .side-nav-launcher-thumb {
   display: none !important;
+}
+#historySidebar .zs-side-row .zs-side-ico {
+  display: grid !important;
+  place-items: center !important;
+  width: 18px !important;
+  height: 18px !important;
+  flex: 0 0 18px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  opacity: 0.72;
+}
+#historySidebar .zs-side-row:hover .zs-side-ico,
+#historySidebar .zs-side-row.is-active .zs-side-ico {
+  color: var(--ink) !important;
+  opacity: 1;
 }
 #historySidebar #reviewOpenBtn .review-open-ico,
 #historySidebar #sideNavToolsBtn::before,
@@ -810,8 +827,9 @@ html[data-theme="dark"] .composer:focus-within {
   margin: 0 !important;
 }
 html[data-theme="dark"] #pageTools .side-nav-item .side-nav-art {
-  background: #22261f !important;
-  filter: brightness(0.92) saturate(0.9);
+  background: #e2ddd2 !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  filter: brightness(0.84) contrast(1.03) saturate(0.86);
 }
 #pageTools .side-nav-item .side-nav-art img {
   width: 100% !important;

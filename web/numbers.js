@@ -662,10 +662,11 @@
 
     var resultPanel = elm('div', 'nm-panel nm-result-panel');
     if (!state.encode.result) {
-      resultPanel.appendChild(elm('div', 'nm-empty-result'));
-      resultPanel.appendChild(elm('span', 'nm-empty-badge', '00-99'));
-      resultPanel.appendChild(elm('b', '', 'Your encoded number appears here'));
-      resultPanel.appendChild(elm('p', '', 'Enter a number and press Encode number. You will see every chunk, the pegs it uses, and a ready story you can save, play aloud, polish with Zivo and practice.'));
+      var empty = elm('div', 'nm-empty-result');
+      empty.appendChild(elm('span', 'nm-empty-badge', '00-99'));
+      empty.appendChild(elm('b', '', 'Your encoded number appears here'));
+      empty.appendChild(elm('p', '', 'Enter a number and press Encode number. You will see every chunk, the pegs it uses, and a ready story you can save, play aloud, polish with Zivo and practice.'));
+      resultPanel.appendChild(empty);
     } else {
       renderEncodeResult(resultPanel);
     }

@@ -4063,16 +4063,16 @@ html[data-theme="dark"] .ui-empty-note{color:#96a1b6}
 .today-task-list{list-style:none;margin:0;padding:0}
 .today-task-check{width:28px;height:28px;flex:0 0 28px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:#7c8698;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
 .today-task-check.is-done{background:#c75f38;border-color:#c75f38;color:#fff}
-.today-pulse-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:150px;padding:10px 2px 0}
-.today-pulse-col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%;min-width:0}
+.today-pulse-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:auto;min-height:164px;padding:12px 2px 6px;margin-bottom:12px}
+.today-pulse-col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;min-width:0}
 .today-pulse-stack{width:100%;max-width:26px;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:2px;height:108px}
 .today-pulse-stack span{display:block;border-radius:4px 4px 2px 2px;min-height:3px}
 .today-pulse-stack .is-user{background:#c75f38}
 .today-pulse-stack .is-ai{background:#b9ccfb}
 html[data-theme="dark"] .today-pulse-stack .is-ai{background:#2c426b}
-.today-pulse-label{font-size:10px;font-weight:650;color:#5c6678}
+.today-pulse-label{font-size:10.5px;font-weight:650;color:#5c6678;line-height:1.2;min-height:14px}
 html[data-theme="dark"] .today-pulse-label{color:#93a0b6}
-.today-pulse-count{font-size:10.5px;font-weight:700;color:#5e687a;font-variant-numeric:tabular-nums}
+.today-pulse-count{order:-1;font-size:10.5px;font-weight:700;color:#5e687a;font-variant-numeric:tabular-nums;line-height:1.2;min-height:14px}
 .today-continue-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .today-continue-row:last-child{border-bottom:0}
 .today-continue-main{min-width:0;flex:1}
@@ -4247,7 +4247,7 @@ html[data-theme="dark"] .topbar{border-bottom-color:rgba(255,255,255,.07)}
   .vocab-page-side{justify-content:flex-start}
   .plan-form{grid-template-columns:minmax(0,1fr)}
   .today-quick-grid{grid-template-columns:minmax(0,1fr)}
-  .today-pulse-bars{gap:4px;height:132px}
+  .today-pulse-bars{gap:4px;min-height:148px}
   .today-pulse-stack{height:92px}
 }
 @media(max-height:560px){
