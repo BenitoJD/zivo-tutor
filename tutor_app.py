@@ -2618,7 +2618,11 @@ self.addEventListener('activate', function (event) {
   event.waitUntil((async function () {
     try {
       var names = await caches.keys();
-      await Promise.all(names.map(function (name) { return caches.delete(name); }));
+      await Promise.all(names.map(function (name) {
+        // Keep the downloaded on-device speech model across account changes.
+        if (name.indexOf('zivo-tts-model-') === 0) return false;
+        return caches.delete(name);
+      }));
     } catch (e) {}
     try { await self.clients.claim(); } catch (e) {}
     try { await self.registration.unregister(); } catch (e) {}

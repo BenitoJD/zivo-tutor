@@ -287,6 +287,43 @@ function check(name, ok, detail) {
     /Unavailable|reject|could not/i.test(rejectInfo.listenState.error || '') && rejectInfo.listenPlayLabel !== 'Loading…',
     JSON.stringify(rejectInfo));
 
+  // ── 11. On-device replies queue upcoming sentences while playing ────────
+  await ev(`(() => {
+    window.__pcCalls = [];
+    voiceEnabled = true; voiceMode = true; document.body.classList.remove('voice-off'); setState('idle'); window.startRecording = window.__qaOrigStartRecording2 || window.startRecording;
+    window.__qaOrigClientTTS = window.ZivoClientTTS;
+    window.ZivoClientTTS = {
+      available: function () { return true; },
+      warmup: function () { return Promise.resolve(); },
+      status: function () { return { state: 'ready' }; },
+      speak: function (opts) {
+        const text = String((opts && opts.text) || '');
+        window.__pcCalls.push(text);
+        return new Promise(function (resolve) {
+          setTimeout(function () {
+            resolve({ ok: true, client: true, audio_b64: window.__qaWav, audio_sec: 1, speed: 1, timing: null, text: text, cached: false });
+          }, 260);
+        });
+      }
+    };
+    return true;
+  })()`);
+  await ev("(() => { hideWelcome(); setState('thinking'); const reveal = addAssistant('First part. Second part. Third part. Fourth part.', null, 'auto', null, null, null, {}); window.__pcReveal = reveal; window.__pcPlay = playAnswer(null, reveal, 1, { speech_more: true, speech_segments: [{ i: 0, text: 'First part.' }, { i: 1, text: 'Second part.' }, { i: 2, text: 'Third part.' }, { i: 3, text: 'Fourth part.' }], assistant_message_id: 814, reply_text: 'First part. Second part. Third part. Fourth part.', voice: '', voice_language: 'en' }); return true; })()");
+  const queued = await waitFor("window.__pcCalls.length === 3 && window.__pcCalls[0] === 'First part.' && window.__pcCalls[1] === 'Second part.' && window.__pcCalls[2] === 'Third part.'", 1200, 20);
+  const pcPlaying = await waitFor("state === 'speaking' && !audioEl.paused && audioEl.src.indexOf('data:audio/wav') === 0", 3000);
+  await ev("(() => { audioEl.currentTime = audioEl.duration || 1; audioEl.dispatchEvent(new Event('ended')); return true; })()");
+  const nextQueued = await waitFor("window.__pcCalls.length >= 4 && window.__pcCalls[3] === 'Fourth part.'", 1500, 20);
+  await sleep(90);
+  const secondPlaying = await ev("({ state: state, paused: audioEl.paused, calls: window.__pcCalls.slice() })");
+  await ev("skipOngoingVoice(); true");
+  await sleep(750);
+  const prefetchStopped = await ev("({ state: state, paused: audioEl.paused, voicePlaying: document.body.classList.contains('voice-playing'), calls: window.__pcCalls.slice() })");
+  await ev("window.ZivoClientTTS = window.__qaOrigClientTTS; true");
+  check('On-device replies queue the next two sentences ahead, start the next from cache without a wait, and skip still stops cleanly',
+    queued && pcPlaying && nextQueued && secondPlaying.state === 'speaking' && secondPlaying.paused === false && secondPlaying.calls.length >= 4 &&
+    prefetchStopped.state === 'idle' && prefetchStopped.paused === true && prefetchStopped.voicePlaying === false,
+    JSON.stringify({ queued, pcPlaying, nextQueued, secondPlaying, prefetchStopped }));
+
   console.log('\nAUDIO REPEAT SUMMARY: ' + pass + '/' + (pass + fail) + ' checks passed');
   c.close();
   process.exit(fail ? 1 : 0);

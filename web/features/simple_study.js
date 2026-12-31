@@ -347,7 +347,7 @@
       if (cur.length && block && curBlock && block !== curBlock) flush();
       var first = chunks.length === 0;
       var hardMax = first ? 120 : 210;
-      var softMin = first ? 46 : 100;
+      var softMin = first ? 46 : 140;
       var sentenceMin = first ? 24 : 42;
       if (cur.length && curLen + 1 + text.length > hardMax && curLen >= 24) flush();
       if (cur.length) curLen += 1;
@@ -581,14 +581,25 @@
     if (run.manual) toast('Could not read that answer aloud. Try again.');
   }
 
+  function prefetchSpeechAhead(run, idx) {
+    if (!run || run.done || run.seq !== speechRunSeq) return;
+    // Keep two sentence chunks queued in the on-device voice worker so the next
+    // one is already synthesized when this chunk finishes, even on slower phones.
+    for (var k = idx + 1; k <= idx + 2; k++) {
+      if (k < run.chunks.length) fetchSpeechChunk(run, k);
+    }
+  }
+
   function playSpeechChunk(run, idx) {
     if (!run || run.done || run.seq !== speechRunSeq) return;
     if (idx >= run.chunks.length) { finishSpeechRun(run, true); return; }
     var chunk = run.chunks[idx];
-    fetchSpeechChunk(run, idx).then(function (res) {
+    // Request the current chunk first, then queue the next two behind it.
+    var current = fetchSpeechChunk(run, idx);
+    prefetchSpeechAhead(run, idx);
+    current.then(function (res) {
       if (!run || run.done || run.seq !== speechRunSeq) return;
       if (!res || !res.url) { handleSpeechChunkFailure(run, idx); return; }
-      if (idx + 1 < run.chunks.length) fetchSpeechChunk(run, idx + 1);
       var audio = new Audio(res.url);
       run.audio = audio;
       currentAudio = audio;

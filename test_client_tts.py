@@ -144,6 +144,34 @@ class ClientTtsWiringTests(unittest.TestCase):
         self.assertNotIn('Loading the on-device voice', index)
         self.assertNotIn('__zivoTtsLoadingToast', index)
 
+    def test_model_cache_is_device_wide_and_speech_prefetches_ahead(self):
+        worker = (ROOT / 'web' / 'features' / 'tts_worker.js').read_text(encoding='utf-8')
+        client = (ROOT / 'web' / 'features' / 'client_tts.js').read_text(encoding='utf-8')
+        index = (ROOT / 'web' / 'index.html').read_text(encoding='utf-8')
+        simple = (ROOT / 'web' / 'features' / 'simple_study.js').read_text(encoding='utf-8')
+        # Weights and voices live in an origin-wide Cache Storage bucket so a
+        # sign-out or account switch on the same device reuses the download.
+        self.assertIn("const MODEL_CACHE = 'zivo-tts-model-v1'", worker)
+        self.assertIn('caches.open(MODEL_CACHE)', worker)
+        self.assertIn('cache.match(url)', worker)
+        self.assertIn('cache.put(url, res.clone())', worker)
+        self.assertIn('await pruneOldModelCaches()', worker)
+        self.assertIn('cached: !!cached', worker)
+        self.assertIn('Opening the saved on-device voice', client)
+        # Signing out only clears the retired offline-shell caches, and the
+        # legacy service worker retirement leaves the voice model cache alone.
+        self.assertIn("if (name.indexOf('zivo-shell-') === 0 || name === 'zivo-capture-v1')", index)
+        self.assertIn("if (name.indexOf('zivo-tts-model-') === 0) return false;", tutor_app.SW_RETIRE_SCRIPT)
+        self.assertIn('caches.delete(name)', tutor_app.SW_RETIRE_SCRIPT)
+        # On-device reply playback and simple-study read aloud queue upcoming
+        # sentences ahead so speech never waits at punctuation boundaries.
+        self.assertIn('const prefetchOnDevice = !b64 && clientVoiceOk;', index)
+        self.assertIn('prefetchSegmentsFrom(idx + 1);', index)
+        self.assertIn('const end = Math.min(segments.length - 1, start + 1);', index)
+        self.assertIn('function prefetchSpeechAhead(run, idx)', simple)
+        self.assertIn('for (var k = idx + 1; k <= idx + 2; k++)', simple)
+        self.assertIn('var current = fetchSpeechChunk(run, idx);', simple)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

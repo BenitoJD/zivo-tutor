@@ -13108,6 +13108,11 @@ function playAnswer(b64, reveal, baseSpeed, meta) {
       setState('speaking');
       let settled = false, stopped = false, wordOffset = 0, paused = false, held = null, handle = null;
       const segWordCounts = segments.map(function (s) { return Math.max(1, String(s.text || '').trim().split(/\s+/).filter(Boolean).length); });
+      // On-device synthesis stays ahead of playback, so queue the next two
+      // sentences while the current one plays instead of waiting for a pause
+      // before requesting them. Server-audio fallback keeps its sequential loads.
+      const prefetchOnDevice = !b64 && clientVoiceOk;
+      const segCache = {};
       const isCurrent = () => playToken === answerPlaySeq && !settled && !stopped;
       const finish = reading => {
         if (settled) return; settled = true; stopped = true; held = null;
@@ -13138,25 +13143,60 @@ function playAnswer(b64, reveal, baseSpeed, meta) {
           toast('Audio was blocked. Click “Play answer” on the reply.'); finish(true);
         });
       };
+      const segPayload = idx => {
+        const seg = segments[idx] || null;
+        if (!seg || !String(seg.text || '').trim()) return null;
+        const ttsPayload = { text: String(seg.text).slice(0, 6000), speed: audioBaseSpeed };
+        if (meta.voice) ttsPayload.voice = String(meta.voice);
+        if (meta.voice_language) ttsPayload.language = String(meta.voice_language);
+        return ttsPayload;
+      };
+      const loadSegment = idx => {
+        if (!prefetchOnDevice || idx < 0 || idx >= segments.length) return null;
+        if (segCache[idx]) return segCache[idx];
+        const ttsPayload = segPayload(idx);
+        if (!ttsPayload) return null;
+        const pr = Promise.resolve(window.ZivoEta.ttsAsync(ttsPayload)).then(function (res) {
+          const d = res && res.ok ? res.data : null;
+          return (d && d.ok && d.audio_b64) ? d : null;
+        }).catch(function () { return null; });
+        segCache[idx] = pr;
+        return pr;
+      };
+      const prefetchSegmentsFrom = start => {
+        if (!prefetchOnDevice) return;
+        const end = Math.min(segments.length - 1, start + 1);
+        for (let k = start; k <= end; k++) loadSegment(k);
+      };
       const fetchSegment = idx => {
         if (!isCurrent()) return;
-        const seg = (Array.isArray(meta.speech_segments) && meta.speech_segments[idx]) || null;
-        if (seg && seg.text) {
-          const ttsPayload = { text: String(seg.text).slice(0, 6000), speed: audioBaseSpeed };
-          if (meta.voice) ttsPayload.voice = String(meta.voice);
-          if (meta.voice_language) ttsPayload.language = String(meta.voice_language);
-          window.ZivoEta.ttsAsync(ttsPayload)
-            .then(function (res) {
-              if (!isCurrent()) return;
-              const d = res && res.ok ? res.data : null;
-              if (!d || !d.ok || !d.audio_b64) { finish(true); return; }
-              if (paused) { held = { idx: idx, audioB64: d.audio_b64, timing: d.timing || null }; return; }
-              playSegment(idx, d.audio_b64, d.timing || null);
-            })
-            .catch(function () { if (isCurrent()) finish(true); });
+        const seg = segments[idx] || null;
+        if (!seg || !String(seg.text || '').trim()) { finish(true); return; }
+        if (prefetchOnDevice) {
+          // Post the current sentence first, then queue the next two behind it so
+          // the voice worker never sits idle between punctuation boundaries.
+          const pr = loadSegment(idx);
+          prefetchSegmentsFrom(idx + 1);
+          if (!pr) { finish(true); return; }
+          pr.then(function (d) {
+            if (!isCurrent()) return;
+            if (!d || !d.audio_b64) { finish(true); return; }
+            if (paused) { held = { idx: idx, audioB64: d.audio_b64, timing: d.timing || null }; return; }
+            playSegment(idx, d.audio_b64, d.timing || null);
+          });
           return;
         }
-        finish(true);
+        const ttsPayload = segPayload(idx);
+        if (!ttsPayload) { finish(true); return; }
+        window.ZivoEta.ttsAsync(ttsPayload)
+          .then(function (res) {
+            if (!isCurrent()) return;
+            const d = res && res.ok ? res.data : null;
+            if (!d || !d.ok || !d.audio_b64) { finish(true); return; }
+            if (paused) { held = { idx: idx, audioB64: d.audio_b64, timing: d.timing || null }; return; }
+            playSegment(idx, d.audio_b64, d.timing || null);
+          })
+          .catch(function () { if (isCurrent()) finish(true); });
       };
       handle = {
         cancel: function () { finish(false); },
@@ -20007,6 +20047,9 @@ async function clearOfflineCache() {
     if (window.caches && typeof caches.keys === 'function') {
       const names = await caches.keys();
       await Promise.all(names.map(function (name) {
+        // Only legacy offline-shell caches are cleared here. The downloaded
+        // on-device voice model cache (zivo-tts-model-*) stays on the device
+        // so the next account or sign-in reuses it without downloading again.
         if (name.indexOf('zivo-shell-') === 0 || name === 'zivo-capture-v1') {
           try { return caches.delete(name); } catch (e) { return false; }
         }

@@ -453,11 +453,16 @@
       function playPart(idx) {
         if (token !== chatSpeechToken || settled) return;
         if (idx > maxPart) { settle(false); return; }
+        // Request this part first, then queue the next two so playback never
+        // stalls at a sentence or punctuation boundary.
         var p = fetchPart(idx);
+        prefetchPart(idx + 1);
+        prefetchPart(idx + 2);
         Promise.resolve(p).then(function (data) {
           if (token !== chatSpeechToken || settled) return;
           if (!data || !data.audio_b64) { handleFailure(idx); return; }
           prefetchPart(idx + 1);
+          prefetchPart(idx + 2);
           playData(data, idx, false);
         }).catch(function () { if (token === chatSpeechToken && !settled) handleFailure(idx); });
       }

@@ -9,6 +9,9 @@ const ENGINE_URL = '/vendor/neutts/neutts-web.mjs';
 const MODEL_BASE = '/vendor/neutts/models/';
 const VOICE_BASE = '/vendor/neutts/voices/';
 const MODEL_BYTES = 54083840 + 24452704;
+// Device-wide persistent cache (origin scoped, not account scoped). Model and voice
+// assets stay available across page reloads, sign-outs and account switches.
+const MODEL_CACHE = 'zivo-tts-model-v1';
 const VOICES = {
   arthur: { lang: 'en', said: 'People look, but no one ever finds it.' },
   nora: { lang: 'en', said: 'The cell is the basic unit of all living things, and all organisms are' },
@@ -31,35 +34,91 @@ const fail = () => {
 };
 const status = (phase, text) => post({ type: 'status', phase, text });
 
+async function openModelCache() {
+  try {
+    if (typeof caches !== 'undefined' && caches && typeof caches.open === 'function') {
+      return await caches.open(MODEL_CACHE);
+    }
+  } catch (e) {}
+  return null;
+}
+
+async function pruneOldModelCaches() {
+  try {
+    if (typeof caches === 'undefined' || !caches || typeof caches.keys !== 'function') return;
+    const names = await caches.keys();
+    for (const name of names) {
+      if (name.indexOf('zivo-tts-model-') === 0 && name !== MODEL_CACHE) {
+        try { await caches.delete(name); } catch (e) {}
+      }
+    }
+  } catch (e) {}
+}
+
+async function readCachedBytes(cache, url, label, onProgress) {
+  if (!cache) return null;
+  try {
+    const hit = await cache.match(url);
+    if (!hit) return null;
+    const total = Number(hit.headers.get('content-length') || 0);
+    const buf = new Uint8Array(await hit.arrayBuffer());
+    if (!buf.length) {
+      try { await cache.delete(url); } catch (e) {}
+      return null;
+    }
+    if (total && buf.length !== total) {
+      try { await cache.delete(url); } catch (e) {}
+      return null;
+    }
+    if (onProgress) onProgress(buf.length, total || buf.length, true);
+    return buf;
+  } catch (e) {
+    return null;
+  }
+}
+
 async function fetchBytes(url, label, onProgress) {
-  const res = await fetch(url);
+  const cache = await openModelCache();
+  const cached = await readCachedBytes(cache, url, label, onProgress);
+  if (cached) return cached;
+  const res = await fetch(url, { cache: 'force-cache' });
   if (!res.ok) throw new Error('Could not download ' + label + ' (HTTP ' + res.status + ')');
   const total = Number(res.headers.get('content-length') || 0);
+  let put = null;
+  if (cache && res.ok && typeof res.clone === 'function') {
+    try { put = cache.put(url, res.clone()).catch(function () {}); } catch (e) { put = null; }
+  }
+  let out;
   if (!res.body || typeof res.body.getReader !== 'function') {
     const buf = new Uint8Array(await res.arrayBuffer());
-    if (onProgress) onProgress(buf.length, total || buf.length);
-    return buf;
-  }
-  const reader = res.body.getReader();
-  const chunks = [];
-  let got = 0, lastPost = 0;
-  for (;;) {
-    const step = await reader.read();
-    if (step.done) break;
-    const value = step.value;
-    chunks.push(value);
-    got += value.length;
-    const now = Date.now();
-    if (onProgress && (now - lastPost > 120 || (total && got === total))) {
-      lastPost = now;
-      onProgress(got, total);
+    if (onProgress) onProgress(buf.length, total || buf.length, false);
+    out = buf;
+  } else {
+    const reader = res.body.getReader();
+    const chunks = [];
+    let got = 0, lastPost = 0;
+    for (;;) {
+      const step = await reader.read();
+      if (step.done) break;
+      const value = step.value;
+      chunks.push(value);
+      got += value.length;
+      const now = Date.now();
+      if (onProgress && (now - lastPost > 120 || (total && got === total))) {
+        lastPost = now;
+        onProgress(got, total, false);
+      }
     }
+    if (total && got < total) {
+      if (put) { try { await cache.delete(url); } catch (e) {} }
+      throw new Error('The download of ' + label + ' stopped early. Try again.');
+    }
+    out = new Uint8Array(got);
+    let at = 0;
+    for (const c of chunks) { out.set(c, at); at += c.length; }
+    if (onProgress) onProgress(got, total || got, false);
   }
-  if (total && got < total) throw new Error('The download of ' + label + ' stopped early. Try again.');
-  const out = new Uint8Array(got);
-  let at = 0;
-  for (const c of chunks) { out.set(c, at); at += c.length; }
-  if (onProgress) onProgress(got, total || got);
+  if (put) { try { await put; } catch (e) {} }
   return out;
 }
 
@@ -68,17 +127,19 @@ async function loadEngine() {
   if (loading) return loading;
   loading = (async () => {
     status('loading', 'Starting the on-device voice…');
+    await pruneOldModelCaches();
     const mod = await import(ENGINE_URL);
     const createEngine = mod.default;
     const eng = await createEngine({ onAudio: (pcm) => { if (audioSink) audioSink(pcm); } });
     engine = eng;
     let loaded = 0;
-    const onPart = (file) => (got, total) => post({
+    const onPart = (file) => (got, total, cached) => post({
       type: 'progress',
       file,
       loaded: loaded + got,
       total: MODEL_BYTES,
       fileTotal: total || 0,
+      cached: !!cached,
     });
     const backbone = await fetchBytes(MODEL_BASE + 'neutts-backbone-q8_0.gguf', 'the voice model', onPart('backbone'));
     loaded += backbone.length;

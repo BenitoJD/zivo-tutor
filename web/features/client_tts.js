@@ -2,9 +2,10 @@
  *
  * Live spoken replies, Listen, voice samples and learning chat call
  * window.ZivoClientTTS through window.ZivoEta.ttsAsync. The worker loads the
- * NeuTTS engine and Q8_0 GGUF weights from this origin once (~80 MB, cached by
- * the browser), then synthesizes 24 kHz mono speech from text without any
- * server TTS API call. Text never leaves the device.
+ * NeuTTS engine and Q8_0 GGUF weights from this origin once (~80 MB, kept in a
+ * device-wide Cache Storage bucket shared across accounts and sign-ins), then
+ * synthesizes 24 kHz mono speech from text without any server TTS API call.
+ * Text never leaves the device.
  */
 (function (global) {
   var VOICES = { arthur: 'en', nora: 'en', javier: 'es', valeria: 'es' };
@@ -194,7 +195,9 @@
         phase = 'loading';
         progress = { loaded: Number(data.loaded || 0), total: Number(data.total || progress.total) };
         var pct = progress.total > 0 ? Math.min(100, Math.round(progress.loaded / progress.total * 100)) : 0;
-        statusText = 'Downloading the on-device voice model (one time, ~80 MB)… ' + pct + '%';
+        statusText = data.cached
+          ? 'Opening the saved on-device voice…'
+          : ('Downloading the on-device voice model (one time, ~80 MB)… ' + pct + '%');
         emitStatus();
         return;
       }
@@ -333,8 +336,9 @@
   };
 
   // Warm the on-device voice engine and weights in the background on app open,
-  // silently. The two GGUF weights are served immutable and cached by the
-  // browser, so the ~80 MB download happens once per browser.
+  // silently. The worker keeps the two GGUF weights and voices in device-wide
+  // Cache Storage (plus the browser HTTP cache), so a device downloads the
+  // ~80 MB once and reuses it after sign-out or an account switch.
   function autoWarm() {
     try { if (available()) warmup().catch(function () {}); } catch (e) {}
   }
