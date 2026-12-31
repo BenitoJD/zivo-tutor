@@ -147,8 +147,8 @@ html[data-theme="dark"] .mcq-nav a { background: rgba(255, 255, 255, .06); }
 }
 .mcq-brand::before { left: -19px; clip-path: polygon(0 0, 100% 0, 100% 100%, 42% 100%); }
 .mcq-brand::after { right: -19px; clip-path: polygon(0 0, 100% 0, 58% 100%, 0 100%); }
-.mcq-brand-mark { display: inline-flex; width: 17px; height: 17px; color: var(--clay); }
-.mcq-brand-mark svg { width: 100%; height: 100%; display: block; }
+.mcq-brand-mark { display: inline-flex; width: 22px; height: 22px; }
+.mcq-brand-mark svg, .mcq-brand-mark img { width: 100%; height: 100%; display: block; }
 .mcq-brand-zivo { font-size: 21px; font-weight: 620; letter-spacing: -.05em; line-height: 1; }
 .mcq-brand-zivo i { font-style: normal; color: var(--clay); }
 .mcq-brand-prod { font-size: 9px; font-weight: 650; letter-spacing: .14em; line-height: 1; padding: 4px 6px 3px; border: 1px solid currentColor; border-radius: 999px; }
@@ -206,7 +206,8 @@ body.mcq-body #pagePrepare.app-page.mcq-page:focus-visible { outline: none; }
 }
 html[data-theme="dark"] .mcq-foot-in { background: #1f221c; box-shadow: inset 0 0 0 1px var(--rule); }
 .mcq-foot-brand { display: flex; align-items: baseline; gap: 10px 12px; flex-wrap: wrap; min-width: 0; }
-.mcq-foot-lockup { font-size: 18px; font-weight: 620; letter-spacing: -.045em; color: #fff; white-space: nowrap; }
+.mcq-foot-lockup { display: inline-flex; align-items: center; gap: 7px; font-size: 18px; font-weight: 620; letter-spacing: -.045em; color: #fff; white-space: nowrap; }
+.mcq-foot-lockup img { width: 20px; height: 20px; border-radius: 5px; display: block; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
 .mcq-foot-lockup i { font-style: normal; color: #f0a078; }
 .mcq-foot-lockup b { font-weight: 400; opacity: .35; margin: 0 3px; }
 .mcq-foot-brand p { margin: 0; font-size: 11.5px; color: rgba(255, 255, 255, .62); }
@@ -256,7 +257,7 @@ body.mcq-chat-open .prep-room { right: var(--mcq-chat-w, 368px); }
   .mcq-brand::after { right: -15px; }
   .mcq-brand-zivo { font-size: 19px; }
   .mcq-brand-prod { font-size: 8.5px; padding: 3px 5px 2px; }
-  .mcq-brand-mark { width: 15px; height: 15px; }
+  .mcq-brand-mark { width: 19px; height: 19px; }
   .mcq-top-actions { gap: 5px; }
   .mcq-toolbtn { width: 36px; padding: 0; }
   .mcq-toolbtn span { display: none; }

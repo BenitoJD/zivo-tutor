@@ -178,7 +178,7 @@ try {
     letter-spacing: -0.04em;
     color: #ffffff;
   }
-  .brand svg { width: 28px; height: 28px; }
+  .brand img { width: 28px; height: 28px; display: block; border-radius: 7px; }
   .brand .orb-dot { color: #fe7439; font-style: normal; margin-left: -6px; }
   .scene-meta {
     display: inline-flex;
@@ -359,17 +359,16 @@ try {
     padding: 28px 0;
   }
   .brand-badge {
-    width: 46px;
-    height: 46px;
-    border-radius: 14px;
-    background: #172317;
-    color: #ffffff;
-    display: grid;
-    place-items: center;
+    width: 50px;
+    height: 50px;
+    border-radius: 13px;
+    background: transparent;
+    display: block;
     margin-bottom: 22px;
+    box-shadow: 0 12px 24px -14px rgba(11, 13, 18, .45);
   }
-  html[data-theme="dark"] .brand-badge { background: #f2f1ea; color: #172317; }
-  .brand-badge svg { width: 26px; height: 26px; }
+  html[data-theme="dark"] .brand-badge { background: transparent; box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 12px 24px -14px rgba(0, 0, 0, .6); }
+  .brand-badge img { width: 50px; height: 50px; display: block; border-radius: 13px; }
 
   .auth-heading { margin-bottom: 26px; }
   h1 {
@@ -597,11 +596,7 @@ try {
 
     <div class="gallery-top">
       <a class="brand" href="/site/" aria-label="Zivo home">
-        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.45)" stroke-width="2"></rect>
-          <circle cx="32" cy="32" r="16" stroke="#fff"></circle>
-          <path d="M25.5 26.5h13l-13 11h13" stroke="#fff"></path>
-        </svg>
+        <img src="/site/assets/favicon.svg" alt="" width="28" height="28">
         <span>zivo</span><i class="orb-dot">.</i>
       </a>
       <span class="scene-meta" aria-hidden="true"><span id="sceneCounter">01 / 03</span><span class="sep"></span><span id="sceneLabel">Sanctuary</span></span>
@@ -660,11 +655,7 @@ try {
 
     <main class="auth-main">
       <div class="brand-badge auth-reveal" aria-hidden="true">
-        <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="32" cy="32" r="17"></circle>
-          <path d="M25.5 26.5h13l-13 11h13"></path>
-          <path d="M32 8v7M32 49v7M8 32h7M49 32h7"></path>
-        </svg>
+        <img src="/site/assets/favicon.svg" alt="" width="50" height="50">
       </div>
 
       <div class="auth-heading auth-reveal">

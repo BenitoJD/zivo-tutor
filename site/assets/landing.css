@@ -360,18 +360,18 @@ html[data-theme="dark"] .rl-arrows__btn--dark:hover { background: var(--clay); b
 }
 body.landing .zv-notch-brand {
   position: absolute;
-  top: clamp(4px, 0.5vw, 7px);
+  top: clamp(7px, 0.75vw, 10px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 4;
   display: inline-flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 2px;
+  gap: 7px;
   color: var(--ink);
   white-space: nowrap;
 }
-.zv-notch-brand svg { width: 19px; height: 19px; }
+.zv-notch-brand img { width: 27px; height: 27px; display: block; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .10); }
 .zv-notch-word {
   font-size: clamp(14px, 1.15vw, 16px);
   font-weight: 600;
@@ -2008,7 +2008,7 @@ html[data-theme="dark"] .zv-arrow { background: #f2f1ea; color: #172317; }
   letter-spacing: -0.04em;
   color: var(--ink-strong);
 }
-.zv-foot-brand .zv-foot-mark svg { width: 32px; height: 32px; }
+.zv-foot-brand .zv-foot-mark img { width: 32px; height: 32px; display: block; border-radius: 8px; }
 .zv-foot-brand .zv-foot-mark i { font-style: normal; color: var(--clay); }
 .zv-foot-tag { margin: 14px 0 6px; font-size: 22px; font-weight: 500; letter-spacing: -0.03em; color: var(--ink-strong); line-height: 1.2; }
 .zv-foot-brand p { margin: 0; color: var(--muted); font-size: 14.5px; max-width: 340px; }
@@ -2188,7 +2188,7 @@ body.landing .corner-orb:hover { background: #263426; }
   }
   .zv-hero-bottom { padding: 112px 18px 22px; }
   .zv-notch { width: 120px; height: 39px; }
-  .zv-notch-brand svg { width: 15px; height: 15px; }
+  .zv-notch-brand img { width: 19px; height: 19px; }
   .zv-notch-word { font-size: 12.5px; }
   .zv-eyebrow-row { border-radius: 14px; padding: 6px 11px 6px 8px; }
   .zv-eyebrow { font-size: 11.5px; line-height: 1.3; }
@@ -2219,7 +2219,7 @@ body.landing .corner-orb:hover { background: #263426; }
 }
 @media (max-width: 390px) {
   .zv-notch { width: 146px; height: 42px; }
-  .zv-notch-brand svg { width: 16px; height: 16px; }
+  .zv-notch-brand img { width: 20px; height: 20px; }
   .zv-notch-word { font-size: 13px; }
   .zv-hero-actions .rl-pill-cta { width: 100%; justify-content: space-between; }
   .zv-app-below { flex-direction: column; align-items: flex-start; }

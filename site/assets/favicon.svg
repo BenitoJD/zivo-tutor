@@ -1,8 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Zivo">
-  <rect width="64" height="64" rx="16" fill="#172317"/>
-  <g fill="none" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="32" cy="32" r="17"/>
-    <path d="M25.5 26.5h13l-13 11h13"/>
-    <path d="M32 8v7M32 49v7M8 32h7M49 32h7"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Zivo"><rect width="64" height="64" rx="14" fill="#0B0D12"/><svg x="6.5" y="11.6" width="51" height="40.8" viewBox="0 0 200 160"><defs>
+<linearGradient id="zqB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2463EB"/><stop offset="1" stop-color="#38BDF8"/></linearGradient>
+<linearGradient id="zqW" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFB347"/><stop offset="1" stop-color="#FF6B45"/></linearGradient>
+</defs><g transform="translate(-3.7 17) scale(1.05)">
+<path d="M52 6 C77 6 94 24 94 49 C94 80 70 104 32 114 C27 115 24 111 26 106 C38 93 45 81 47 68 C37 72 24 68 16 58 C6 46 8 28 20 17 C29 10 40 6 52 6 Z" fill="url(#zqB)"/>
+<circle cx="46" cy="30" r="14" fill="#fff" opacity=".16"/>
+</g>
+<g transform="translate(96.6 17) scale(1.05)">
+<path d="M52 6 C77 6 94 24 94 49 C94 80 70 104 32 114 C27 115 24 111 26 106 C38 93 45 81 47 68 C37 72 24 68 16 58 C6 46 8 28 20 17 C29 10 40 6 52 6 Z" fill="url(#zqW)"/>
+<circle cx="46" cy="30" r="14" fill="#fff" opacity=".2"/>
+</g></svg></svg>
