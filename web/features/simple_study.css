@@ -2814,9 +2814,9 @@ body.zs-first-run .composer-wrap .composer { box-shadow: none; }
 }
 #historySidebar .zs-side-row .zs-side-ico svg { width: 17px; height: 17px; display: block; }
 
-/* Composer: one right-hand slot that is a mic when empty and Send when typing. */
+/* Composer: the mic stays visible so you can talk at any time; Send appears when there is text. */
 .composer:not(.zs-has-text):not(.zs-is-listening) #sendBtn { display: none !important; }
-.composer.zs-has-text:not(.zs-is-listening) #zsMicBtn { display: none !important; }
+.composer > #zsMicBtn { display: grid !important; }
 .composer.zs-is-listening #zsMicBtn { background: #fee2e2 !important; color: #b91c1c !important; }
 html[data-theme="dark"] .composer.zs-is-listening #zsMicBtn { background: rgba(239, 68, 68, 0.22) !important; color: #fecaca !important; }
 

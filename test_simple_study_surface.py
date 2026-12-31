@@ -91,6 +91,13 @@ class SimpleStudySurfaceTests(unittest.TestCase):
         self.assertIn('getAttribute("data-zs-simple") === "1"', agi)
         simple_js = (ROOT / "web" / "features" / "simple_study.js").read_text(encoding="utf-8")
         self.assertIn("document.body.dataset.zsBuilt === '1'", simple_js)
+        # Saved conversations keep the history sidebar visible on the main chat,
+        # and the composer mic stays visible while typing.
+        self.assertIn("list.querySelector('.history-item')", simple_js)
+        self.assertIn("historyEl", simple_js)
+        css = (ROOT / "web" / "features" / "simple_study.css").read_text(encoding="utf-8")
+        self.assertNotIn(".composer.zs-has-text:not(.zs-is-listening) #zsMicBtn { display: none", css)
+        self.assertIn(".composer > #zsMicBtn { display: grid !important; }", css)
 
     def test_minimal_prompt_contract(self):
         import tutor_app

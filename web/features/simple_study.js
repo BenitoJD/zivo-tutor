@@ -146,7 +146,15 @@
     var welcome = $('welcome');
     if (!welcome || welcome.hidden) return false;
     var thread = $('thread');
-    return !thread || !thread.querySelector('.msg');
+    if (thread && thread.querySelector('.msg')) return false;
+    // Saved conversations are not a first run. Keep the history sidebar visible
+    // whenever there is something to come back to.
+    var list = $('historyList');
+    if (list && list.querySelector('.history-item')) return false;
+    try {
+      if (Array.isArray(historySessions) && historySessions.length > 0) return false;
+    } catch (e) {}
+    return true;
   }
 
   function syncFirstRunState() {
@@ -3418,6 +3426,8 @@
       if (welcomeEl) new MutationObserver(function () { syncFirstRunState(); }).observe(welcomeEl, { attributes: true, attributeFilter: ['hidden'] });
       var threadEl = $('thread');
       if (threadEl) new MutationObserver(function () { syncFirstRunState(); updateComposerHeight(); }).observe(threadEl, { childList: true });
+      var historyEl = $('historyList');
+      if (historyEl) new MutationObserver(function () { syncFirstRunState(); }).observe(historyEl, { childList: true, subtree: true });
     } catch (e) {}
     scheduleComposerFit();
     scheduleSettingsEnhance();

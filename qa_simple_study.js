@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Browser QA for the simple study shell (updated for the simplification pass).
- * Covers: first-run welcome, one-slot composer, Tools and Settings tiers,
+ * Covers: first-run welcome, always-visible mic composer, Tools and Settings tiers,
  * answers rail and Listen toggle, Quick check and Flashcards overlays,
  * mobile layout and bottom nav, guest strip, deep page first screens,
  * real UI language switching and the trimmed landing page.
@@ -22,6 +22,22 @@ function check(name, ok, detail) {
   try {
     await c.send('Network.setBypassServiceWorker', { bypass: true }).catch(() => {});
     await c.send('Network.setCacheDisabled', { cacheDisabled: true }).catch(() => {});
+    // Keep the first-run welcome checks deterministic even when the test
+    // database already holds saved conversations; the history check below
+    // mocks saved sessions explicitly.
+    await c.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `(() => {
+        const orig = window.fetch;
+        window.__zsQaOrigFetch = orig;
+        window.fetch = function (input, init) {
+          const u = String(input && input.url || input);
+          if (/\\/api\\/sessions(?:\\?.*)?$/.test(u)) {
+            return Promise.resolve(new Response(JSON.stringify({ ok: true, sessions: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+          }
+          return orig.apply(this, arguments);
+        };
+      })();`
+    });
     await c.load('light', '', { 'zivo-starter-dismissed': '1', 'zivo-speak-replies': '0' });
     const ready = await c.waitFor('typeof window.ZivoStudyChat === "object" && document.body.dataset.zsSimple === "1" && !!document.getElementById("zsNewChatBtn")', 12000);
     await sleep(800);
@@ -57,11 +73,38 @@ function check(name, ok, detail) {
     await c.ev(`(() => { const i = document.getElementById('input'); i.value = 'hello'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     await sleep(120);
     const typing = await c.ev(`(() => { const vis = id => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none'; }; return { send: vis('sendBtn'), mic: vis('zsMicBtn') }; })()`);
-    check('composer is one slot: mic when empty, Send when typing', typing.send && !typing.mic, JSON.stringify(typing));
+    check('composer keeps the mic visible while typing and shows Send', typing.send && typing.mic, JSON.stringify(typing));
     await c.ev(`(() => { const i = document.getElementById('input'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     await sleep(100);
     const empty = await c.ev(`(() => { const vis = id => { const e = document.getElementById(id); return !!e && getComputedStyle(e).display !== 'none'; }; return { send: vis('sendBtn'), mic: vis('zsMicBtn') }; })()`);
     check('composer shows only the mic again when cleared', !empty.send && empty.mic, JSON.stringify(empty));
+
+    const history = await c.ev(`(async () => {
+      const orig = window.fetch;
+      const now = new Date().toISOString();
+      window.fetch = function (input, init) {
+        const u = String(input && input.url || input);
+        if (/\\/api\\/sessions(?:\\?.*)?$/.test(u)) {
+          return Promise.resolve(new Response(JSON.stringify({ ok: true, sessions: [{ id: 'qa-history-1', title: 'Why does ice float?', preview: 'Ice is less dense.', message_count: 2, created_at: now, updated_at: now, pinned: false }] }), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+        }
+        return orig.apply(this, arguments);
+      };
+      await loadHistorySessions();
+      await new Promise(r => setTimeout(r, 150));
+      const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 2 && r.height > 2; };
+      const item = document.querySelector('#historyList .history-item');
+      const out = {
+        firstRun: document.body.classList.contains('zs-first-run'),
+        listVis: vis(document.getElementById('historyList')),
+        searchVis: vis(document.getElementById('historySearch')),
+        itemText: item ? item.textContent.replace(/\\s+/g, ' ').trim() : '',
+        micVis: vis(document.getElementById('zsMicBtn'))
+      };
+      window.fetch = orig;
+      return out;
+    })()`);
+    check('saved history shows in the main chat sidebar and keeps the mic available',
+      !history.firstRun && history.listVis && history.searchVis && /Why does ice float\\?/.test(history.itemText) && history.micVis, JSON.stringify(history));
     await c.shot('welcome-desktop.png');
 
     await c.ev(`window.ZivoStudyChat.openTool('tools')`);

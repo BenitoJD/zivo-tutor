@@ -7,7 +7,7 @@ This pass turns the UX audit in `docs/ux_audit/` into shipped behavior. The bar:
 ### Welcome and first run
 - The welcome screen now asks one question: "What do you want to learn?" with "Type a question or tap the blue ball to talk." under it.
 - The orb has a visible "Tap to talk" caption. Its accessible name is "Talk to Zivo" and it mirrors the listening state.
-- The composer is grouped with the welcome content (it returns to the fixed bottom bar once a chat starts). Only the mic shows while the box is empty; Send appears when there is text.
+- The composer is grouped with the welcome content (it returns to the fixed bottom bar once a chat starts). The mic stays visible at all times; Send appears when there is text. Saved history stays visible in the sidebar on the main chat whenever there is a past conversation to return to.
 - Three plain text chips replace the old stock-photo suggestion cards: "Why is the sky blue?", "Teach me basic Spanish", "Quiz me on animals".
 - First run hides empty sidebar navigation, history, search, New chat, Read aloud and the old MCQ pill until the first chat exists.
 - Local storage still marks the old starter guide as dismissed; the old starter and sample overlays are no longer reachable from Help.
@@ -19,7 +19,7 @@ This pass turns the UX audit in `docs/ux_audit/` into shipped behavior. The bar:
 - Feature blocks (uploads and similar) show an inline notice and keep the composer usable.
 
 ### Composer and voice
-- One right-hand slot: mic when empty, Send when typing. During dictation the mic becomes a red Stop square, Send becomes "Send now", and the live bar says "Listening... tap Stop when you are done" with a "Writing down your words..." state while finishing.
+- The composer keeps the mic visible at all times and shows Send when there is text. During dictation the mic becomes a red Stop square, Send becomes "Send now", and the live bar says "Listening... tap Stop when you are done" with a "Writing down your words..." state while finishing.
 - The live timer is `aria-hidden` so screen readers are not spammed every 180 ms.
 - Mic failures render an inline, dismissible notice instead of a raw toast: insecure page, missing permission, no microphone, or unknown error each get a plain sentence.
 - Starting the mic stops any speaking first. Navigating away, hiding the tab, starting a new chat or sending a suggestion stops dictation and speech.
@@ -83,7 +83,7 @@ This pass turns the UX audit in `docs/ux_audit/` into shipped behavior. The bar:
 
 - `python3 qa_text_policy.py`: PASS (zero em/en dashes).
 - `node --check` on all touched JavaScript and on every inline script block in `web/index.html`, `site/index.html` and `web/login.html`: PASS.
-- `node qa_simple_study.js` against the live local server and headless Chrome: 16/16 PASS (welcome, one-slot composer, Tools, Settings, mobile layout, guest strip, Quick check overlay, zero runtime errors).
+- `node qa_simple_study.js` against the live local server and headless Chrome: 27/27 PASS (welcome, always-visible mic composer, saved history in the main chat sidebar, Tools, Settings, mobile layout, guest strip, Quick check overlay, zero runtime errors).
 - `.venv/bin/python -m unittest test_simple_study_surface test_text_policy test_guest_access test_public_site`: PASS after updating contracts for the new copy and paths.
 - Headless Chrome screenshots reviewed for welcome desktop and mobile, Tools, Settings, landing desktop and login mobile.
 
@@ -93,7 +93,7 @@ This pass turns the UX audit in `docs/ux_audit/` into shipped behavior. The bar:
 - **Settings copy:** Unavailable model options say "not available right now" instead of "key missing" or "API key is not configured".
 - **Real UI translation:** 88 new shell keys were added to English, Spanish, Hindi and Marathi locale bundles. The welcome, sidebar, top bar labels, guest strip, mic notices, live bar, answer rail, Quick check and Flashcards overlays, Tools tiles, and Everyday Settings card titles and nav follow the selected language live. Settings titles keep an English identity key so collapse logic stays stable.
 - **Landing HTML:** the hidden hero card, duplicate workspace links, intro block, modes carousel, workflow console, how-it-works tiles, comparison block, Learn grid and floating corner orb were removed from `site/index.html` instead of only hidden with CSS. The page is about 4.5 desktop screens.
-- **QA:** `qa_simple_study.js` was rewritten for the current shell and now passes 26/26 checks. `qa_simplified_shell.js` was folded into it and removed.
+- **QA:** `qa_simple_study.js` was rewritten for the current shell and now passes 27/27 checks. `qa_simplified_shell.js` was folded into it and removed.
 - **Tests:** `test_public_site.py` updated for the physically trimmed landing, the practice route and the login copy; `test_guest_access.py` updated for the new login button copy.
 
 ## Still open
