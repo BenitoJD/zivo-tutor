@@ -74,7 +74,7 @@
     feedback: null, answerBusy: false, selected: null, shownAt: 0,
     nextPromise: null, exhaustedInfo: null, summary: null, ending: false,
     reportOpen: false, reportReason: '', reportBusy: false,
-    reportedItems: {}, optEls: null, feedbackEl: null, qcard: null, checkingEl: null, answerHintEl: null,
+    reportedItems: {}, optEls: null, feedbackEl: null, qcard: null, qmainEl: null, qasideEl: null, checkingEl: null, answerHintEl: null,
     built: false, roomEls: null, observerBound: false, startToken: 0
   };
 
@@ -1411,12 +1411,35 @@
       askBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.2A2.7 2.7 0 0 1 7.2 3.5h9.6a2.7 2.7 0 0 1 2.7 2.7v6.4a2.7 2.7 0 0 1-2.7 2.7h-5l-4.3 3.3v-3.3h-.3a2.7 2.7 0 0 1-2.7-2.7V6.2Z"/><path d="M8.6 7.9h6.8M8.6 10.8h4.4"/></svg><span>Ask Zivo</span>';
       top.appendChild(askBtn);
     }
+    var stats = mk('div', 'prep-room-stats');
     var meta = mk('span', 'prep-room-meta', '');
     meta.id = 'prepRoomMeta';
-    top.appendChild(meta);
+    stats.appendChild(meta);
+    var score = mk('span', 'prep-room-score', '');
+    score.id = 'prepRoomScore';
+    score.hidden = true;
+    stats.appendChild(score);
+    top.appendChild(stats);
     var endBtn = button('End', 'prep-room-end', function () { endSession(); }, 'prepEndBtn');
     top.appendChild(endBtn);
     room.appendChild(top);
+
+    var progress = mk('div', 'prep-room-progress');
+    var track = mk('div', 'prep-progress-track');
+    track.id = 'prepProgressTrack';
+    track.setAttribute('role', 'progressbar');
+    track.setAttribute('aria-label', 'Practice progress');
+    track.setAttribute('aria-valuemin', '0');
+    track.setAttribute('aria-valuemax', '100');
+    track.setAttribute('aria-valuenow', '0');
+    var fill = mk('i', '');
+    fill.id = 'prepProgressFill';
+    track.appendChild(fill);
+    var progressLabel = mk('span', 'prep-progress-label', '');
+    progressLabel.id = 'prepProgressLabel';
+    progress.appendChild(track);
+    progress.appendChild(progressLabel);
+    top.appendChild(progress);
 
     var main = mk('div', 'prep-room-main');
     main.id = 'prepRoomMain';
@@ -1476,14 +1499,61 @@
     room.appendChild(live);
 
     document.body.appendChild(room);
-    state.roomEls = { room: room, chip: chip, meta: meta, endBtn: endBtn, stage: stage, main: main, sheet: sheet, reasons: reasons, note: ta, send: send, status: rstatus, live: live };
+    state.roomEls = { room: room, chip: chip, stats: stats, meta: meta, score: score, endBtn: endBtn, stage: stage, main: main, sheet: sheet, reasons: reasons, note: ta, send: send, status: rstatus, live: live, track: track, fill: fill, progressLabel: progressLabel };
+  }
+
+  function roomProgressNumbers() {
+    var s = state.session || {};
+    var answered = Math.max(0, Number(s.answered || 0));
+    var correct = Math.max(0, Number(s.correct || 0));
+    var feedback = !!(state.feedback && state.current);
+    var queueLen = Array.isArray(state.queue) ? state.queue.length : 0;
+    var pending = Math.max(0, queueLen - (feedback ? 1 : 0));
+    var total = answered + pending;
+    var index = state.current ? Math.max(1, answered + (feedback ? 0 : 1)) : answered;
+    if (total < index) total = index;
+    if (!total && answered) total = answered;
+    var pct = total > 0 ? Math.round((answered / total) * 100) : 0;
+    if (state.summary || (!state.current && state.exhaustedInfo)) pct = total > 0 ? 100 : 0;
+    return { answered: answered, correct: correct, total: total, index: index, pct: pct, feedback: feedback };
+  }
+
+  function updateRoomProgress() {
+    if (!state.roomEls) return;
+    var els = state.roomEls;
+    var p = roomProgressNumbers();
+    var loading = !!state.roomLoading || !state.session;
+    var label = 'Preparing questions';
+    if (!loading) {
+      if (state.summary) label = 'Session complete';
+      else if (!state.current && state.exhaustedInfo) label = 'Shelf complete';
+      else if (p.total > 0) label = (p.feedback ? 'Question ' + p.index + ' of ' + p.total + ' answered' : 'Question ' + p.index + ' of ' + p.total);
+      else label = 'Practice ready';
+    }
+    if (els.track) {
+      els.track.classList.toggle('is-loading', loading);
+      els.track.setAttribute('aria-valuenow', String(loading ? 0 : p.pct));
+      els.track.setAttribute('aria-valuetext', label);
+    }
+    if (els.fill) els.fill.style.width = (loading ? 0 : p.pct) + '%';
+    if (els.progressLabel) els.progressLabel.textContent = label;
   }
 
   function setRoomChrome() {
     if (!state.roomEls) return;
     var s = state.session;
     state.roomEls.chip.textContent = (s && s.title) ? s.title : 'Practice';
-    state.roomEls.meta.textContent = (s && Number(s.answered || 0) > 0) ? (Number(s.answered) + ' answered') : '';
+    var answered = s ? Math.max(0, Number(s.answered || 0)) : 0;
+    var correct = s ? Math.max(0, Number(s.correct || 0)) : 0;
+    state.roomEls.meta.textContent = answered > 0 ? (answered + ' answered') : '';
+    if (state.roomEls.score) {
+      state.roomEls.score.textContent = answered > 0 ? ('· ' + correct + ' correct') : '';
+      state.roomEls.score.hidden = !(answered > 0 && !state.summary);
+    }
+    if (state.roomEls.stats) {
+      state.roomEls.stats.hidden = !(answered > 0 && !state.summary);
+    }
+    updateRoomProgress();
   }
 
   function announce(text) {
@@ -1492,23 +1562,38 @@
 
   function showRoomLoading(text) {
     buildRoom();
-    state.roomEls.stage.textContent = '';
+    state.roomLoading = true;
+    var stage = state.roomEls.stage;
+    stage.classList.remove('is-feedback', 'is-summary', 'is-choice', 'is-error');
+    stage.textContent = '';
     var note = mk('div', 'prep-loading-note', text || 'Loading…');
     note.id = 'prepRoomLoading';
-    state.roomEls.stage.appendChild(note);
+    var sub = mk('span', 'prep-loading-sub', 'Pulling fresh questions from your shelf.');
+    note.appendChild(sub);
+    stage.appendChild(note);
     state.roomEls.meta.textContent = '';
+    if (state.roomEls.score) state.roomEls.score.hidden = true;
+    if (state.roomEls.stats) state.roomEls.stats.hidden = true;
     state.roomEls.endBtn.style.display = '';
+    updateRoomProgress();
   }
 
   function roomError(message, retryFn) {
     buildRoom();
-    state.roomEls.stage.textContent = '';
-    var box = mk('div', 'prep-error-box');
-    box.appendChild(mk('p', 'prep-inline-error', message || 'Something went wrong.'));
-    if (retryFn) box.appendChild(button('Try again', 'prep-btn is-primary', retryFn, 'prepRoomRetryBtn'));
-    box.appendChild(button('Back to choose', 'prep-btn', function () { closeRoom(); openChooser(); }, 'prepRoomBackBtn'));
-    state.roomEls.stage.appendChild(box);
     state.roomLoading = false;
+    var stage = state.roomEls.stage;
+    stage.classList.remove('is-feedback', 'is-summary', 'is-choice');
+    stage.classList.add('is-error');
+    stage.textContent = '';
+    var box = mk('div', 'prep-error-box');
+    box.appendChild(mk('span', 'prep-error-mark', '!'));
+    box.appendChild(mk('p', 'prep-inline-error', message || 'Something went wrong.'));
+    var actions = mk('div', 'prep-error-actions');
+    if (retryFn) actions.appendChild(button('Try again', 'prep-btn is-primary', retryFn, 'prepRoomRetryBtn'));
+    actions.appendChild(button('Back to choose', 'prep-btn', function () { closeRoom(); openChooser(); }, 'prepRoomBackBtn'));
+    box.appendChild(actions);
+    stage.appendChild(box);
+    updateRoomProgress();
   }
 
   function openRoomShell() {
@@ -1556,7 +1641,13 @@
     state.optEls = null;
     state.feedbackEl = null;
     state.qcard = null;
+    state.qmainEl = null;
+    state.qasideEl = null;
     state.checkingEl = null;
+    state.answerHintEl = null;
+    if (state.roomEls) {
+      state.roomEls.stage.classList.remove('is-feedback', 'is-summary', 'is-choice', 'is-error');
+    }
     try { localStorage.removeItem(STORE_KEY); } catch (e) {}
     notifyCoachContext();
     if (!skipReload) {
@@ -1760,6 +1851,7 @@
   function showQuestion() {
     if (!state.roomOpen) return;
     if (!state.queue.length) { loadAfterEmpty(); return; }
+    state.roomLoading = false;
     state.current = state.queue[0];
     state.feedback = null;
     state.selected = null;
@@ -1770,6 +1862,7 @@
     notifyCoachContext();
     var q = state.current;
     var stage = state.roomEls.stage;
+    stage.classList.remove('is-feedback', 'is-summary', 'is-choice', 'is-error');
     clearNode(stage);
     state.roomEls.endBtn.style.display = '';
     setRoomChrome();
@@ -1805,11 +1898,19 @@
     qhead.appendChild(qheadActions);
     card.appendChild(qhead);
 
+    var qmain = mk('div', 'prep-qmain');
+    var qaside = mk('div', 'prep-qaside');
+    qaside.id = 'prepQAside';
+    qaside.setAttribute('role', 'region');
+    qaside.setAttribute('aria-label', 'Answer notes');
+    state.qmainEl = qmain;
+    state.qasideEl = qaside;
+
     var stem = mk('h1', 'prep-stem', q.stem || '');
     stem.id = 'prepStem';
     stem.tabIndex = -1;
-    card.appendChild(stem);
-    if (q.payload && q.payload.code) card.appendChild(codeBlock(q.payload.code, q.payload.language || ''));
+    qmain.appendChild(stem);
+    if (q.payload && q.payload.code) qmain.appendChild(codeBlock(q.payload.code, q.payload.language || ''));
 
     var opts = mk('div', 'prep-options');
     opts.id = 'prepOptions';
@@ -1819,6 +1920,7 @@
     for (var i = 0; i < optionCount; i++) {
       var b = button('', 'prep-opt', (function (idx) { return function () { selectOption(idx); }; })(i), 'prepOpt-' + i);
       b.dataset.optionIndex = String(i);
+      b.style.setProperty('--opt-i', String(i));
       b.appendChild(mk('span', 'prep-opt-letter', LETTERS[i] || '?'));
       b.appendChild(mk('span', 'prep-opt-text', options[i] !== undefined ? options[i] : ''));
       var mark = mk('span', 'prep-opt-mark', '');
@@ -1826,7 +1928,7 @@
       state.optEls.push(b);
       opts.appendChild(b);
     }
-    card.appendChild(opts);
+    qmain.appendChild(opts);
     var hint = mk('div', 'prep-answer-hint');
     hint.setAttribute('aria-hidden', 'true');
     var keys = mk('span', 'prep-answer-keys');
@@ -1834,7 +1936,9 @@
     hint.appendChild(keys);
     hint.appendChild(mk('span', '', 'Number keys or A-E to answer. Take your time.'));
     state.answerHintEl = hint;
-    card.appendChild(hint);
+    qmain.appendChild(hint);
+    card.appendChild(qmain);
+    card.appendChild(qaside);
     stage.appendChild(card);
     state.roomEls.main.scrollTop = 0;
     try { stem.focus({ preventScroll: true }); } catch (e) { try { stem.focus(); } catch (err) {} }
@@ -1857,10 +1961,10 @@
       els[i].disabled = true;
       els[i].classList.toggle('is-selected', i === idx);
     }
-    if (!state.checkingEl && state.qcard) {
+    if (!state.checkingEl && (state.qmainEl || state.qcard)) {
       state.checkingEl = mk('div', 'prep-checking', 'Checking…');
       state.checkingEl.id = 'prepChecking';
-      state.qcard.appendChild(state.checkingEl);
+      (state.qmainEl || state.qcard).appendChild(state.checkingEl);
     }
     var ord = state.current.ord;
     var sessionId = state.session.id;
@@ -1878,7 +1982,7 @@
         if (oldErr && oldErr.parentNode) oldErr.parentNode.removeChild(oldErr);
         var pe = mk('p', 'prep-inline-error', apiError(res, 'Could not save your answer. Tap an option to try again.'));
         pe.id = 'prepAnswerError';
-        if (state.qcard) state.qcard.appendChild(pe);
+        if (state.qmainEl || state.qcard) (state.qmainEl || state.qcard).appendChild(pe);
         return;
       }
       state.session = res.data.session || state.session;
@@ -1890,6 +1994,8 @@
 
   function applyFeedback(data) {
     notifyCoachContext();
+    if (state.roomEls && state.roomEls.stage) state.roomEls.stage.classList.add('is-feedback');
+    if (state.qcard) state.qcard.classList.add('has-feedback');
     var els = state.optEls || [];
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
@@ -1914,10 +2020,18 @@
     fb.id = 'prepFeedback';
     var head = mk('div', 'prep-feedback-head');
     var letter = LETTERS[data.correct_index] || '?';
+    var top = mk('div', 'prep-feedback-top');
+    var stamp = mk('span', 'prep-feedback-stamp', '');
+    stamp.setAttribute('aria-hidden', 'true');
+    stamp.innerHTML = data.correct
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.6 4.5 4.4L19 7.4"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+    top.appendChild(stamp);
     var verdict = mk('div', 'prep-feedback-verdict');
     verdict.appendChild(mk('span', 'prep-feedback-kicker', 'Answer notes'));
     verdict.appendChild(mk('p', 'prep-feedback-result', data.correct ? '✓ Correct' : ('✗ Not quite. The correct answer is ' + letter + '.')));
-    head.appendChild(verdict);
+    top.appendChild(verdict);
+    head.appendChild(top);
     if (explanation.core) head.appendChild(mk('p', 'prep-feedback-core', explanation.core));
     fb.appendChild(head);
     var notes = Array.isArray(explanation.option_notes) ? explanation.option_notes : [];
@@ -1953,11 +2067,20 @@
     row.appendChild(hint);
     fb.appendChild(row);
     state.feedbackEl = fb;
-    if (state.qcard) state.qcard.appendChild(fb);
+    var host = state.qasideEl || state.qcard;
+    if (host) host.appendChild(fb);
     state.roomEls.endBtn.style.display = '';
     announce((data.correct ? 'Correct. ' : ('Not quite. The correct answer is ' + letter + '. ')) + (explanation.core || ''));
     try { nextBtn.focus({ preventScroll: true }); } catch (e) { try { nextBtn.focus(); } catch (err) {} }
-    try { fb.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    var sideBySide = false;
+    if (state.qmainEl && state.qasideEl) {
+      var mainRect = state.qmainEl.getBoundingClientRect();
+      var asideRect = state.qasideEl.getBoundingClientRect();
+      sideBySide = asideRect.width > 0 && asideRect.left >= mainRect.right - 8;
+    }
+    if (!sideBySide) {
+      try { fb.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    }
   }
 
   function advance() {
@@ -2011,15 +2134,21 @@
     if (!state.roomOpen) return;
     data = data || {};
     if (data.session) state.session = data.session;
-    setRoomChrome();
+    state.roomLoading = false;
     state.feedback = null;
     state.current = null;
     state.optEls = null;
     state.feedbackEl = null;
     state.answerHintEl = null;
+    state.qmainEl = null;
+    state.qasideEl = null;
+    setRoomChrome();
+    if (state.roomEls.score) state.roomEls.score.hidden = true;
     state.roomEls.endBtn.style.display = '';
     notifyCoachContext();
     var stage = state.roomEls.stage;
+    stage.classList.remove('is-feedback', 'is-summary', 'is-error');
+    stage.classList.add('is-choice');
     clearNode(stage);
     var card = mk('div', 'prep-choice-card');
     card.id = 'prepExhausted';
@@ -2082,15 +2211,23 @@
     if (!state.roomOpen) return;
     var summary = (data && data.summary) || {};
     state.summary = summary;
+    state.roomLoading = false;
     state.feedback = null;
     state.current = null;
     state.optEls = null;
     state.feedbackEl = null;
     state.answerHintEl = null;
+    state.qmainEl = null;
+    state.qasideEl = null;
     state.roomEls.endBtn.style.display = 'none';
     state.roomEls.meta.textContent = '';
+    if (state.roomEls.score) state.roomEls.score.hidden = true;
+    if (state.roomEls.stats) state.roomEls.stats.hidden = true;
     notifyCoachContext();
     var stage = state.roomEls.stage;
+    stage.classList.remove('is-feedback', 'is-choice', 'is-error');
+    stage.classList.add('is-summary');
+    updateRoomProgress();
     clearNode(stage);
     var wrap = mk('div', 'prep-summary');
     wrap.id = 'prepSummary';
