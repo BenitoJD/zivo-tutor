@@ -205,6 +205,23 @@ class UniquenessGateTests(unittest.TestCase):
         res2 = mu.filter_candidates([products], existing_items=[self.base, water])
         self.assertEqual(len(res2["accepted"]), 1, res2["rejected"])
 
+    def test_template_questions_with_different_entities_and_answers_are_allowed(self):
+        pairs = [
+            ("What is the capital of France?", "What is the capital of Japan?",
+             ["Paris", "Tokyo", "Rome", "Berlin"], ["Paris", "Tokyo", "Rome", "Berlin"], 0, 1),
+            ("In the passage's vocabulary guidance, what does the prefix 'mal' mean?",
+             "In the vocabulary guidance, what does the prefix anti mean?",
+             ["bad", "against", "before", "after"], ["bad", "against", "before", "after"], 0, 1),
+            ("Find the next number in the series: 2, 6, 12, 20, 30, ?",
+             "Find the next number in the series: 3, 6, 12, 24, ?",
+             ["42", "40", "38", "36"], ["48", "40", "44", "36"], 0, 0),
+        ]
+        for q1, q2, o1, o2, a1, a2 in pairs:
+            first = _item(q1, o1, answer=a1, quote="")
+            second = _item(q2, o2, answer=a2, quote="")
+            res = mu.filter_candidates([second], existing_items=[first])
+            self.assertEqual(len(res["accepted"]), 1, (q1, q2, res["rejected"]))
+
     def test_different_topic_fact_is_allowed(self):
         calvin = _item(
             "Where does the Calvin cycle build glucose?",

@@ -390,16 +390,21 @@ def dna_from_json(raw: Any) -> Optional[Dict[str, Any]]:
     return out
 
 
-def _related_answers(a: Dict[str, Any], b: Dict[str, Any], cfg: Dict[str, Any]) -> bool:
+def _answers_related(a: Dict[str, Any], b: Dict[str, Any], cfg: Dict[str, Any]) -> bool:
     if a.get("answer_key") and a.get("answer_key") == b.get("answer_key"):
         return True
     at, bt = a.get("answer_tokens") or set(), b.get("answer_tokens") or set()
     if at and bt:
-        ans_sim = max(_jaccard(at, bt), _overlap(at, bt))
-        if _jaccard(at, bt) >= float(cfg["answer_relation_threshold"]) or (
-            _overlap(at, bt) >= 0.75 and len(at & bt) >= max(1, min(len(at), len(bt)) - 1)
-        ):
+        if _jaccard(at, bt) >= float(cfg["answer_relation_threshold"]):
             return True
+        if _overlap(at, bt) >= 0.75 and len(at & bt) >= max(1, min(len(at), len(bt)) - 1):
+            return True
+    return False
+
+
+def _related_answers(a: Dict[str, Any], b: Dict[str, Any], cfg: Dict[str, Any]) -> bool:
+    if _answers_related(a, b, cfg):
+        return True
     ft, gt = a.get("focus_tokens") or set(), b.get("focus_tokens") or set()
     if ft and gt:
         if _jaccard(ft, gt) >= float(cfg["fact_related_threshold"]) or _overlap(ft, gt) >= 0.88:
@@ -472,7 +477,10 @@ def compare_dna(a: Dict[str, Any], b: Dict[str, Any], *, config: Optional[Dict[s
     opts_sim = _jaccard(a.get("option_tokens") or set(), b.get("option_tokens") or set())
     fact_match, fact_sim = _fact_match(a, b, cfg)
 
-    if not fixed_both and same_options_key and (q_sim >= 0.30 or fact_match or _related_answers(a, b, cfg)):
+    ans_related = _answers_related(a, b, cfg)
+    if not fixed_both and same_options_key and (
+        fact_match or (ans_related and q_sim >= 0.30) or q_sim >= 0.82
+    ):
         return {"reason": "duplicate_options", "score": 1.0, "fact_match": fact_match}
     if fact_match and a.get("perspective_key") == b.get("perspective_key"):
         return {"reason": "same_fact_same_perspective", "score": round(fact_sim, 3), "fact_match": True}
@@ -493,18 +501,25 @@ def compare_dna(a: Dict[str, Any], b: Dict[str, Any], *, config: Optional[Dict[s
         ).ratio()
     near_reason = ""
     near_score = 0.0
-    if q_sim >= float(cfg["stem_token_threshold"]):
-        near_reason, near_score = "near_duplicate_question", q_sim
-    elif q_sim >= float(cfg["question_token_gram_min"]) and char_sim >= float(cfg["stem_char_threshold"]):
-        near_reason, near_score = "near_duplicate_question", max(q_sim, char_sim)
-    elif seq_sim >= float(cfg["stem_sequence_threshold"]) and q_sim >= 0.45:
-        near_reason, near_score = "near_duplicate_question", seq_sim
-    elif q_contain >= float(cfg["stem_containment_threshold"]) and min(len(qa), len(qb)) >= 4:
-        short, long_ = (len(qa), len(qb)) if len(qa) <= len(qb) else (len(qb), len(qa))
-        if short / float(max(1, long_)) >= 0.55:
-            near_reason, near_score = "near_duplicate_question", q_contain
+    related_signal = ans_related or fact_match
+    perspective_diff = bool(fact_match and a.get("perspective_key") != b.get("perspective_key"))
+    if not perspective_diff:
+        if q_sim >= 0.88 or (seq_sim >= 0.94 and q_sim >= 0.70) or (
+            q_contain >= 0.92 and min(len(qa), len(qb)) >= 5
+        ):
+            near_reason, near_score = "near_duplicate_question", max(q_sim, seq_sim)
+        elif related_signal and q_sim >= 0.66:
+            near_reason, near_score = "near_duplicate_question", q_sim
+        elif related_signal and q_sim >= 0.52 and char_sim >= 0.66:
+            near_reason, near_score = "near_duplicate_question", max(q_sim, char_sim)
+        elif related_signal and seq_sim >= 0.84 and q_sim >= 0.45:
+            near_reason, near_score = "near_duplicate_question", seq_sim
+        elif related_signal and q_contain >= float(cfg["stem_containment_threshold"]) and min(len(qa), len(qb)) >= 4:
+            short, long_ = (len(qa), len(qb)) if len(qa) <= len(qb) else (len(qb), len(qa))
+            if short / float(max(1, long_)) >= 0.55:
+                near_reason, near_score = "near_duplicate_question", q_contain
     if (not near_reason and not fixed_both and opts_sim >= float(cfg["options_threshold"])
-            and q_sim >= float(cfg["options_question_min"])):
+            and ans_related and q_sim >= float(cfg["options_question_min"])):
         near_reason, near_score = "near_duplicate_options", opts_sim
     if near_reason:
         return {"reason": near_reason, "score": round(near_score, 3), "fact_match": fact_match}
