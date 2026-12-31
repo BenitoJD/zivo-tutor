@@ -113,14 +113,32 @@ jobs:
           set -euo pipefail
           ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
             -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s' <<'REMOTE'
-          set -euo pipefail
+          set -uo pipefail
+          echo "== disk before =="
           df -h / || true
-          docker container prune -f || true
-          docker image prune -af || true
-          docker builder prune -af || true
-          journalctl --vacuum-size=200M || true
+          echo "== largest dirs =="
+          timeout 25 du -xh --max-depth=2 / 2>/dev/null | sort -h | tail -20 || true
+          timeout 15 docker system df || true
+          journalctl --disk-usage || true
+          ls -lh /opt/zivo/backups 2>/dev/null | tail -10 || true
+          echo "== oversized container logs =="
+          ls -lh /var/lib/docker/containers/*/*-json.log 2>/dev/null | sort -k5 -h | tail -10 || true
+          timeout 30 find /var/lib/docker/containers -type f -name '*-json.log' -size +100M -exec truncate -s 0 {} + || true
+          ls -1t /opt/zivo/backups/*.dump 2>/dev/null | tail -n +3 | xargs -r rm -f -- || true
+          ls -1t /opt/zivo/backups/*.work.tgz 2>/dev/null | tail -n +3 | xargs -r rm -f -- || true
+          timeout 30 journalctl --vacuum-size=200M || true
           apt-get clean || true
+          timeout 60 docker container prune -f || true
+          timeout 90 docker image prune -f || true
+          timeout 120 docker image prune -af || true
+          timeout 60 docker builder prune -af || true
+          echo "== disk after =="
           df -h / || true
+          avail_kb=$(df -Pk / | awk 'NR==2 {print $4}')
+          if [ "${avail_kb:-0}" -lt 1048576 ]; then
+            echo "ERROR: less than 1 GiB free on the VPS after cleanup" >&2
+            exit 1
+          fi
           REMOTE
 
       - name: Back up production and save rollback snapshot
