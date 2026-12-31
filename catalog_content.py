@@ -230,6 +230,73 @@ def docs_checksum(topic: Dict[str, Any], docs: Sequence[Dict[str, Any]]) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:40]
 
 
+def _item_evidence(conn: Any, topic_id: int, limit: int = 20) -> List[Dict[str, Any]]:
+    """Approved questions and explanations as fallback evidence when a topic has no source doc."""
+    try:
+        rows = conn.execute(
+            "SELECT stem, options, answer_idx, explanation FROM catalog.items "
+            "WHERE topic_id = %s AND status = 'approved' ORDER BY id DESC LIMIT %s",
+            (int(topic_id), int(limit)),
+        ).fetchall()
+    except Exception:
+        return []
+    out: List[Dict[str, Any]] = []
+    for row in rows:
+        stem = _clean_text(row.get("stem") or "")
+        options = row.get("options") if isinstance(row.get("options"), list) else []
+        options = [_clean_text(o) for o in options if str(o).strip()]
+        if not stem or len(options) < 2:
+            continue
+        try:
+            answer = int(row.get("answer_idx") or 0)
+        except (TypeError, ValueError):
+            answer = 0
+        if not 0 <= answer < len(options):
+            answer = 0
+        explanation = row.get("explanation")
+        if isinstance(explanation, dict):
+            core = _clean_text(explanation.get("core") or "")
+        else:
+            core = _clean_text(explanation or "")
+        out.append({
+            "stem": stem,
+            "options": options,
+            "answer": answer,
+            "explanation": core,
+        })
+    return out
+
+
+def _item_evidence_text(items: Sequence[Dict[str, Any]]) -> str:
+    blocks: List[str] = []
+    for row in items or ():
+        opts = row.get("options") or []
+        answer_idx = int(row.get("answer") or 0)
+        answer_text = opts[answer_idx] if 0 <= answer_idx < len(opts) else ""
+        lines = ["Question: " + str(row.get("stem") or "")]
+        lines.append("Options: " + " | ".join("%s) %s" % (chr(65 + i), o) for i, o in enumerate(opts[:5])))
+        if answer_text:
+            lines.append("Correct answer: " + str(answer_text))
+        if row.get("explanation"):
+            lines.append("Explanation: " + str(row.get("explanation")))
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)[:MAX_SOURCE_CHARS].strip()
+
+
+def _item_evidence_checksum(items: Sequence[Dict[str, Any]]) -> str:
+    payload = [
+        {
+            "stem": row.get("stem"),
+            "options": list(row.get("options") or []),
+            "answer": int(row.get("answer") or 0),
+            "explanation": row.get("explanation") or "",
+        }
+        for row in items or ()
+    ]
+    raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:40]
+
+
 def _source_text(docs: Sequence[Dict[str, Any]]) -> str:
     blocks: List[str] = []
     for doc in docs or ():
@@ -601,7 +668,9 @@ def ensure_topic_content(topic: Dict[str, Any], *, force: bool = False,
         docs = _load_docs(conn, topic_id)
         points = _load_points(conn, topic_id)
         existing = get_content(conn, topic_id)
+        item_evidence = _item_evidence(conn, topic_id) if not docs else []
     web_result: Dict[str, Any] = {}
+    web_error = ""
     if not docs:
         import catalog_research
 
@@ -609,36 +678,55 @@ def ensure_topic_content(topic: Dict[str, Any], *, force: bool = False,
             try:
                 web_result = catalog_research.ensure_topic_source(topic, task_id=task_id)
             except Exception as exc:
-                raise ContentError(
-                    "Study content needs a source and web research failed: %s" % str(exc)[:200],
-                    code=str(getattr(exc, "code", "content_no_source") or "content_no_source"),
-                )
+                web_error = str(exc)[:200]
+                if not item_evidence:
+                    raise ContentError(
+                        "Study content needs a source and web research failed: %s" % web_error,
+                        code=str(getattr(exc, "code", "content_no_source") or "content_no_source"),
+                    )
             with history_db._raw_connect("public") as conn:
                 docs = _load_docs(conn, topic_id)
-                points = _load_points(conn, topic_id)
-                existing = get_content(conn, topic_id)
-        if not docs:
-            raise ContentError(
-                "No active source material for study content",
-                code="content_no_source", terminal=True,
-            )
-    checksum = docs_checksum(topic, docs)
+                if docs:
+                    points = _load_points(conn, topic_id)
+                    existing = get_content(conn, topic_id)
+                elif not item_evidence:
+                    item_evidence = _item_evidence(conn, topic_id)
+    if docs:
+        checksum = docs_checksum(topic, docs)
+        source_text = _source_text(docs)
+        source_ref = _source_ref(topic, docs)
+    elif item_evidence:
+        checksum = docs_checksum(topic, [{
+            "slug": "approved-items",
+            "checksum": _item_evidence_checksum(item_evidence),
+        }])
+        source_text = _item_evidence_text(item_evidence)
+        source_ref = {
+            "topic_id": topic_id,
+            "sources": [],
+            "from_items": len(item_evidence),
+        }
+    else:
+        raise ContentError(
+            "No active source material for study content",
+            code="content_no_source", terminal=True,
+        )
     if existing and not force and existing.get("source_checksum") == checksum and existing.get("sections"):
         return {
             "ok": True, "status": "unchanged", "topic_id": topic_id,
             "content": public_content(existing), "checksum": checksum,
             "web_research": web_result or None,
         }
-    source_text = _source_text(docs)
     if len(source_text) < 80:
         raise ContentError("Source material is too thin for study content", code="content_no_source")
     generated = generate_content(topic, source_text, points=points)
-    source_ref = _source_ref(topic, docs)
     if isinstance(web_result, dict) and web_result.get("ok"):
         source_ref["web_research"] = {
             "status": str(web_result.get("status") or ""),
             "query": str(web_result.get("query") or "")[:240],
         }
+    if web_error:
+        source_ref["web_research_error"] = web_error
     saved = _save_content(
         topic_id, generated["content"], checksum=checksum, model=_model_label(),
         source_ref=source_ref,

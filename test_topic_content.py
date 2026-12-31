@@ -447,6 +447,46 @@ class TopicContentTests(unittest.TestCase):
             ).fetchone()
         self.assertEqual(saved["result"].get("content_status"), "created")
 
+    def test_content_falls_back_to_approved_items_when_no_source_exists(self):
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute(
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+                    "explanation, payload, source_ref, difficulty, cognitive, status, quality) "
+                    "VALUES (%s, %s, 'single_best', %s, %s, 0, %s, '{}'::jsonb, '{}'::jsonb, "
+                    "'medium', 'recall', 'approved', 80)",
+                    (
+                        self.slug + "-fallback-item", self.topic_id, VALID_ITEM["question"],
+                        json.dumps(VALID_ITEM["options"]),
+                        json.dumps({"core": VALID_ITEM["explanation"]}),
+                    ),
+                )
+        os.environ["ZIVO_CATALOG_CONTENT"] = "1"
+        os.environ["ZIVO_CATALOG_WEB_RESEARCH"] = "0"
+        topic = {"id": self.topic_id, "slug": self.slug, "title": "QA Content Topic",
+                 "scope_summary": "QA content topic"}
+        captured = {}
+
+        def fake_run(prompt, **kwargs):
+            captured["prompt"] = prompt
+            return _content_reply()
+
+        with mock.patch.object(tutor_harness, "pi_catalog_content_available", return_value=True), \
+             mock.patch.object(tutor_harness, "run_catalog_content", side_effect=fake_run):
+            result = catalog_content.ensure_topic_content(topic)
+        self.assertEqual(result.get("status"), "created", result)
+        self.assertIn("Question:", captured.get("prompt") or "")
+        self.assertIn(VALID_ITEM["question"], captured.get("prompt") or "")
+        with history_db._raw_connect("public") as conn:
+            row = conn.execute(
+                "SELECT source_ref FROM catalog.topic_content WHERE topic_id = %s", (self.topic_id,),
+            ).fetchone()
+        self.assertEqual(int((row["source_ref"] or {}).get("from_items") or 0), 1)
+        with mock.patch.object(tutor_harness, "run_catalog_content",
+                               side_effect=AssertionError("no second call")):
+            again = catalog_content.ensure_topic_content(topic)
+        self.assertEqual(again.get("status"), "unchanged")
+
     # ── Prep and public pages ─────────────────────────────────────────────
 
     def test_prep_session_and_public_pages_show_study_content(self):

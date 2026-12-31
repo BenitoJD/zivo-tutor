@@ -15,7 +15,10 @@ and on the public MCQ topic and explainer pages.
   `harness/work/tutor/catalog_content_system.md`). The prompt writes 3 to 5
   teaching sections, 3 to 8 key terms and 3 to 8 exam points strictly from the
   topic's active source documents (or trusted web research when a topic has no
-  source). `normalize_content()` rejects thin or invalid JSON, strips source
+  source). When a topic has no source document and web research finds no
+  trusted results, `ensure_topic_content()` falls back to the topic's approved
+  question stems, options and explanations so the topic still gets a content
+  block. `normalize_content()` rejects thin or invalid JSON, strips source
   attribution and rejects any section that still references an unseen
   source, passage, book or website.
 - `docs_checksum(topic, docs)` hashes the topic identity plus active source
