@@ -52,8 +52,18 @@ def prune_completed_eta_rows(days: int = 14) -> dict:
 @eta_scheduler(key="eta.reap_expired_leases", every_seconds=30)
 def schedule_eta_reaper() -> None:
     res = reap_expired_leases()
-    if res.get("requeued") or res.get("failed"):
+    if res.get("requeued") or res.get("failed") or res.get("cancelled"):
         logger.info("[eta-scheduler] reaped ETA leases: %s", res)
+
+
+@eta_scheduler(key="eta.self_heal", every_seconds=30)
+def schedule_eta_self_heal() -> None:
+    """Detect, remediate (mode-gated), verify, and audit ETA self-healing signals."""
+    from eta.healing import run_healing_pass
+
+    res = run_healing_pass()
+    if res.get("error"):
+        logger.warning("[eta-scheduler] self-heal pass error: %s", res.get("error"))
 
 
 def enqueue_due_webhooks_once(*, limit: Optional[int] = None) -> int:
@@ -290,6 +300,21 @@ def schedule_prune() -> None:
     except (TypeError, ValueError):
         keep_days = 14
     eta_pruned = prune_completed_eta_rows(days=keep_days)
+    workers_pruned = 0
+    healing_actions_pruned = 0
+    try:
+        from eta.workers import prune_stale_workers
+
+        with eta_connect() as conn:
+            with conn.transaction():
+                workers_pruned = prune_stale_workers(conn)
+                cur = conn.execute(
+                    "DELETE FROM public.eta_healing_actions WHERE created_at < now() - make_interval(days => %s)",
+                    (keep_days,),
+                )
+                healing_actions_pruned = int(cur.rowcount or 0)
+    except Exception:
+        pass
     q_pruned = 0
     u_pruned = audio_ingest.prune_stale_uploads()
     state_pruned = {}
@@ -333,10 +358,10 @@ def schedule_prune() -> None:
                 tenant.reset(tokens)
     except Exception as exc:
         logger.warning("[eta-scheduler] webhook prune failed: %r", exc)
-    if eta_pruned["jobs"] or eta_pruned["executions"] or u_pruned or state_pruned or chat_events_pruned or webhooks_pruned:
+    if eta_pruned["jobs"] or eta_pruned["executions"] or u_pruned or state_pruned or chat_events_pruned or webhooks_pruned or workers_pruned or healing_actions_pruned:
         logger.info(
-            "[eta-scheduler] pruned eta=%s stale_uploads=%d state=%s chat_events=%d webhooks=%d",
-            eta_pruned, u_pruned, state_pruned, chat_events_pruned, webhooks_pruned,
+            "[eta-scheduler] pruned eta=%s stale_uploads=%d state=%s chat_events=%d webhooks=%d workers=%d healing_actions=%d",
+            eta_pruned, u_pruned, state_pruned, chat_events_pruned, webhooks_pruned, workers_pruned, healing_actions_pruned,
         )
 
 

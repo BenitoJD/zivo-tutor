@@ -32,37 +32,37 @@ def _register_cpu_bridge_handlers() -> None:
 
     from eta.workflows import ops_and_ingest
 
-    @eta(name=ops_and_ingest.NODE_DATA_TASK_CPU, workload=JobWorkload.cpu, max_attempts=1, lease_sec=900.0)
+    @eta(name=ops_and_ingest.NODE_DATA_TASK_CPU, workload=JobWorkload.cpu, max_attempts=1, lease_sec=900.0, timeout_sec=900.0)
     def _data_task_cpu(payload: dict) -> dict:
         return ops_and_ingest.handle_data_task_cpu(payload)
 
     from eta.workflows import mcq_analyze
 
-    @eta(name=mcq_analyze.NODE_MCQ_ANALYZE_CPU, workload=JobWorkload.cpu, max_attempts=1, lease_sec=180.0)
+    @eta(name=mcq_analyze.NODE_MCQ_ANALYZE_CPU, workload=JobWorkload.cpu, max_attempts=1, lease_sec=180.0, timeout_sec=300.0)
     def _mcq_analyze_cpu(payload: dict) -> dict:
         return mcq_analyze.handle_mcq_analyze_cpu(payload)
 
     from eta.workflows import learning_verify
 
-    @eta(name=learning_verify.NODE_LEARNING_VERIFY_CPU, workload=JobWorkload.cpu, max_attempts=1, lease_sec=120.0)
+    @eta(name=learning_verify.NODE_LEARNING_VERIFY_CPU, workload=JobWorkload.cpu, max_attempts=1, lease_sec=120.0, timeout_sec=180.0)
     def _learning_verify_cpu(payload: dict) -> dict:
         return learning_verify.handle_learning_verify_cpu(payload)
 
     from eta.workflows import blog_publish
 
-    @eta(name=blog_publish.NODE_BLOG_PUBLISH_CPU, workload=JobWorkload.cpu, max_attempts=1, lease_sec=900.0)
+    @eta(name=blog_publish.NODE_BLOG_PUBLISH_CPU, workload=JobWorkload.cpu, max_attempts=1, lease_sec=900.0, timeout_sec=900.0)
     def _blog_publish_cpu(payload: dict) -> dict:
         return blog_publish.handle_blog_publish_cpu(payload)
 
-    @eta(name=ops_and_ingest.NODE_ASR_CONVERT, workload=JobWorkload.cpu, max_attempts=2, lease_sec=120.0)
+    @eta(name=ops_and_ingest.NODE_ASR_CONVERT, workload=JobWorkload.cpu, max_attempts=2, lease_sec=120.0, timeout_sec=300.0)
     def _asr_convert(payload: dict) -> dict:
         return ops_and_ingest.handle_asr_convert_cpu(payload)
 
-    @eta(name=ops_and_ingest.NODE_FILE_EXTRACT, workload=JobWorkload.cpu, max_attempts=2, lease_sec=180.0)
+    @eta(name=ops_and_ingest.NODE_FILE_EXTRACT, workload=JobWorkload.cpu, max_attempts=2, lease_sec=180.0, timeout_sec=300.0)
     def _file_extract(payload: dict) -> dict:
         return ops_and_ingest.handle_file_extract_cpu(payload)
 
-    @eta(name=ops_and_ingest.NODE_UPLOAD_DOC, workload=JobWorkload.cpu, max_attempts=2, lease_sec=300.0)
+    @eta(name=ops_and_ingest.NODE_UPLOAD_DOC, workload=JobWorkload.cpu, max_attempts=2, lease_sec=300.0, timeout_sec=600.0)
     def _upload_doc(payload: dict) -> dict:
         return ops_and_ingest.handle_upload_doc_cpu(payload)
 

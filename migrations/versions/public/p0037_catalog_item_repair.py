@@ -5,7 +5,7 @@ from alembic import op
 from sqlalchemy import text
 
 revision = 'p0037'
-down_revision = 'p0036'
+down_revision = 'p0034_eta_self_healing'
 branch_labels = None
 depends_on = None
 

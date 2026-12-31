@@ -17,8 +17,8 @@ from __future__ import annotations
 from alembic import op
 from sqlalchemy import text
 
-revision = 'p0036'
-down_revision = 'p0035'
+revision = 'p0034_eta_self_healing'
+down_revision = 'p0033'
 branch_labels = None
 depends_on = None
 

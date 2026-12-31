@@ -54,7 +54,7 @@ class AlembicMigrationTests(unittest.TestCase):
             cfg.set_main_option("version_locations", str(ROOT / "migrations" / "versions" / scope))
             script = ScriptDirectory.from_config(cfg)
             self.assertEqual(script.get_heads(), [schema_migrations.head_revision(scope)])
-            self.assertEqual(len(list(script.walk_revisions())), 13 if scope == "tenant" else 14)
+            self.assertEqual(len(list(script.walk_revisions())), 13 if scope == "tenant" else 12)
 
     def test_fresh_tenant_schema_upgrades_to_alembic_head(self):
         result = schema_migrations.ensure_tenant_schema(self.schema)
@@ -150,6 +150,7 @@ class AlembicMigrationTests(unittest.TestCase):
             for table in ("auth_users", "auth_usage", "guest_sessions", "access_requests", "share_registry",
                           "rate_limits", "webhook_outbox", "tenant_schedules", "verification_audit",
                           "eta_executions", "eta_jobs", "eta_job_dependencies", "eta_schedules",
+                          "eta_workers", "eta_healing_actions", "eta_dead_letters", "eta_job_circuits",
                           "revoked_sessions", "turn_progress", "voice_quiz_sessions", "voice_review_sessions",
                           "shared_events", "chat_turn_events", "proof_signing_keys", "alembic_version_public"):
                 self.assertIn(table, tables, table)

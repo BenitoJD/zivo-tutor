@@ -5,6 +5,7 @@ import asyncio
 import inspect
 import logging
 import os
+import random
 import select
 import signal
 import threading
@@ -28,6 +29,7 @@ from eta.models import EtaJob, JobWorkload
 from eta.priority import priority_rank_expr
 from eta.registry import get_handler, normalize_result
 from eta.schema import ensure_tables
+from eta.workers import WorkerPresence
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +52,42 @@ def retry_delay_seconds() -> float:
         return max(0.0, float(raw))
     except (TypeError, ValueError):
         return 5.0
+
+
+def retry_delay_for_attempt(attempts: int) -> float:
+    """Exponential backoff with jitter for handler retries (never lowers max_attempts)."""
+    base = retry_delay_seconds()
+    if base <= 0.0:
+        return 0.0
+    enabled = str(os.environ.get("ETA_RETRY_BACKOFF", "1")).strip().lower() not in ("0", "false", "no", "off")
+    if not enabled:
+        return base
+    raw_max = os.environ.get("ETA_RETRY_MAX_SECONDS", "300")
+    try:
+        max_delay = max(base, float(raw_max))
+    except (TypeError, ValueError):
+        max_delay = max(base, 300.0)
+    exponent = max(0, min(int(attempts or 1) - 1, 6))
+    backoff = min(max_delay, base * (2 ** exponent))
+    return backoff * random.uniform(0.5, 1.0)
+
+
+def drop_webhook_outbox_for_job(conn: Any, *, job_name: str, payload: Any) -> None:
+    """Delete a terminally failed webhook delivery from the central outbox."""
+    if str(job_name or "") != "zivo.webhook.deliver":
+        return
+    data = payload if isinstance(payload, dict) else {}
+    schema = str(data.get("schema_name") or "").strip()
+    delivery_id = data.get("delivery_id")
+    if not schema or delivery_id is None:
+        return
+    try:
+        conn.execute(
+            "DELETE FROM public.webhook_outbox WHERE schema_name = %s AND delivery_id = %s",
+            (schema, int(delivery_id)),
+        )
+    except Exception:
+        pass
 
 
 def poll_interval_seconds() -> float:
@@ -212,7 +250,7 @@ def mark_job_failed(
     result: Optional[dict] = None,
 ) -> Tuple[bool, str]:
     """CAS failure/retry on lease_id; cascades cancel on permanent failure."""
-    delay = retry_delay_seconds() if delay_sec is None else max(0.0, float(delay_sec))
+    delay = retry_delay_for_attempt(job.attempts) if delay_sec is None else max(0.0, float(delay_sec))
     terminal = bool(force_terminal) or (job.attempts >= job.max_attempts)
     new_status = "failed" if terminal else "queued"
     clean_err = str(error or "Job failed")[:2000]
@@ -250,6 +288,7 @@ def mark_job_failed(
                     job_id=uuid.UUID(job.id),
                     error_message=f"Upstream dependency failed: {job.id}",
                 )
+                drop_webhook_outbox_for_job(conn, job_name=job.name, payload=job.payload)
             else:
                 notify_workload(conn, job.workload.value)
             if row.get("execution_id") is not None:
@@ -620,6 +659,8 @@ def run_pool_worker(
     heartbeat = LeaseHeartbeat(interval_sec=heartbeat_interval, lease_sec=lease_sec)
     heartbeat.start()
     notifier = QueueNotifier(wl)
+    presence = WorkerPresence(worker_id=wid, role=role, workload=wl.value, concurrency=conc)
+    met.start_watchdog()
     if enable_metrics_server:
         port = met.start_http_server()
         met.start_sampler_thread(lambda: met.record_queue_depth(wl.value, sample_workload_depth(wl)))
@@ -636,6 +677,7 @@ def run_pool_worker(
             drain_deadline: Optional[float] = None
             while True:
                 met.beat_loop()
+                presence.beat(active_jobs=len(running))
                 heartbeat.poll_cancellations()
                 # Reap completed futures.
                 for fut in [f for f in list(running.keys()) if f.done()]:
@@ -665,7 +707,9 @@ def run_pool_worker(
 
                 try:
                     claimed = claim_next_job(workload=wl, worker_id=wid, lease_sec=lease_sec)
+                    met.record_db_health(True)
                 except Exception as exc:
+                    met.record_db_health(False)
                     logger.exception("[%s] claim loop error: %r", role, exc)
                     if running:
                         wait(set(running.keys()), timeout=min(poll, 1.0), return_when=FIRST_COMPLETED)
@@ -693,7 +737,6 @@ def run_pool_worker(
     finally:
         notifier.close()
         heartbeat.stop()
-        if enable_metrics_server:
-            met.stop()
+        met.stop()
         logger.info("[%s] ETA %s worker stopped", role, wl.value)
     return 0
