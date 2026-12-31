@@ -87,15 +87,10 @@ body.fs-page {
 .fs-brand-mark {
   width: 28px;
   height: 28px;
+  flex: 0 0 28px;
   border-radius: 8px;
-  display: inline-grid;
-  place-items: center;
-  background: #172317;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  display: block;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 .fs-brand-tag {
   display: inline-flex;

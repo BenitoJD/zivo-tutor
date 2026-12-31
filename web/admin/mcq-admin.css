@@ -132,12 +132,13 @@ button, input, select { font: inherit; color: inherit; }
 }
 .adm-brand-mark {
   width: 30px; height: 30px;
-  display: grid; place-items: center;
-  border-radius: 50%;
-  background: var(--adm-ink);
-  color: var(--adm-page);
+  flex: 0 0 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .12);
 }
-.adm-brand-mark svg { width: 18px; height: 18px; }
+.adm-brand-mark svg, .adm-brand-mark img { width: 100%; height: 100%; display: block; border-radius: 8px; }
 .adm-brand-text { font-size: 16px; letter-spacing: -0.02em; color: var(--adm-ink); font-weight: 600; }
 .adm-brand-text i { font-family: var(--adm-serif); font-style: italic; font-weight: 400; color: var(--adm-clay); font-size: 18px; }
 .adm-brand-text b { font-weight: 600; color: var(--adm-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; margin-left: 2px; }

@@ -691,7 +691,7 @@ _UPLOADER_PAGE = """<!doctype html>
 </head>
 <body class="fs-page" data-zivo-file-share="upload" data-max-total-bytes="__MAX_BYTES__" data-ttl-seconds="__TTL__">
 <header class="fs-top">
-  <a class="fs-brand" href="/site/"><span class="fs-brand-mark" aria-hidden="true">Z</span><span>Zivo</span><span class="fs-brand-tag">File share</span></a>
+  <a class="fs-brand" href="/site/"><img class="fs-brand-mark" src="/site/assets/favicon.svg" alt="" width="28" height="28"><span>Zivo</span><span class="fs-brand-tag">File share</span></a>
   <a class="fs-top-link" href="/">Open Zivo</a>
 </header>
 <main class="fs-main">
@@ -809,7 +809,7 @@ def render_share_page(token: str, share: Dict[str, Any]) -> str:
 </head>
 <body class="fs-page" data-zivo-file-share="view" data-expires-at="__EXPIRES_MS__">
 <header class="fs-top">
-  <a class="fs-brand" href="/site/"><span class="fs-brand-mark" aria-hidden="true">Z</span><span>Zivo</span><span class="fs-brand-tag">File share</span></a>
+  <a class="fs-brand" href="/site/"><img class="fs-brand-mark" src="/site/assets/favicon.svg" alt="" width="28" height="28"><span>Zivo</span><span class="fs-brand-tag">File share</span></a>
   <a class="fs-top-link" href="/file-share">Share your own files</a>
 </header>
 <main class="fs-main">
@@ -856,7 +856,7 @@ def render_error_page(title: str, message: str, *, code: str = "Link unavailable
 </head>
 <body class="fs-page">
 <header class="fs-top">
-  <a class="fs-brand" href="/site/"><span class="fs-brand-mark" aria-hidden="true">Z</span><span>Zivo</span><span class="fs-brand-tag">File share</span></a>
+  <a class="fs-brand" href="/site/"><img class="fs-brand-mark" src="/site/assets/favicon.svg" alt="" width="28" height="28"><span>Zivo</span><span class="fs-brand-tag">File share</span></a>
   <a class="fs-top-link" href="/file-share">Share your own files</a>
 </header>
 <main class="fs-main">
