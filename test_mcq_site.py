@@ -132,8 +132,44 @@ class McqSiteRenderTests(unittest.TestCase):
         self.assertIn('../topic/%s/' % item['topic_slug'], page)
         self.assertIn('{{APP_BASE}}/?page=prepare', page)
         self.assertIn('rel="noopener"', page)
+        self.assertIn('class="mcq-source-section"', page)
+        self.assertIn('Source and credits', page)
+        self.assertIn('Read the source', page)
+        self.assertIn('../source/%s/' % item['source_info']['slug'], page)
         if item['slug'] == 'article-14-equality-before-law':
             self.assertIn('<strong>A - <span class="mcq-answer-option">Article 14</span></strong>', page)
+            self.assertIn('<dd>NCERT Indian Polity, Fundamental Rights</dd>', page)
+            self.assertIn('<dd>Zivo curated Polity notes - NCERT Class 11 Indian Constitution at Work</dd>', page)
+            self.assertIn('<dd>Zivo curated original study notes</dd>', page)
+
+    def test_source_pages_are_readable_and_credit_the_source(self):
+        page = (SITE / 'mcq' / 'source' / 'constitution-fundamental-rights' / 'index.html').read_text(encoding='utf-8')
+        self.assertIn('<h1>Fundamental Rights in the Indian Constitution</h1>', page)
+        self.assertIn('Read the source', page)
+        self.assertIn('Zivo curated Polity notes - NCERT Class 11 Indian Constitution at Work', page)
+        self.assertIn('Zivo curated original study notes', page)
+        self.assertIn('Article 32 gives the right to move the Supreme Court', page)
+        self.assertIn('Questions from this source', page)
+        self.assertIn('../../article-14-equality-before-law/', page)
+        self.assertIn('{{SITE_BASE}}/mcq/source/constitution-fundamental-rights/', page)
+        self.assertIn('"@type": "CreativeWork"', page)
+
+    def test_source_resolution_maps_company_items_to_their_document(self):
+        catalog = mcq_public.public_catalog()
+        by_slug = {q['slug']: q for q in catalog['items']}
+        service = mcq_public.source_doc_for_item(by_slug['tcs-pseudocode-loop-output'])
+        product = mcq_public.source_doc_for_item(by_slug['amazon-two-sum-hash-map-complexity'])
+        self.assertEqual(service['slug'], 'company-interview-service-firms-notes')
+        self.assertEqual(product['slug'], 'company-interview-product-firms-notes')
+        info = mcq_public.source_info_for_item(by_slug['article-14-equality-before-law'])
+        self.assertEqual(info['label'], 'NCERT Indian Polity, Fundamental Rights')
+        self.assertEqual(info['path'], '/mcq/source/constitution-fundamental-rights/')
+        self.assertEqual(info['credit'], 'Zivo curated Polity notes - NCERT Class 11 Indian Constitution at Work')
+        source = prep_service._source_public(
+            {'label': 'NCERT Indian Polity, Fundamental Rights'}, 'fundamental-rights',
+        )
+        self.assertEqual(source['url'], '/site/mcq/source/constitution-fundamental-rights/')
+        self.assertIn('Zivo curated', source['credit'])
 
 
 if __name__ == '__main__':

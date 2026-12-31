@@ -346,6 +346,21 @@ def _jsonld_question(item: Dict[str, Any], catalog: Dict[str, Any]) -> Dict[str,
         item["subject_title"] or "exam practice",
         "%s %s MCQ" % (item.get("difficulty") or "exam", item.get("cognitive") or "practice"),
     ]))
+    source = item.get("source_info") if isinstance(item.get("source_info"), dict) else mcq_public.source_info_for_item(item)
+    citation: Dict[str, Any] = {
+        "@type": "CreativeWork",
+        "name": source.get("title") or source.get("label") or "Zivo study notes",
+    }
+    if source.get("path"):
+        citation["url"] = SITE + source["path"]
+    elif source.get("url"):
+        citation["url"] = source["url"]
+    if source.get("label"):
+        citation["creditText"] = source["label"]
+    if source.get("credit"):
+        citation["publisher"] = {"@type": "Organization", "name": source["credit"]}
+    if source.get("license"):
+        citation["license"] = source["license"]
     return {
         "@context": "https://schema.org",
         "@graph": _organization_nodes() + [
@@ -394,6 +409,8 @@ def _jsonld_question(item: Dict[str, Any], catalog: Dict[str, Any]) -> Dict[str,
                 "dateModified": date_iso,
                 "author": _page_author(),
                 "publisher": {"@id": APP + "/#organization"},
+                "citation": citation,
+                "isBasedOn": citation.get("url") or citation["name"],
                 "isAccessibleForFree": True,
                 "mainEntityOfPage": {"@id": canonical + "#webpage"},
                 "isPartOf": {"@id": SITE + "/mcq/#collection"},
@@ -675,6 +692,216 @@ def _related_cards(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
   </section>""" % "\n".join(cards)
 
 
+
+def _source_read_link(source: Dict[str, Any], prefix: str = "../") -> str:
+    slug = source.get("slug") or ""
+    if slug:
+        return ('<a class="mcq-source-read-btn" href="%ssource/%s/">Read the source '
+                '<span aria-hidden="true">-&gt;</span></a>') % (esc(prefix), esc(slug))
+    external = mcq_public.safe_http_url(source.get("url"))
+    if external:
+        return ('<a class="mcq-source-read-btn" href="%s" target="_blank" rel="noopener nofollow">'
+                'View the source <span aria-hidden="true">-&gt;</span></a>') % esc(external)
+    return ""
+
+
+def _source_section_html(source: Dict[str, Any], scope: str) -> str:
+    label = _plain(source.get("label") or "Zivo study notes")
+    credit = _plain(source.get("credit") or "")
+    license_text = _plain(source.get("license") or "")
+    quote = _plain(source.get("quote") or "")
+    rows = ['<div><dt>Source</dt><dd>%s</dd></div>' % esc(label)]
+    if credit and credit != label:
+        rows.append('<div><dt>Credit</dt><dd>%s</dd></div>' % esc(credit))
+    if license_text and license_text not in (label, credit):
+        rows.append('<div><dt>License</dt><dd>%s</dd></div>' % esc(license_text))
+    if scope:
+        rows.append('<div><dt>Scope</dt><dd>%s</dd></div>' % esc(scope))
+    quote_html = ""
+    if quote:
+        quote_html = (
+            '<figure class="mcq-source-quote">'
+            '<blockquote><p>%s</p></blockquote>'
+            '<figcaption>From the source</figcaption>'
+            '</figure>'
+        ) % esc(quote)
+    link = _source_read_link(source, prefix="../")
+    link_html = ('<p class="mcq-source-read">%s</p>' % link) if link else ""
+    return """        <section class="mcq-source-section" aria-labelledby="source-and-scope">
+          <div class="mcq-source-head">
+            <p class="mcq-source-kicker">Attribution</p>
+            <h2 id="source-and-scope">Source and credits</h2>
+          </div>
+          <dl class="mcq-source-meta">
+            %s
+          </dl>
+          %s
+          %s
+        </section>""" % ("\n            ".join(rows), quote_html, link_html)
+
+
+def _source_paragraphs(text: Any) -> str:
+    clean = _plain(text)
+    if not clean:
+        return ""
+    parts = re.split(r"(?<=[A-Za-z0-9]{4}[.!?])\s+", clean)
+    paragraphs: List[str] = []
+    current: List[str] = []
+    size = 0
+    for part in parts:
+        part = part.strip()
+        if not part:
+            continue
+        if current and size + len(part) + 1 > 420:
+            paragraphs.append(" ".join(current))
+            current = []
+            size = 0
+        current.append(part)
+        size += len(part) + 1
+    if current:
+        paragraphs.append(" ".join(current))
+    return "\n".join("          <p>%s</p>" % esc(p) for p in paragraphs)
+
+
+def _source_seo_title(title: str) -> str:
+    suffix = " | Zivo Source"
+    if len(title) + len(suffix) <= 70:
+        return title + suffix
+    return _trim_words(title, 70 - len(suffix)) + suffix
+
+
+def _render_source_page(doc: Dict[str, Any], catalog: Dict[str, Any],
+                        questions: List[Dict[str, Any]]) -> str:
+    prefix = "../../../"
+    slug = mcq_public.source_slug(doc.get("slug"))
+    path = mcq_public.source_url(slug)
+    canonical = SITE + path
+    title = _plain(doc.get("title") or slug)
+    label = _plain(doc.get("source_label") or "")
+    license_text = _plain(doc.get("license") or "")
+    external = mcq_public.safe_http_url(doc.get("source_url"))
+    text = doc.get("text") or ""
+    topic = (catalog.get("topics") or {}).get(str(doc.get("topic") or "")) or {}
+    topic_slug = str(topic.get("slug") or doc.get("topic") or "")
+    topic_title = _plain(topic.get("title") or "")
+    description = _trim_words("Read the source for Zivo MCQs: %s. %s" % (label or title, _plain(text)), 158)
+    graph_nodes: List[Dict[str, Any]] = [
+        {
+            "@type": "WebPage",
+            "@id": canonical + "#webpage",
+            "url": canonical,
+            "name": _source_seo_title(title),
+            "description": description,
+            "isPartOf": {"@id": APP + "/#website"},
+            "about": {"@id": SITE + "/mcq/#collection"},
+            "inLanguage": "en",
+            "dateModified": MCQ_DATE_ISO,
+            "breadcrumb": {"@id": canonical + "#breadcrumb"},
+            "mainEntity": {"@id": canonical + "#source"},
+        },
+        {
+            "@type": "CreativeWork",
+            "@id": canonical + "#source",
+            "name": title,
+            "text": _plain(text),
+            "inLanguage": "en",
+            "isPartOf": {"@id": SITE + "/mcq/#collection"},
+        },
+    ]
+    if label:
+        graph_nodes[1]["creditText"] = label
+    if license_text:
+        graph_nodes[1]["license"] = license_text
+    if external:
+        graph_nodes[1]["sameAs"] = external
+    crumbs_items = [
+        ("Zivo", SITE + "/"),
+        ("MCQ explainers", SITE + "/mcq/"),
+    ]
+    if topic_slug and topic_title:
+        crumbs_items.append(("%s MCQs" % topic_title, SITE + "/mcq/topic/%s/" % topic_slug))
+    crumbs_items.append((title, canonical))
+    graph_nodes.append(_breadcrumb(canonical + "#breadcrumb", crumbs_items))
+    jsonld = {"@context": "https://schema.org", "@graph": _organization_nodes() + graph_nodes}
+    extra_meta = _css_meta(prefix) + (
+        '\n<meta property="article:modified_time" content="%s">' % MCQ_DATE_ISO)
+    head_html = _head(
+        title=_source_seo_title(title), description=description, canonical_path=path, og_type="article",
+        rss_href=prefix + "blog/feed.xml", jsonld=jsonld, extra_meta=extra_meta, prefix=prefix,
+    )
+    header_html = _site_header(prefix, active="mcq")
+    footer_html = _site_footer(prefix)
+    crumb_parts = ['<a href="../../../">Home</a>', '<span>/</span>', '<a href="../../">MCQ explainers</a>']
+    if topic_slug:
+        crumb_parts += ['<span>/</span>', '<a href="../../topic/%s/">%s</a>' % (esc(topic_slug), esc(topic_title or topic_slug))]
+    crumb_parts += ['<span>/</span>', '<span aria-current="page">%s</span>' % esc(_trim_words(title, 60))]
+    crumbs = '<nav class="crumbs" aria-label="Breadcrumb">%s</nav>' % "".join(crumb_parts)
+    credits = ['<div><dt>Credit</dt><dd>%s</dd></div>' % esc(label or "Zivo study notes")]
+    if license_text:
+        credits.append('<div><dt>License</dt><dd>%s</dd></div>' % esc(license_text))
+    if external:
+        credits.append(
+            '<div><dt>Original source</dt><dd><a href="%s" target="_blank" rel="noopener nofollow">%s '
+            '<span aria-hidden="true">-&gt;</span></a></dd></div>' % (esc(external), esc(external))
+        )
+    question_items = []
+    for q in questions:
+        question_items.append(
+            '<li><a href="../../%s/">%s</a></li>' % (esc(q["slug"]), esc(_plain(q.get("stem") or "")))
+        )
+    questions_html = ""
+    if question_items:
+        questions_html = """          <section class="mcq-source-questions" aria-labelledby="source-questions-title">
+            <h2 id="source-questions-title">Questions from this source</h2>
+            <ul class="mcq-source-question-list">
+              %s
+            </ul>
+          </section>""" % "\n              ".join(question_items)
+    next_html = ('<p class="mcq-next-line"><a href="../../">All MCQ explainers</a>')
+    if topic_slug:
+        next_html += ' <span aria-hidden="true">&middot;</span> <a href="../../topic/%s/">%s MCQs</a>' % (
+            esc(topic_slug), esc(topic_title or topic_slug))
+    next_html += '</p>'
+    main = """<main id="main">
+  <section class="page-hero blog-post-hero mcq-hero">
+    <div class="wrap">
+      %s
+      <p class="kicker">Source <span aria-hidden="true">&middot;</span> %s</p>
+      <h1>%s</h1>
+      <dl class="mcq-source-meta mcq-source-credits">
+        %s
+      </dl>
+    </div>
+  </section>
+
+  <section class="blog-main">
+    <div class="wrap">
+      <article class="blog-article mcq-article">
+        <div class="blog-prose mcq-prose">
+          <h2 id="read-the-source">Read the source</h2>
+%s
+        </div>
+%s
+        <p class="blog-cite"><b>Source credit:</b> %s, &quot;%s&quot; (%s), %s</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="mcq-next" aria-label="Continue exploring">
+    <div class="wrap">
+      %s
+    </div>
+  </section>
+</main>""" % (
+        crumbs, esc(topic_title or "Study notes"), esc(title),
+        "\n        ".join(credits), _source_paragraphs(text), questions_html,
+        esc(label or "Zivo study notes"), esc(title), esc(license_text or "Zivo source library"), esc(canonical),
+        next_html,
+    )
+    return "%s\n<body class=\"mcq-public\">\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n%s\n\n%s\n\n%s\n<script src=\"../../../assets/mcq.js\" defer></script>\n</body>\n</html>\n" % (
+        head_html, header_html, main, footer_html)
+
+
 def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
     prefix = "../../"
     path = item["path"]
@@ -787,12 +1014,8 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         i, reason = wrong_notes[0]
         trap_para = _plain("The most tempting wrong option is %s (%s). %s" % (
             _option_for_text(options[i]), LETTERS[i], reason))
-    source_label = ""
-    source_ref = item.get("source_ref") if isinstance(item.get("source_ref"), dict) else {}
-    source_label = _plain(source_ref.get("label") or source_ref.get("citation") or "")
-    scope_line = "Source: %s." % source_label if source_label else "Source: Zivo study notes."
-    if scope:
-        scope_line = "%s Scope: %s" % (scope_line, scope)
+    source = item.get("source_info") if isinstance(item.get("source_info"), dict) else mcq_public.source_info_for_item(item)
+    source_html = _source_section_html(source, scope)
 
     words = _word_count(title, core, takeaway, scope, how_para1, approach, trap_para,
                         *[str(n) for n in notes], *[str(o) for o in options])
@@ -858,10 +1081,8 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
             <p class="blog-callout-title">Memory takeaway</p>
             <p>%s</p>
           </div>
-
-          <h2 id="source-and-scope">Source and scope</h2>
-          <p>%s</p>
         </div>
+%s
         <p class="blog-cite"><b>Cite this explainer:</b> %s, &quot;%s&quot; (MCQ explainer, updated %s), %s</p>
       </article>
     </div>
@@ -885,7 +1106,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         esc(how_para1), esc(approach),
         ('<p class="mcq-trap">%s</p>' % esc(trap_para)) if trap_para else "",
         esc(takeaway or "Review the rule in the explanation above and try to state it in your own words."),
-        esc(scope_line), esc(AUTHOR_NAME), esc(title), esc(date_display), esc(canonical),
+        source_html, esc(AUTHOR_NAME), esc(title), esc(date_display), esc(canonical),
         _related_cards(item, catalog),
         _cta_band(item=item),
         esc(item["topic_slug"]), esc(item["topic_title"]),
@@ -1131,6 +1352,10 @@ def update_sitemap(site_dir: Path, catalog: Dict[str, Any]) -> bool:
             image=("cover.svg", _plain(item["stem"]),
                    _trim_words(_plain((item.get("explanation") or {}).get("core") or item["stem"]), 150)),
         ))
+    for doc in mcq_public.source_docs():
+        source_path = mcq_public.source_url(doc.get("slug"))
+        if source_path:
+            entries.extend(_sitemap_url(source_path, "0.5", "monthly"))
     block = "%s\n%s\n%s\n" % (SITEMAP_START, "\n".join(entries), SITEMAP_END)
     if "</urlset>" in text:
         idx = text.rfind("</urlset>")
@@ -1171,6 +1396,17 @@ def update_llms_txt(site_dir: Path, catalog: Dict[str, Any]) -> bool:
             _option_for_text((item.get("options") or [""])[int(item.get("answer_idx") or 0)]),
             _plain((item.get("explanation") or {}).get("core") or "")))
         lines.append("- [%s](%s): %s" % (_plain(item["stem"]).replace("|", "/"), SITE + item["path"], quick.replace("|", "/")))
+    docs = mcq_public.source_docs()
+    if docs:
+        lines.extend(["", "### MCQ sources", ""])
+        for doc in docs:
+            source_path = mcq_public.source_url(doc.get("slug"))
+            if not source_path:
+                continue
+            label = _plain(doc.get("source_label") or doc.get("title") or "").replace("|", "/")
+            lines.append("- [%s](%s): source credit %s (%s)" % (
+                _plain(doc.get("title") or doc.get("slug") or "").replace("|", "/"), SITE + source_path,
+                label, _plain(doc.get("license") or "").replace("|", "/")))
     block = "%s\n%s\n%s\n\n" % (LLMS_START, "\n".join(lines).rstrip(), LLMS_END)
     marker = "## For AI answer engines"
     idx = text.find(marker)
@@ -1183,11 +1419,15 @@ def update_llms_txt(site_dir: Path, catalog: Dict[str, Any]) -> bool:
 
 
 def public_paths(catalog: Optional[Dict[str, Any]] = None) -> List[str]:
-    """Sitemap paths in managed order: hub, topic hubs, question pages."""
+    """Sitemap paths in managed order: hub, topic hubs, question pages, source pages."""
     cat = catalog if catalog is not None else mcq_public.public_catalog(SEED_PATH)
     paths = ["/mcq/"]
     paths.extend(t["path"] for t in cat.get("live_topics") or [])
     paths.extend(q["path"] for q in cat.get("items") or [])
+    for doc in mcq_public.source_docs():
+        source_path = mcq_public.source_url(doc.get("slug"))
+        if source_path:
+            paths.append(source_path)
     return paths
 
 
@@ -1198,7 +1438,19 @@ def render_all(site_dir: Path = SITE_DIR, seed_path: Path = SEED_PATH) -> Dict[s
     mcq_dir = site_dir / MCQ_DIR_NAME
     mcq_dir.mkdir(parents=True, exist_ok=True)
     slugs = {q["slug"] for q in catalog["items"]}
-    # Remove stale question/topic directories from earlier renders.
+    docs = mcq_public.source_docs()
+    source_questions: Dict[str, List[Dict[str, Any]]] = {}
+    for doc in docs:
+        doc_slug = mcq_public.source_slug(doc.get("slug"))
+        if doc_slug:
+            source_questions[doc_slug] = []
+    for item in catalog["items"]:
+        info = mcq_public.source_info_for_item(item, docs=docs)
+        item["source_info"] = info
+        if info.get("slug") in source_questions:
+            source_questions[info["slug"]].append(item)
+    live_source_slugs = set(source_questions)
+    # Remove stale question/topic/source directories from earlier renders.
     for child in list(mcq_dir.iterdir()):
         if not child.is_dir():
             continue
@@ -1207,6 +1459,10 @@ def render_all(site_dir: Path = SITE_DIR, seed_path: Path = SEED_PATH) -> Dict[s
             for tdir in list(child.iterdir()):
                 if tdir.is_dir() and tdir.name not in live_topics and (tdir / "index.html").is_file():
                     shutil.rmtree(tdir, ignore_errors=True)
+        elif child.name == "source":
+            for sdir in list(child.iterdir()):
+                if sdir.is_dir() and sdir.name not in live_source_slugs and (sdir / "index.html").is_file():
+                    shutil.rmtree(sdir, ignore_errors=True)
         elif child.name not in slugs and (child / "index.html").is_file():
             shutil.rmtree(child, ignore_errors=True)
     for item in catalog["items"]:
@@ -1218,12 +1474,22 @@ def render_all(site_dir: Path = SITE_DIR, seed_path: Path = SEED_PATH) -> Dict[s
         tdir = mcq_dir / "topic" / topic["slug"]
         tdir.mkdir(parents=True, exist_ok=True)
         (tdir / "index.html").write_text(_render_topic_page(topic, catalog), encoding="utf-8")
+    for doc in docs:
+        doc_slug = mcq_public.source_slug(doc.get("slug"))
+        if not doc_slug:
+            continue
+        sdir = mcq_dir / "source" / doc_slug
+        sdir.mkdir(parents=True, exist_ok=True)
+        (sdir / "index.html").write_text(
+            _render_source_page(doc, catalog, source_questions.get(doc_slug) or []), encoding="utf-8"
+        )
     (mcq_dir / "index.html").write_text(_render_hub_page(catalog), encoding="utf-8")
     update_sitemap(site_dir, catalog)
     update_llms_txt(site_dir, catalog)
     return {
         "items": len(catalog["items"]),
         "topics": len(catalog["live_topics"]),
+        "sources": len(docs),
         "mcq_dir": str(mcq_dir),
         "paths": public_paths(catalog),
     }

@@ -3580,6 +3580,14 @@ class H(BaseHTTPRequestHandler):
                     return False
                 self._send_web_bytes(html, 'text/html; charset=utf-8', cache='no-cache')
                 return True
+            if len(parts) == 3 and parts[1] == 'source':
+                if not raw_path.endswith('/'):
+                    self._redirect(raw_path + '/'); return True
+                html = mcq_explainers.render_source_page(parts[2], app_base=app_base, site_base=site_base)
+                if not html:
+                    return False
+                self._send_web_bytes(html, 'text/html; charset=utf-8', cache='no-cache')
+                return True
             if len(parts) == 2:
                 if not raw_path.endswith('/'):
                     self._redirect(raw_path + '/'); return True

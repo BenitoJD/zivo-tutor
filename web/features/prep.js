@@ -2054,7 +2054,23 @@
       take.appendChild(mk('span', 'prep-takeaway-text', explanation.takeaway));
       fb.appendChild(take);
     }
-    if (data.citation) fb.appendChild(mk('p', 'prep-citation', 'Source: ' + data.citation));
+    if (data.citation || data.source) {
+      var src = data.source || {};
+      var cite = mk('p', 'prep-citation', 'Source: ' + (data.citation || src.label || ''));
+      if (src.credit && src.credit !== data.citation) {
+        cite.appendChild(mk('span', 'prep-citation-credit', ' · ' + src.credit));
+      }
+      var sourceHref = src.url || src.external_url || '';
+      if (sourceHref && /^(\/|https?:\/\/)/.test(sourceHref)) {
+        var sourceLink = mk('a', 'prep-source-link', src.url ? 'Read the source' : 'View the source');
+        sourceLink.href = sourceHref;
+        sourceLink.target = '_blank';
+        sourceLink.rel = 'noopener nofollow';
+        cite.appendChild(mk('span', 'prep-citation-sep', ' · '));
+        cite.appendChild(sourceLink);
+      }
+      fb.appendChild(cite);
+    }
     if (state.qcard && state.reportedItems[state.current && state.current.item_id]) {
       fb.appendChild(mk('p', 'prep-report-thanks', "Thanks. We're checking this question."));
     }

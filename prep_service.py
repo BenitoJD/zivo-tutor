@@ -615,6 +615,19 @@ def _require_session_id(value: Any) -> str:
     return sid
 
 
+def _source_public(source_ref: Any, topic_slug: Any = "") -> Dict[str, Any]:
+    ref = source_ref if isinstance(source_ref, dict) else {}
+    info = mcq_public.source_info_for_item({"source_ref": ref, "topic_slug": str(topic_slug or "")})
+    path = info.get("path") or ""
+    return {
+        "label": _clean_dashes(info.get("label") or "")[:300],
+        "credit": _clean_dashes(info.get("license") or info.get("credit") or "")[:200],
+        "title": _clean_text(info.get("title") or "", 200),
+        "url": ("/site" + path) if path else "",
+        "external_url": mcq_public.safe_http_url(info.get("url") or ref.get("source_url") or ""),
+    }
+
+
 def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
     options = row.get("options") if isinstance(row.get("options"), list) else []
     order = row.get("option_order") if isinstance(row.get("option_order"), list) else list(range(len(options)))
@@ -1477,6 +1490,7 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
             "core": _clean_text(explanation.get("core") or "", 1200),
             "takeaway": _clean_text(explanation.get("takeaway") or "", 600),
             "citation": _clean_dashes(source_ref.get("label") or source_ref.get("citation") or "")[:300],
+            "source": _source_public(source_ref, row.get("topic_slug") or ""),
             "code": _clean_dashes(payload.get("code") or "")[:2400],
             "language": _clean_text(payload.get("language") or "", 40),
             "public_url": ("/site/mcq/%s/" % public_slug) if public_slug else "",
@@ -1513,7 +1527,7 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
             row = conn.execute(
                 "SELECT psi.ord, psi.option_order, psi.correct_display_idx, psi.response_idx, psi.correct AS stored_correct, "
                 "psi.catalog_item_id, ci.stem, ci.options, ci.answer_idx, ci.explanation, ci.source_ref, "
-                "ci.topic_id, t.title AS topic_title "
+                "ci.topic_id, t.title AS topic_title, t.slug AS topic_slug "
                 "FROM prep_session_items psi JOIN catalog.items ci ON ci.id = psi.catalog_item_id "
                 "JOIN catalog.topics t ON t.id = ci.topic_id "
                 "WHERE psi.session_id = %s AND psi.ord = %s",
@@ -1595,6 +1609,7 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
                     "takeaway": _clean_text(explanation.get("takeaway") or "", 400),
                 },
                 "citation": _clean_dashes(source_ref.get("label") or source_ref.get("citation") or "")[:300],
+                "source": _source_public(source_ref, row.get("topic_slug") or ""),
                 "already_answered": bool(already),
                 "session": _session_public(updated),
             }

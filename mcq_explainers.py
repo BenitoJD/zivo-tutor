@@ -198,6 +198,33 @@ def _find_item_with_related(slug: str) -> Optional[Tuple[Dict[str, Any], List[Di
     return found, related
 
 
+def _load_source_doc(conn: Any, source_ref: Any) -> Optional[Dict[str, Any]]:
+    if not isinstance(source_ref, dict):
+        return None
+    doc_id = source_ref.get("source_doc_id")
+    doc_slug = mcq_public.source_slug(source_ref.get("source_doc_slug"))
+    try:
+        if doc_id not in (None, ""):
+            row = conn.execute(
+                "SELECT id, slug, topic_id, title, text, source_label, source_url, license, metadata "
+                "FROM catalog.source_docs WHERE id = %s AND active",
+                (int(doc_id),),
+            ).fetchone()
+            if row:
+                return dict(row)
+        if doc_slug:
+            row = conn.execute(
+                "SELECT id, slug, topic_id, title, text, source_label, source_url, license, metadata "
+                "FROM catalog.source_docs WHERE slug = %s AND active",
+                (doc_slug,),
+            ).fetchone()
+            if row:
+                return dict(row)
+    except Exception:
+        return None
+    return None
+
+
 def _bases(html: str, app_base: str, site_base: str) -> str:
     return (
         str(html)
@@ -212,9 +239,65 @@ def render_item_page(slug: str, *, app_base: str, site_base: str) -> Optional[st
     if not found:
         return None
     item, related = found
+    try:
+        with history_db._raw_connect("public") as conn:
+            doc = _load_source_doc(conn, item.get("source_ref"))
+    except Exception:
+        doc = None
+    item["source_info"] = mcq_public.source_info_for_item(item, doc=doc)
     items = [item] + [r for r in related if r.get("slug") != item.get("slug")]
     catalog = _catalog_from_items(items)
     return _bases(mcq_site._render_question_page(item, catalog), app_base, site_base)
+
+
+def render_source_page(slug: str, *, app_base: str, site_base: str) -> Optional[str]:
+    """Render a readable public source page for any active catalog source document."""
+    clean = mcq_public.source_slug(slug)
+    if not clean:
+        return None
+    doc: Optional[Dict[str, Any]] = None
+    questions: List[Dict[str, Any]] = []
+    try:
+        with history_db._raw_connect("public") as conn:
+            row = conn.execute(
+                "SELECT sd.id, sd.slug, sd.topic_id, sd.title, sd.text, sd.source_label, sd.source_url, "
+                "sd.license, sd.metadata, t.slug AS topic_slug, t.title AS topic_title "
+                "FROM catalog.source_docs sd JOIN catalog.topics t ON t.id = sd.topic_id "
+                "WHERE sd.slug = %s AND sd.active",
+                (clean,),
+            ).fetchone()
+            if row:
+                doc = dict(row)
+                doc["topic"] = str(doc.get("topic_slug") or "")
+                rows = conn.execute(
+                    _ITEM_SELECT + "WHERE i.status = 'approved' AND i.format IN " + _SERVABLE_FORMAT_SQL + " "
+                    "AND (i.source_ref->>'source_doc_slug' = %s OR i.source_ref->>'source_doc_id' = %s) "
+                    "ORDER BY i.id DESC LIMIT 60",
+                    (clean, str(doc.get("id") or "")),
+                ).fetchall()
+                questions = [_item_from_row(r) for r in rows or []]
+    except Exception:
+        doc = None
+        questions = []
+    if doc is None:
+        for entry in mcq_public.source_docs():
+            if mcq_public.source_slug(entry.get("slug")) == clean:
+                doc = dict(entry)
+                break
+    if doc is None:
+        return None
+    topic_slug = str(doc.get("topic_slug") or doc.get("topic") or "")
+    topic_title = str(doc.get("topic_title") or "")
+    catalog = {
+        "topics": {
+            topic_slug: {
+                "slug": topic_slug,
+                "title": topic_title,
+                "path": mcq_public.topic_url(topic_slug),
+            }
+        } if topic_slug else {},
+    }
+    return _bases(mcq_site._render_source_page(doc, catalog, questions), app_base, site_base)
 
 
 def render_item_cover(slug: str, *, app_base: str, site_base: str) -> Optional[str]:

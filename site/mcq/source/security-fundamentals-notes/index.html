@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Application Security Fundamentals | Zivo Source</title>
+<meta name="description" content="Read the source for Zivo MCQs: Zivo curated Software Engineering notes - security fundamentals. Information security rests on the CIA triad...">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="{{SITE_BASE}}/mcq/source/security-fundamentals-notes/">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="../../../assets/clarity.css">
+<link rel="stylesheet" href="../../../assets/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Zivo Blog RSS" href="../../../blog/feed.xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zivo">
+<meta property="og:title" content="Application Security Fundamentals | Zivo Source">
+<meta property="og:description" content="Read the source for Zivo MCQs: Zivo curated Software Engineering notes - security fundamentals. Information security rests on the CIA triad...">
+<meta property="og:url" content="{{SITE_BASE}}/mcq/source/security-fundamentals-notes/">
+<meta property="og:image" content="{{SITE_BASE}}/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zivo - learn anything, out loud.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Application Security Fundamentals | Zivo Source">
+<meta name="twitter:description" content="Read the source for Zivo MCQs: Zivo curated Software Engineering notes - security fundamentals. Information security rests on the CIA triad...">
+<meta name="twitter:image" content="{{SITE_BASE}}/assets/og-image.png">
+<meta name="twitter:image:alt" content="Zivo - learn anything, out loud.">
+<link rel="stylesheet" href="../../../assets/mcq.css">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="../../../llms.txt">
+<meta property="article:modified_time" content="2026-12-30T09:00:00+05:30">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{APP_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{APP_BASE}}/logo-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+        "availableLanguage": [
+          "en"
+        ]
+      },
+      "founder": {
+        "@type": "Person",
+        "@id": "{{APP_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{APP_BASE}}/#author",
+      "name": "BenitoJD",
+      "url": "https://github.com/BenitoJD"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{APP_BASE}}/#website",
+      "url": "{{APP_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": [
+        "WebApplication",
+        "SoftwareApplication"
+      ],
+      "@id": "{{APP_BASE}}/#app",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Study help",
+      "operatingSystem": "Modern web browser",
+      "browserRequirements": "Requires a modern web browser such as Google Chrome",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free early access at zivo.fyi with daily per-account fair-use quotas; no card required."
+      },
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "featureList": [
+        "Voice-first live transcription and spoken replies with on-device speech recognition and speech synthesis",
+        "Upload notes, PDFs, slides and photos to study from your own material",
+        "Documents-first explanations grounded in uploaded PDFs, notes and images",
+        "Quick checks, flashcards, code review exercises and eight study-block formats",
+        "Diagrams redrawn by a Pi illustrator pass",
+        "A study library and Learning Ledger with a spaced review queue and mastery map",
+        "Friendly review reminders and simple progress reports",
+        "Google sign-in with a private PostgreSQL workspace per account"
+      ],
+      "author": {
+        "@id": "{{APP_BASE}}/#organization"
+      },
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{SITE_BASE}}/mcq/source/security-fundamentals-notes/#webpage",
+      "url": "{{SITE_BASE}}/mcq/source/security-fundamentals-notes/",
+      "name": "Application Security Fundamentals | Zivo Source",
+      "description": "Read the source for Zivo MCQs: Zivo curated Software Engineering notes - security fundamentals. Information security rests on the CIA triad...",
+      "isPartOf": {
+        "@id": "{{APP_BASE}}/#website"
+      },
+      "about": {
+        "@id": "{{SITE_BASE}}/mcq/#collection"
+      },
+      "inLanguage": "en",
+      "dateModified": "2026-12-30T09:00:00+05:30",
+      "breadcrumb": {
+        "@id": "{{SITE_BASE}}/mcq/source/security-fundamentals-notes/#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/mcq/source/security-fundamentals-notes/#source"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "@id": "{{SITE_BASE}}/mcq/source/security-fundamentals-notes/#source",
+      "name": "Application Security Fundamentals",
+      "text": "Information security rests on the CIA triad: confidentiality keeps data from unauthorized disclosure, integrity protects data from unauthorized modification and availability keeps systems usable when needed. Authentication verifies identity, authorization decides what an authenticated user may do and accounting or auditing records actions. Multi-factor authentication combines knowledge, possession and inherence factors. Passwords should be salted and hashed with a slow adaptive algorithm such as bcrypt, scrypt or Argon2, never stored in plaintext. The OWASP Top 10 lists common web risks including broken access control, cryptographic failures, injection, insecure design, security misconfiguration, vulnerable components, authentication failures, data integrity failures, logging failures and server-side request forgery. SQL injection occurs when untrusted input changes a SQL query; parameterised queries and prepared statements prevent it. Cross-site scripting injects malicious script into pages; output encoding and a Content Security Policy reduce it. Cross-site request forgery tricks a logged-in browser into sending unwanted requests; anti-CSRF tokens and SameSite cookies help. Broken access control lets users reach other users' data; authorization must be checked on every request and object id. Security misconfiguration includes default credentials and verbose errors. Secrets belong in a secret manager, not source code. HTTPS protects data in transit. Input validation uses allowlists and rejects untrusted data. Least privilege limits permissions. Logging should record security events without storing passwords. Dependency scanning finds known vulnerabilities.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/mcq/#collection"
+      },
+      "creditText": "Zivo curated Software Engineering notes - security fundamentals",
+      "license": "Zivo curated original study notes"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "{{SITE_BASE}}/mcq/source/security-fundamentals-notes/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Zivo",
+          "item": "{{SITE_BASE}}/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "MCQ explainers",
+          "item": "{{SITE_BASE}}/mcq/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Security Fundamentals MCQs",
+          "item": "{{SITE_BASE}}/mcq/topic/security-fundamentals/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Application Security Fundamentals",
+          "item": "{{SITE_BASE}}/mcq/source/security-fundamentals-notes/"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+</head>
+<body class="mcq-public">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap">
+    <div class="brand-group">
+      <a class="brand" href="../../../" aria-label="Zivo home">zivo<span>.</span></a>
+      <span class="brand-tag"><span class="brand-tag-full">Learn anything, out loud.</span><span class="brand-tag-short">Learn anything</span></span>
+    </div>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="../../../how-it-works/">How it works</a>
+      <a href="../../../compare/">Compare</a>
+      <a href="../../../blog/">Blog</a>
+      <a href="../../../mcq/" aria-current="page">MCQs</a>
+      <a href="../../../pricing/">Pricing</a>
+      <a href="../../../faq/">FAQ</a>
+      <a href="../../../about/">About</a>
+      <a class="nav-cta" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">Open Zivo
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h8M8.2 4.3 11.9 8l-3.7 3.7"/></svg>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-hero blog-post-hero mcq-hero">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../../">Home</a><span>/</span><a href="../../">MCQ explainers</a><span>/</span><a href="../../topic/security-fundamentals/">Security Fundamentals</a><span>/</span><span aria-current="page">Application Security Fundamentals</span></nav>
+      <p class="kicker">Source <span aria-hidden="true">&middot;</span> Security Fundamentals</p>
+      <h1>Application Security Fundamentals</h1>
+      <dl class="mcq-source-meta mcq-source-credits">
+        <div><dt>Credit</dt><dd>Zivo curated Software Engineering notes - security fundamentals</dd></div>
+        <div><dt>License</dt><dd>Zivo curated original study notes</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="blog-main">
+    <div class="wrap">
+      <article class="blog-article mcq-article">
+        <div class="blog-prose mcq-prose">
+          <h2 id="read-the-source">Read the source</h2>
+          <p>Information security rests on the CIA triad: confidentiality keeps data from unauthorized disclosure, integrity protects data from unauthorized modification and availability keeps systems usable when needed. Authentication verifies identity, authorization decides what an authenticated user may do and accounting or auditing records actions.</p>
+          <p>Multi-factor authentication combines knowledge, possession and inherence factors. Passwords should be salted and hashed with a slow adaptive algorithm such as bcrypt, scrypt or Argon2, never stored in plaintext.</p>
+          <p>The OWASP Top 10 lists common web risks including broken access control, cryptographic failures, injection, insecure design, security misconfiguration, vulnerable components, authentication failures, data integrity failures, logging failures and server-side request forgery.</p>
+          <p>SQL injection occurs when untrusted input changes a SQL query; parameterised queries and prepared statements prevent it. Cross-site scripting injects malicious script into pages; output encoding and a Content Security Policy reduce it. Cross-site request forgery tricks a logged-in browser into sending unwanted requests; anti-CSRF tokens and SameSite cookies help.</p>
+          <p>Broken access control lets users reach other users&#x27; data; authorization must be checked on every request and object id. Security misconfiguration includes default credentials and verbose errors. Secrets belong in a secret manager, not source code. HTTPS protects data in transit. Input validation uses allowlists and rejects untrusted data. Least privilege limits permissions.</p>
+          <p>Logging should record security events without storing passwords. Dependency scanning finds known vulnerabilities.</p>
+        </div>
+
+        <p class="blog-cite"><b>Source credit:</b> Zivo curated Software Engineering notes - security fundamentals, &quot;Application Security Fundamentals&quot; (Zivo curated original study notes), {{SITE_BASE}}/mcq/source/security-fundamentals-notes/</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="mcq-next" aria-label="Continue exploring">
+    <div class="wrap">
+      <p class="mcq-next-line"><a href="../../">All MCQ explainers</a> <span aria-hidden="true">&middot;</span> <a href="../../topic/security-fundamentals/">Security Fundamentals MCQs</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="../../../" aria-label="Zivo home">zivo<span>.</span></a>
+        <p>Learn anything, out loud. Explains clearly, checks understanding, and helps you remember.</p>
+      </div>
+      <div class="foot-col">
+        <b>Explore</b>
+        <a href="../../../">Home</a>
+        <a href="../../../how-it-works/">How it works</a>
+        <a href="../../../compare/">Compare</a>
+        <a href="../../../blog/">Blog</a>
+        <a href="../../../mcq/">MCQ explainers</a>
+        <a href="../../../pricing/">Pricing</a>
+        <a href="../../../faq/">FAQ</a>
+      </div>
+      <div class="foot-col">
+        <b>Zivo</b>
+        <a href="../../../privacy/">Privacy</a>
+        <a href="../../../about/">About</a>
+        <a href="../../../contact/">Contact</a>
+        <a href="../../../terms/">Terms</a>
+      </div>
+      <div class="foot-col">
+        <b>For builders &amp; crawlers</b>
+        <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub ↗</a>
+        <a href="../../../llms.txt">llms.txt</a>
+        <a href="../../../llms-full.txt">llms-full.txt</a>
+        <a href="../../../sitemap.xml">Sitemap</a>
+        <a href="../../../blog/feed.xml">Blog RSS</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Zivo · Early access at zivo.fyi · No app telemetry.</span>
+      <span>Zivo can be wrong. Verify what matters.</span>
+    </div>
+  </div>
+</footer>
+<nav class="corner-orb-nav" aria-label="Ask Zivo quick link"><a class="corner-orb" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly" aria-label="Open Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a></nav>
+<script src="../../../assets/mcq.js" defer></script>
+</body>
+</html>

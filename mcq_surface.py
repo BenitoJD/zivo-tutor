@@ -239,6 +239,8 @@ def _item_context(item: Dict[str, Any], seed: Dict[str, Any]) -> Dict[str, Any]:
     notes = explanation.get("option_notes") if isinstance(explanation.get("option_notes"), list) else []
     slug = str(item.get("slug") or "").strip().lower()
     public_url = ("/site/mcq/%s/" % slug) if slug else "/site/mcq/"
+    source_info = mcq_public.source_info_for_item(item)
+    source_link = ("/site" + source_info["path"]) if source_info.get("path") else mcq_public.safe_http_url(source_info.get("url"))
     return {
         "stem": _clean(item.get("stem") or ""),
         "options": [_clean(o) for o in options],
@@ -248,6 +250,9 @@ def _item_context(item: Dict[str, Any], seed: Dict[str, Any]) -> Dict[str, Any]:
         "takeaway": _clean(explanation.get("takeaway") or ""),
         "notes": [_clean(n) for n in notes],
         "citation": _source_label(item),
+        "source_url": source_link,
+        "source_title": source_info.get("title") or "",
+        "source_credit": source_info.get("license") or source_info.get("credit") or "",
         "topic_title": _clean(topic.get("title") or "Practice"),
         "subject_title": _clean(subject.get("title") or ""),
         "public_url": public_url,
@@ -349,7 +354,8 @@ def _demo_html(item: Dict[str, Any] | None, seed: Dict[str, Any], start_url: str
     answer_letter = LETTERS[ctx["answer_idx"]] if ctx["answer_idx"] < len(LETTERS) else "A"
     return (
         '<div class="m-demo" id="demo" data-mcq-demo data-correct="%d" data-answer-letter="%s" '
-        'data-core="%s" data-takeaway="%s" data-citation="%s" data-explainer="%s" data-start-url="%s">'
+        'data-core="%s" data-takeaway="%s" data-citation="%s" data-explainer="%s" '
+        'data-source-url="%s" data-start-url="%s">'
         '<div class="m-demo-top">'
         '<span class="m-demo-kicker">Sample question <b>Q.01</b></span>'
         '<span class="m-demo-topic">%s</span>'
@@ -365,7 +371,8 @@ def _demo_html(item: Dict[str, Any] | None, seed: Dict[str, Any], start_url: str
         '<p class="m-demo-fb-note" data-fb-note></p>'
         '<div class="m-demo-fb-take"><span>Takeaway</span><p data-fb-takeaway></p></div>'
         '<div class="m-demo-fb-foot"><span data-fb-citation></span>'
-        '<a data-fb-explainer href="%s">Read the full note <span aria-hidden="true">→</span></a></div>'
+        '<span class="m-demo-fb-links"><a data-fb-source href="#" hidden>Read the source <span aria-hidden="true">→</span></a>'
+        '<a data-fb-explainer href="%s">Read the full note <span aria-hidden="true">→</span></a></span></div>'
         '<div class="m-demo-actions">'
         '<a class="m-btn is-primary is-sm" href="%s" data-mcq-start>Start your own run <span aria-hidden="true">→</span></a>'
         '<button class="m-textbtn" type="button" data-demo-reset>Try again</button>'
@@ -378,7 +385,7 @@ def _demo_html(item: Dict[str, Any] | None, seed: Dict[str, Any], start_url: str
     ) % (
         ctx["answer_idx"], html.escape(answer_letter),
         _plain_attr(ctx["core"]), _plain_attr(ctx["takeaway"]), _plain_attr(ctx["citation"]),
-        _plain_attr(ctx["public_url"]), _plain_attr(start_url),
+        _plain_attr(ctx["public_url"]), _plain_attr(ctx.get("source_url") or ""), _plain_attr(start_url),
         _esc(ctx["topic_title"]), _esc(ctx["stem"]), "".join(options_html),
         _plain_attr(ctx["public_url"]), _plain_attr(start_url), _plain_attr(start_url),
     )

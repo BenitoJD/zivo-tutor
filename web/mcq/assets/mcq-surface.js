@@ -63,6 +63,7 @@
       var noteEl = demo.querySelector('[data-fb-note]');
       var takeEl = demo.querySelector('[data-fb-takeaway]');
       var citationEl = demo.querySelector('[data-fb-citation]');
+      var sourceEl = demo.querySelector('[data-fb-source]');
       var explainerEl = demo.querySelector('[data-fb-explainer]');
       var resetBtn = demo.querySelector('[data-demo-reset]');
       var correctIdx = Number(demo.getAttribute('data-correct'));
@@ -107,6 +108,15 @@
         if (noteEl) noteEl.textContent = btn.getAttribute('data-note') || '';
         if (takeEl) takeEl.textContent = demo.getAttribute('data-takeaway') || '';
         if (citationEl) citationEl.textContent = demo.getAttribute('data-citation') || '';
+        if (sourceEl) {
+          var sourceUrl = demo.getAttribute('data-source-url') || '';
+          if (sourceUrl) {
+            sourceEl.href = sourceUrl;
+            sourceEl.hidden = false;
+          } else {
+            sourceEl.hidden = true;
+          }
+        }
         if (explainerEl) {
           var url = demo.getAttribute('data-explainer') || '';
           if (url) explainerEl.setAttribute('href', url); else explainerEl.hidden = true;

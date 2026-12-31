@@ -17,11 +17,19 @@ import quiz_packs
 
 ROOT = Path(__file__).resolve().parent
 SEED_PATH = ROOT / "catalog_seed.json"
+SOURCES_PATH = ROOT / "catalog_sources.json"
 
 _LONG_DASH_RE = re.compile(r"[\u2012\u2013\u2014\u2015]")
 _WS_RE = re.compile(r"\s+")
 _slug_cache: Dict[str, Any] = {"path": None, "mtime": None, "items": None, "by_fp": None, "by_slug": None}
 _catalog_cache: Dict[str, Any] = {"path": None, "mtime": None, "data": None}
+_sources_cache: Dict[str, Any] = {"path": None, "mtime": None, "docs": []}
+_SOURCE_STOPWORDS = frozenset({
+    "about", "after", "again", "against", "and", "are", "because", "before", "between", "but",
+    "for", "from", "have", "into", "its", "not", "notes", "only", "other", "over", "that", "the",
+    "their", "them", "then", "there", "these", "they", "this", "those", "through", "under", "with",
+    "your", "zivo", "curated",
+})
 
 
 def clean_public_text(value: Any) -> str:
@@ -157,6 +165,148 @@ def hub_url() -> str:
     return "/mcq/"
 
 
+def source_slug(value: Any) -> str:
+    raw = str(value or "").strip().lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,120}", raw):
+        return ""
+    return raw
+
+
+def source_url(slug: Any) -> str:
+    clean = source_slug(slug)
+    return ("/mcq/source/%s/" % clean) if clean else ""
+
+
+def safe_http_url(value: Any) -> str:
+    raw = str(value or "").strip()
+    if not raw or len(raw) > 600:
+        return ""
+    if not re.match(r"^https?://[^\s<>\"']+$", raw, re.I):
+        return ""
+    return raw
+
+
+def source_docs(path: Path = SOURCES_PATH) -> List[Dict[str, Any]]:
+    """Load the curated source library (``catalog_sources.json``) with caching."""
+    path = Path(path)
+    try:
+        st = path.stat()
+    except OSError:
+        return []
+    if _sources_cache["path"] == str(path) and _sources_cache["mtime"] == st.st_mtime_ns:
+        return list(_sources_cache["docs"])
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        raw = {}
+    docs = [dict(d) for d in (raw.get("docs") or []) if isinstance(d, dict) and source_slug(d.get("slug"))]
+    _sources_cache.update({"path": str(path), "mtime": st.st_mtime_ns, "docs": docs})
+    return list(docs)
+
+
+def _source_tokens(value: Any) -> set:
+    text = clean_public_text(value).lower()
+    return {
+        tok for tok in re.findall(r"[a-z0-9]+", text)
+        if len(tok) >= 3 and tok not in _SOURCE_STOPWORDS
+    }
+
+
+def _doc_score(tokens: set, doc: Dict[str, Any]) -> float:
+    if not tokens:
+        return 0.0
+
+    def field_hits(value: Any, weight: float) -> float:
+        hay = _source_tokens(value)
+        if not hay:
+            return 0.0
+        hits = 0.0
+        for tok in tokens:
+            if tok in hay:
+                hits += 1.0
+            elif len(tok) > 4 and any(word.startswith(tok) or tok.startswith(word) for word in hay if len(word) > 3):
+                hits += 0.5
+        return hits * weight
+
+    score = field_hits(doc.get("source_label"), 4.0)
+    score += field_hits(doc.get("title"), 3.0)
+    score += field_hits(doc.get("slug"), 2.0)
+    score += field_hits(doc.get("text"), 1.0)
+    return score
+
+
+def source_doc_for_item(item: Dict[str, Any], docs: Optional[List[Dict[str, Any]]] = None) -> Optional[Dict[str, Any]]:
+    """Resolve the source document an MCQ came from: stored slug/id first, then topic and text match."""
+    available = docs if docs is not None else source_docs()
+    if not available:
+        return None
+    ref = item.get("source_ref") if isinstance(item.get("source_ref"), dict) else {}
+    if str(ref.get("kind") or "") == "previous_year":
+        return None
+    by_slug = {source_slug(d.get("slug")): d for d in available}
+    stored_slug = source_slug(ref.get("source_doc_slug"))
+    if stored_slug and stored_slug in by_slug:
+        return by_slug[stored_slug]
+    topic = str(item.get("topic_slug") or item.get("topic") or "").strip()
+    topic_docs = [d for d in available if str(d.get("topic") or "").strip() == topic]
+    if not topic_docs:
+        return None
+    if len(topic_docs) == 1:
+        return topic_docs[0]
+    tokens = _source_tokens(" ".join([
+        str(ref.get("label") or ""), str(ref.get("citation") or ""), str(item.get("stem") or ""),
+    ]))
+    ranked = sorted(topic_docs, key=lambda d: (-_doc_score(tokens, d), str(d.get("slug") or "")))
+    return ranked[0] if ranked else None
+
+
+def build_source_info(source_ref: Any, doc: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Compact attribution record for an MCQ: source label, credit, license and readable source path."""
+    ref = source_ref if isinstance(source_ref, dict) else {}
+    kind = clean_public_text(ref.get("kind") or "")
+    label = clean_public_text(ref.get("label") or ref.get("citation") or "")
+    doc_title = clean_public_text((doc or {}).get("title") or "")
+    doc_label = clean_public_text((doc or {}).get("source_label") or "")
+    slug = source_slug((doc or {}).get("slug") or ref.get("source_doc_slug"))
+    if not label:
+        label = doc_label or doc_title
+    credit = doc_label if doc_label and doc_label != label else clean_public_text(ref.get("citation") or "")
+    license_text = clean_public_text(ref.get("license") or (doc or {}).get("license") or "")
+    external = safe_http_url(ref.get("source_url") or (doc or {}).get("source_url") or "")
+    quote = clean_public_text(ref.get("quote") or ref.get("coverage_point_text") or "")
+    text = clean_public_text((doc or {}).get("text") or "")
+    title = doc_title or label or "Zivo study notes"
+    if kind == "previous_year":
+        exam_title = clean_public_text(ref.get("exam_title") or "")
+        paper_title = clean_public_text(ref.get("paper_title") or "")
+        year = clean_public_text(ref.get("year") or "")
+        credit = clean_public_text(ref.get("source_site") or "") or clean_public_text(ref.get("exam_title") or "")
+        if paper_title and paper_title != label:
+            title = paper_title
+        if not label:
+            label = " ".join(bit for bit in (exam_title, year, paper_title) if bit)
+        license_text = clean_public_text(ref.get("source_site") or "") or "Official previous year paper"
+    source_path = source_url(slug)
+    return {
+        "label": label or "Zivo study notes",
+        "credit": credit,
+        "license": license_text,
+        "title": title,
+        "text": text,
+        "quote": quote,
+        "slug": slug,
+        "path": source_path,
+        "url": external,
+        "kind": kind,
+    }
+
+
+def source_info_for_item(item: Dict[str, Any], *, docs: Optional[List[Dict[str, Any]]] = None,
+                         doc: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    resolved = doc if isinstance(doc, dict) and doc.get("slug") else source_doc_for_item(item, docs)
+    return build_source_info(item.get("source_ref"), resolved)
+
+
 def public_catalog(seed_path: Path = SEED_PATH) -> Dict[str, Any]:
     """Return the seed catalog enriched with topic/subject records, counts and public paths.
 
@@ -199,6 +349,7 @@ def public_catalog(seed_path: Path = SEED_PATH) -> Dict[str, Any]:
         item["options"] = [str(o) for o in item.get("options") or []]
         item["explanation"] = item.get("explanation") if isinstance(item.get("explanation"), dict) else {}
         item["answer_idx"] = int(raw.get("answer_idx") if raw.get("answer_idx") is not None else -1)
+        item["source_info"] = source_info_for_item(item)
         topic["questions"].append(item)
         published.append(item)
     live_topics = [t for t in topics.values() if t.get("questions")]

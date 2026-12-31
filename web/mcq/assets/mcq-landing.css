@@ -811,3 +811,4 @@ html[data-theme="dark"] .m-cta-card {
   html { scroll-behavior: auto; }
   body.m-land *, body.m-land *::before, body.m-land *::after { transition: none !important; animation: none !important; }
 }
+.m-demo-fb-links { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }

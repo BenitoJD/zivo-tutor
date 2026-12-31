@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL Queries: Clauses, Joins and NULL Rules | Zivo Source</title>
+<meta name="description" content="Read the source for Zivo MCQs: Zivo curated Database notes - standard SQL semantics. SQL SELECT queries are evaluated in a logical order that differs from...">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="{{SITE_BASE}}/mcq/source/sql-queries-clauses-joins/">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../../assets/site.css">
+<link rel="stylesheet" href="../../../assets/clarity.css">
+<link rel="stylesheet" href="../../../assets/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Zivo Blog RSS" href="../../../blog/feed.xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zivo">
+<meta property="og:title" content="SQL Queries: Clauses, Joins and NULL Rules | Zivo Source">
+<meta property="og:description" content="Read the source for Zivo MCQs: Zivo curated Database notes - standard SQL semantics. SQL SELECT queries are evaluated in a logical order that differs from...">
+<meta property="og:url" content="{{SITE_BASE}}/mcq/source/sql-queries-clauses-joins/">
+<meta property="og:image" content="{{SITE_BASE}}/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zivo - learn anything, out loud.">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SQL Queries: Clauses, Joins and NULL Rules | Zivo Source">
+<meta name="twitter:description" content="Read the source for Zivo MCQs: Zivo curated Database notes - standard SQL semantics. SQL SELECT queries are evaluated in a logical order that differs from...">
+<meta name="twitter:image" content="{{SITE_BASE}}/assets/og-image.png">
+<meta name="twitter:image:alt" content="Zivo - learn anything, out loud.">
+<link rel="stylesheet" href="../../../assets/mcq.css">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="../../../llms.txt">
+<meta property="article:modified_time" content="2026-12-30T09:00:00+05:30">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{APP_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{APP_BASE}}/logo-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+        "availableLanguage": [
+          "en"
+        ]
+      },
+      "founder": {
+        "@type": "Person",
+        "@id": "{{APP_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{APP_BASE}}/#author",
+      "name": "BenitoJD",
+      "url": "https://github.com/BenitoJD"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{APP_BASE}}/#website",
+      "url": "{{APP_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": [
+        "WebApplication",
+        "SoftwareApplication"
+      ],
+      "@id": "{{APP_BASE}}/#app",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Study help",
+      "operatingSystem": "Modern web browser",
+      "browserRequirements": "Requires a modern web browser such as Google Chrome",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free early access at zivo.fyi with daily per-account fair-use quotas; no card required."
+      },
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "featureList": [
+        "Voice-first live transcription and spoken replies with on-device speech recognition and speech synthesis",
+        "Upload notes, PDFs, slides and photos to study from your own material",
+        "Documents-first explanations grounded in uploaded PDFs, notes and images",
+        "Quick checks, flashcards, code review exercises and eight study-block formats",
+        "Diagrams redrawn by a Pi illustrator pass",
+        "A study library and Learning Ledger with a spaced review queue and mastery map",
+        "Friendly review reminders and simple progress reports",
+        "Google sign-in with a private PostgreSQL workspace per account"
+      ],
+      "author": {
+        "@id": "{{APP_BASE}}/#organization"
+      },
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{SITE_BASE}}/mcq/source/sql-queries-clauses-joins/#webpage",
+      "url": "{{SITE_BASE}}/mcq/source/sql-queries-clauses-joins/",
+      "name": "SQL Queries: Clauses, Joins and NULL Rules | Zivo Source",
+      "description": "Read the source for Zivo MCQs: Zivo curated Database notes - standard SQL semantics. SQL SELECT queries are evaluated in a logical order that differs from...",
+      "isPartOf": {
+        "@id": "{{APP_BASE}}/#website"
+      },
+      "about": {
+        "@id": "{{SITE_BASE}}/mcq/#collection"
+      },
+      "inLanguage": "en",
+      "dateModified": "2026-12-30T09:00:00+05:30",
+      "breadcrumb": {
+        "@id": "{{SITE_BASE}}/mcq/source/sql-queries-clauses-joins/#breadcrumb"
+      },
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/mcq/source/sql-queries-clauses-joins/#source"
+      }
+    },
+    {
+      "@type": "CreativeWork",
+      "@id": "{{SITE_BASE}}/mcq/source/sql-queries-clauses-joins/#source",
+      "name": "SQL Queries: Clauses, Joins and NULL Rules",
+      "text": "SQL SELECT queries are evaluated in a logical order that differs from their written order. From and join operations find the source rows first, then WHERE filters individual rows, then GROUP BY groups rows, then HAVING filters groups, then SELECT computes the output columns, and finally ORDER BY sorts the result and LIMIT restricts the number of rows. Because WHERE runs before grouping, an aggregate function such as COUNT or SUM cannot be used in WHERE; it must be used in HAVING or in the SELECT list. For example, SELECT department, COUNT(*) FROM employees GROUP BY department HAVING COUNT(*) > 5 keeps only departments with more than five employees. An INNER JOIN returns only rows that match the join condition in both tables. A LEFT JOIN or LEFT OUTER JOIN returns all rows from the left table and matching rows from the right table; unmatched right-side columns contain NULL. A RIGHT JOIN does the inverse, and a FULL OUTER JOIN returns matching rows plus unmatched rows from both sides. A CROSS JOIN returns the Cartesian product of two tables. A SELF JOIN joins a table to itself and needs table aliases. The keyword DISTINCT removes duplicate result rows, while UNION combines the results of two queries and removes duplicates; UNION ALL keeps all rows including duplicates. Aggregate functions such as COUNT, SUM, AVG, MIN and MAX ignore NULL values, except that COUNT(*) counts all rows. NULL represents an unknown value, so comparisons using = NULL are never true; use IS NULL or IS NOT NULL instead. A NOT IN subquery that returns any NULL value can make the whole condition unknown and return no rows. The primary key uniquely identifies each row and cannot contain NULL. A UNIQUE constraint also requires unique values but may allow NULL depending on the database. DELETE removes selected rows and can be rolled back inside a transaction, while TRUNCATE removes all rows quickly and resets or preserves identity depending on the system. SELECT DISTINCT can be combined with ORDER BY. Window functions perform calculations across a set of rows related to the current row without collapsing them, for example ROW_NUMBER() OVER (ORDER BY salary DESC). A correlated subquery references a column from the outer query, while a non-correlated subquery can run independently. ORDER BY sorts ascending by default; DESC reverses the order. LIMIT n returns at most n rows after sorting. Good SQL queries avoid selecting unnecessary columns, filter early, and use indexes on columns used in joins and WHERE clauses.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/mcq/#collection"
+      },
+      "creditText": "Zivo curated Database notes - standard SQL semantics",
+      "license": "Zivo curated original study notes"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "{{SITE_BASE}}/mcq/source/sql-queries-clauses-joins/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Zivo",
+          "item": "{{SITE_BASE}}/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "MCQ explainers",
+          "item": "{{SITE_BASE}}/mcq/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "SQL Queries MCQs",
+          "item": "{{SITE_BASE}}/mcq/topic/sql-queries/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "SQL Queries: Clauses, Joins and NULL Rules",
+          "item": "{{SITE_BASE}}/mcq/source/sql-queries-clauses-joins/"
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+</head>
+<body class="mcq-public">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap">
+    <div class="brand-group">
+      <a class="brand" href="../../../" aria-label="Zivo home">zivo<span>.</span></a>
+      <span class="brand-tag"><span class="brand-tag-full">Learn anything, out loud.</span><span class="brand-tag-short">Learn anything</span></span>
+    </div>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="../../../how-it-works/">How it works</a>
+      <a href="../../../compare/">Compare</a>
+      <a href="../../../blog/">Blog</a>
+      <a href="../../../mcq/" aria-current="page">MCQs</a>
+      <a href="../../../pricing/">Pricing</a>
+      <a href="../../../faq/">FAQ</a>
+      <a href="../../../about/">About</a>
+      <a class="nav-cta" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">Open Zivo
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h8M8.2 4.3 11.9 8l-3.7 3.7"/></svg>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-hero blog-post-hero mcq-hero">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../../">Home</a><span>/</span><a href="../../">MCQ explainers</a><span>/</span><a href="../../topic/sql-queries/">SQL Queries</a><span>/</span><span aria-current="page">SQL Queries: Clauses, Joins and NULL Rules</span></nav>
+      <p class="kicker">Source <span aria-hidden="true">&middot;</span> SQL Queries</p>
+      <h1>SQL Queries: Clauses, Joins and NULL Rules</h1>
+      <dl class="mcq-source-meta mcq-source-credits">
+        <div><dt>Credit</dt><dd>Zivo curated Database notes - standard SQL semantics</dd></div>
+        <div><dt>License</dt><dd>Zivo curated original study notes</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="blog-main">
+    <div class="wrap">
+      <article class="blog-article mcq-article">
+        <div class="blog-prose mcq-prose">
+          <h2 id="read-the-source">Read the source</h2>
+          <p>SQL SELECT queries are evaluated in a logical order that differs from their written order. From and join operations find the source rows first, then WHERE filters individual rows, then GROUP BY groups rows, then HAVING filters groups, then SELECT computes the output columns, and finally ORDER BY sorts the result and LIMIT restricts the number of rows.</p>
+          <p>Because WHERE runs before grouping, an aggregate function such as COUNT or SUM cannot be used in WHERE; it must be used in HAVING or in the SELECT list. For example, SELECT department, COUNT(*) FROM employees GROUP BY department HAVING COUNT(*) &gt; 5 keeps only departments with more than five employees. An INNER JOIN returns only rows that match the join condition in both tables.</p>
+          <p>A LEFT JOIN or LEFT OUTER JOIN returns all rows from the left table and matching rows from the right table; unmatched right-side columns contain NULL. A RIGHT JOIN does the inverse, and a FULL OUTER JOIN returns matching rows plus unmatched rows from both sides. A CROSS JOIN returns the Cartesian product of two tables. A SELF JOIN joins a table to itself and needs table aliases.</p>
+          <p>The keyword DISTINCT removes duplicate result rows, while UNION combines the results of two queries and removes duplicates; UNION ALL keeps all rows including duplicates. Aggregate functions such as COUNT, SUM, AVG, MIN and MAX ignore NULL values, except that COUNT(*) counts all rows. NULL represents an unknown value, so comparisons using = NULL are never true; use IS NULL or IS NOT NULL instead.</p>
+          <p>A NOT IN subquery that returns any NULL value can make the whole condition unknown and return no rows. The primary key uniquely identifies each row and cannot contain NULL. A UNIQUE constraint also requires unique values but may allow NULL depending on the database.</p>
+          <p>DELETE removes selected rows and can be rolled back inside a transaction, while TRUNCATE removes all rows quickly and resets or preserves identity depending on the system.</p>
+          <p>SELECT DISTINCT can be combined with ORDER BY. Window functions perform calculations across a set of rows related to the current row without collapsing them, for example ROW_NUMBER() OVER (ORDER BY salary DESC). A correlated subquery references a column from the outer query, while a non-correlated subquery can run independently. ORDER BY sorts ascending by default; DESC reverses the order.</p>
+          <p>LIMIT n returns at most n rows after sorting. Good SQL queries avoid selecting unnecessary columns, filter early, and use indexes on columns used in joins and WHERE clauses.</p>
+        </div>
+          <section class="mcq-source-questions" aria-labelledby="source-questions-title">
+            <h2 id="source-questions-title">Questions from this source</h2>
+            <ul class="mcq-source-question-list">
+              <li><a href="../../sql-having-clause-after-group-by/">Which SQL clause filters groups after a GROUP BY?</a></li>
+              <li><a href="../../sql-query-output-group-by/">What does this SQL query return?</a></li>
+              <li><a href="../../sql-left-join-keeps-left-rows/">Which JOIN keeps all rows from the left table and matching rows from the right table?</a></li>
+            </ul>
+          </section>
+        <p class="blog-cite"><b>Source credit:</b> Zivo curated Database notes - standard SQL semantics, &quot;SQL Queries: Clauses, Joins and NULL Rules&quot; (Zivo curated original study notes), {{SITE_BASE}}/mcq/source/sql-queries-clauses-joins/</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="mcq-next" aria-label="Continue exploring">
+    <div class="wrap">
+      <p class="mcq-next-line"><a href="../../">All MCQ explainers</a> <span aria-hidden="true">&middot;</span> <a href="../../topic/sql-queries/">SQL Queries MCQs</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="../../../" aria-label="Zivo home">zivo<span>.</span></a>
+        <p>Learn anything, out loud. Explains clearly, checks understanding, and helps you remember.</p>
+      </div>
+      <div class="foot-col">
+        <b>Explore</b>
+        <a href="../../../">Home</a>
+        <a href="../../../how-it-works/">How it works</a>
+        <a href="../../../compare/">Compare</a>
+        <a href="../../../blog/">Blog</a>
+        <a href="../../../mcq/">MCQ explainers</a>
+        <a href="../../../pricing/">Pricing</a>
+        <a href="../../../faq/">FAQ</a>
+      </div>
+      <div class="foot-col">
+        <b>Zivo</b>
+        <a href="../../../privacy/">Privacy</a>
+        <a href="../../../about/">About</a>
+        <a href="../../../contact/">Contact</a>
+        <a href="../../../terms/">Terms</a>
+      </div>
+      <div class="foot-col">
+        <b>For builders &amp; crawlers</b>
+        <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub ↗</a>
+        <a href="../../../llms.txt">llms.txt</a>
+        <a href="../../../llms-full.txt">llms-full.txt</a>
+        <a href="../../../sitemap.xml">Sitemap</a>
+        <a href="../../../blog/feed.xml">Blog RSS</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Zivo · Early access at zivo.fyi · No app telemetry.</span>
+      <span>Zivo can be wrong. Verify what matters.</span>
+    </div>
+  </div>
+</footer>
+<nav class="corner-orb-nav" aria-label="Ask Zivo quick link"><a class="corner-orb" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly" aria-label="Open Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a></nav>
+<script src="../../../assets/mcq.js" defer></script>
+</body>
+</html>

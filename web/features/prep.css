@@ -1637,3 +1637,6 @@ html[data-theme="dark"] .prep-score-ring .ring-track { stroke: var(--card); }
   #pagePrepare .prep-analysis-grid { grid-template-columns: 1fr; }
   #pagePrepare .prep-analysis-bar-row { grid-template-columns: minmax(80px, 120px) 1fr 30px; }
 }
+.prep-citation-credit { color: var(--muted); }
+.prep-source-link { color: var(--clay-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.prep-source-link:hover { color: var(--ink); }

@@ -589,3 +589,59 @@ body.mcq-public .blog-cta-site a { color: #fff; font-weight: 550; }
 @media (prefers-reduced-motion: reduce) {
   body.mcq-public *, body.mcq-public *::before, body.mcq-public *::after { transition: none !important; animation: none !important; }
 }
+
+/* Source attribution and readable source pages */
+body.mcq-public .mcq-source-section {
+  margin: 28px 0 8px; padding: 20px 22px; border: 1px solid var(--rule); border-radius: 22px;
+  background: var(--card); box-shadow: var(--shadow-soft);
+}
+body.mcq-public .mcq-source-head h2 {
+  margin: 0 0 12px; font-family: var(--font); font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+  font-weight: 600; line-height: 1.15; letter-spacing: -.03em; color: var(--ink);
+}
+body.mcq-public .mcq-source-kicker {
+  margin: 0 0 4px; color: var(--clay-ink); font-family: var(--font); font-size: 9.5px;
+  font-weight: 650; letter-spacing: .12em; text-transform: uppercase;
+}
+body.mcq-public .mcq-source-meta {
+  display: grid; gap: 8px 18px; margin: 0; padding: 0;
+}
+body.mcq-public .mcq-source-meta > div {
+  display: grid; grid-template-columns: minmax(74px, 110px) minmax(0, 1fr); gap: 10px; align-items: baseline;
+}
+body.mcq-public .mcq-source-meta dt {
+  margin: 0; color: var(--muted); font-family: var(--font); font-size: 10px; font-weight: 650;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+body.mcq-public .mcq-source-meta dd { margin: 0; color: var(--text); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+body.mcq-public .mcq-source-meta dd a { color: var(--clay-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+body.mcq-public .mcq-source-quote { margin: 16px 0 0; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--clay-soft); }
+body.mcq-public .mcq-source-quote blockquote { margin: 0; padding: 0; border: 0; }
+body.mcq-public .mcq-source-quote p { margin: 0; color: var(--ink); font-size: 13.5px; line-height: 1.55; }
+body.mcq-public .mcq-source-quote figcaption {
+  margin-top: 7px; color: var(--clay-ink); font-family: var(--font); font-size: 9.5px;
+  font-weight: 650; letter-spacing: .09em; text-transform: uppercase;
+}
+body.mcq-public .mcq-source-read { margin: 16px 0 0; }
+body.mcq-public .mcq-source-read-btn {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 16px;
+  border: 0; border-radius: 999px; background: var(--ink); color: var(--card) !important;
+  font-family: var(--font); font-size: 12.5px; font-weight: 600; text-decoration: none;
+}
+body.mcq-public .mcq-source-read-btn:hover { background: var(--clay-deep); color: #fff !important; }
+body.mcq-public .mcq-source-credits { max-width: 760px; margin-top: 14px; }
+body.mcq-public .mcq-source-questions { margin-top: 30px; }
+body.mcq-public .mcq-source-questions h2 { margin-top: 0; }
+body.mcq-public .mcq-source-question-list {
+  display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none;
+}
+body.mcq-public .mcq-source-question-list li {
+  padding: 11px 14px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card);
+  font-size: 13.5px; line-height: 1.45;
+}
+body.mcq-public .mcq-source-question-list a { color: var(--ink); font-weight: 550; text-decoration: none; }
+body.mcq-public .mcq-source-question-list a:hover { color: var(--clay-ink); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 720px) {
+  body.mcq-public .mcq-source-section { padding: 16px 14px; border-radius: 18px; }
+  body.mcq-public .mcq-source-meta > div { grid-template-columns: 1fr; gap: 2px; }
+}
