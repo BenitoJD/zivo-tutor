@@ -21,6 +21,7 @@ Diagrams then run through Pi's diagram illustrator harness, also via Pi only.
 """
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import importlib
 import json
@@ -40,6 +41,7 @@ from diagram_harness import (
     AGENT_DIR, AUTH_FILE, DEFAULT_MODEL, DEFAULT_PROVIDER, DEFAULT_THINKING,
     HARNESS, PI_BIN, _record_pi_usage, summarize_pi_usage,
 )
+import llm_cache
 import llm_models
 import tenant
 
@@ -228,6 +230,8 @@ if WRITING_THINKING not in THINKING_LEVELS:
     WRITING_THINKING = "low"
 
 _SYSTEM_LOCK = threading.Lock()
+_CACHE_PRIME_LOCK = threading.Lock()
+_CACHE_PRIME_STATE: Dict[str, Dict[str, Any]] = {}
 _PRUNE_LOCK = threading.Lock()
 _last_prune = 0.0
 _SID_LOCKS = {}
@@ -1254,13 +1258,142 @@ def run_tutor_turn(sid: str, message: str, thinking: str = "max", on_progress=No
         finally:
             sync_pi_session_to_store(sid)
 
+def _prime_identity(
+    *,
+    system_file: Path,
+    primer: str,
+    role: str,
+    level: str,
+    provider: str,
+    model: str,
+) -> str:
+    schema = tenant.current_schema()
+    try:
+        sys_bytes = system_file.read_bytes()
+    except Exception:
+        sys_bytes = b""
+    basis = "\n".join((
+        schema, role, provider, model, level, system_file.name,
+        hashlib.sha256(sys_bytes).hexdigest(), primer,
+    ))
+    return hashlib.sha256(basis.encode("utf-8")).hexdigest()
+
+
+def _maybe_prime_prompt_cache(
+    system_file: Path,
+    prompt: str,
+    *,
+    role: str,
+    session_prefix: str,
+    level: str,
+    prefix: str,
+    label: str,
+    default_thinking: str,
+    require_available: Any,
+) -> None:
+    """Prime the provider cache for a role's invariant static prompt prefix.
+
+    AMR Link stores a cache checkpoint only at the end of a request's complete
+    128-token blocks. Real role prompts append a long dynamic tail after their
+    static preamble, so their shared prefix never gets a checkpoint on its own.
+    One short primer request with exactly the static preamble stores that
+    checkpoint; every subsequent dynamic call for the role then reads the shared
+    prefix from cache. Priming runs in the background once per prompt version
+    and TTL so it adds no request latency.
+    """
+    if not llm_cache.prime_enabled():
+        return
+    primer = llm_cache.static_prefix(role, prompt)
+    if not primer or len(primer.strip()) < 40:
+        return
+    try:
+        sel = llm_models.active_selection()
+        provider, model = str(sel["provider"]), str(sel["model"])
+    except Exception:
+        return
+    key = _prime_identity(
+        system_file=system_file, primer=primer, role=role, level=level,
+        provider=provider, model=model,
+    )
+    now = time.time()
+    ttl = llm_cache.prime_ttl_sec()
+    with _CACHE_PRIME_LOCK:
+        entry = _CACHE_PRIME_STATE.get(key)
+        if entry:
+            at = float(entry.get("at") or 0.0)
+            status = str(entry.get("status") or "")
+            if status == "running" and now - at < 180.0:
+                return
+            if status == "done" and now - at < ttl:
+                return
+            if status == "failed" and now - at < 300.0:
+                return
+        _CACHE_PRIME_STATE[key] = {"status": "running", "at": now}
+
+    def _prime_once(candidate: str) -> Dict[str, Any]:
+        return _run_isolated_pi_turn(
+            system_file, candidate, level,
+            prefix=prefix, session_prefix=session_prefix, role=role,
+            label=label + " primer", default_thinking=default_thinking,
+            require_available=require_available, timeout=llm_cache.prime_timeout_sec(),
+            cancel_event=None, cache_prime=False,
+        )
+
+    def _worker() -> None:
+        ok = False
+        try:
+            candidate = primer
+            seen = set()
+            for _ in range(3):
+                if not candidate or candidate in seen:
+                    break
+                seen.add(candidate)
+                result = _prime_once(candidate)
+                usage = result.get("usage") if isinstance(result, dict) else None
+                if not isinstance(usage, dict):
+                    break
+                prompt_tokens = (int(usage.get("input") or 0)
+                                 + int(usage.get("cacheRead") or 0)
+                                 + int(usage.get("cacheWrite") or 0))
+                if prompt_tokens <= 0:
+                    break
+                ok = True
+                # Keep the checkpoint clear of the trailing chat-template tokens
+                # so the cached full blocks are never polluted by message end markers.
+                if prompt_tokens % 128 >= 16:
+                    break
+                shorter = llm_cache.trim_prefix_tail(candidate)
+                if not shorter or len(shorter) >= len(candidate):
+                    break
+                candidate = shorter
+        except Exception:
+            ok = False
+        with _CACHE_PRIME_LOCK:
+            if ok:
+                _CACHE_PRIME_STATE[key] = {"status": "done", "at": time.time()}
+            else:
+                _CACHE_PRIME_STATE[key] = {"status": "failed", "at": time.time()}
+
+    try:
+        ctx = contextvars.copy_context()
+        threading.Thread(
+            target=lambda: ctx.run(_worker),
+            name="zivo-cache-prime-%s" % str(role or "role"),
+            daemon=True,
+        ).start()
+    except Exception:
+        with _CACHE_PRIME_LOCK:
+            _CACHE_PRIME_STATE.pop(key, None)
+
+
 def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str], *,
                            prefix: str, session_prefix: str, role: str, label: str,
                            default_thinking: str, require_available: Any,
                            timeout: Optional[float] = None,
                            timeout_sec: Optional[float] = None,
                            cancel_event: Optional[threading.Event] = None,
-                           on_progress: Optional[Any] = None) -> Dict[str, Any]:
+                           on_progress: Optional[Any] = None,
+                           cache_prime: bool = True) -> Dict[str, Any]:
     """One isolated Pi RPC turn (no tutor session, built-in tools or extensions).
 
     timeout/timeout_sec (seconds, 0 disables) and cancel_event stop a stuck Pi child
@@ -1283,6 +1416,12 @@ def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str
     level = thinking if thinking in THINKING_LEVELS else default_thinking
     if level not in THINKING_LEVELS:
         level = "low"
+    if cache_prime:
+        _maybe_prime_prompt_cache(
+            system_file, prompt, role=role, session_prefix=session_prefix,
+            level=level, prefix=prefix, label=label,
+            default_thinking=default_thinking, require_available=require_available,
+        )
     TUTOR_WORK.mkdir(parents=True, exist_ok=True)
     session_dir = tempfile.mkdtemp(prefix=tenant.temp_prefix(prefix) + "-", dir=str(TUTOR_WORK))
     sel = llm_models.active_selection()

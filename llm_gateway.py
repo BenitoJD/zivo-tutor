@@ -651,6 +651,12 @@ class GatewayHandler(BaseHTTPRequestHandler):
                 self.state.client.record_usage(usage)
 
     def _relay_buffered(self, result: ProxyResult) -> None:
+        if result.body and 200 <= int(result.status) < 300:
+            scanner = _UsageRelayScanner(False)
+            scanner.feed(result.body)
+            usage = scanner.finish()
+            if usage:
+                self.state.client.record_usage(usage)
         self.send_response(result.status)
         for name, value in result.headers.items():
             if name.lower() in ("content-length", "transfer-encoding", "connection", "content-encoding"):

@@ -74,6 +74,7 @@ class SecurityHardeningUnitTests(unittest.TestCase):
         self.assertEqual(set(data['providers'].keys()), {'amr-link'})
         self.assertEqual(data['providers']['amr-link'].get('headers') or {}, {})
         self.assertEqual(data['providers']['amr-link']['baseUrl'], 'https://amr-link.open-design.ai/v1')
+        self.assertIs(data['providers']['amr-link']['compat'].get('supportsStore'), False)
         self.assertEqual(data['providers']['amr-link']['compat']['promptCacheKeyMode'], 'enabled')
         self.assertTrue(data['providers']['amr-link']['compat']['supportsLongCacheRetention'])
 

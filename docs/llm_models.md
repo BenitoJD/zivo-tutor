@@ -29,10 +29,14 @@ active selection is exposed through `GET /api/llm/options`,
   output, OpenAI-style reasoning effort with `off`/`minimal` mapped to
   `reasoning_effort: "none"` (the gateway rejects `"off"`), and `medium` /
   `high` / `xhigh` / `max` mapped to `medium` / `high` / `high` / `high`
-- `compat.promptCacheKeyMode: "enabled"` and
+- `compat.supportsStore: false`, `compat.promptCacheKeyMode: "enabled"` and
   `compat.supportsLongCacheRetention: true`; every Pi child receives
   `PI_CACHE_RETENTION=long`, so caching requests send `prompt_cache_key` and
-  `prompt_cache_retention: "24h"` on streaming and non-streaming turns
+  `prompt_cache_retention: "24h"` on streaming and non-streaming turns without
+  Pi's default `"store": false` field that disables AMR Link prefix cache hits
+- `ZIVO_LLM_CACHE_PRIME=1` (set in production compose and K8s values) primes
+  each role's invariant static prompt prefix in the background through
+  `llm_cache.py`; `ZIVO_LLM_CACHE_PRIME_TTL_SEC` defaults to 43200 s
 - `llm_models.cache_session_id()` assigns stable tenant-scoped ids per isolated
   role (writing, hints, quiz packs, MCQ, reading, recall, selection, study,
   notes, diagrams, mnemonic, coach roles) and per diagram style/tenant; tutor

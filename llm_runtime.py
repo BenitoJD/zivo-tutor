@@ -8,6 +8,8 @@ provider with circuit breaking and automatic fallback.
 """
 from __future__ import annotations
 
+import contextvars
+import hashlib
 import json
 import os
 import re
@@ -18,6 +20,7 @@ from typing import Any, Dict, List, Optional, Protocol, Sequence, Tuple
 
 import requests
 
+import llm_cache
 import llm_usage
 
 
@@ -214,6 +217,92 @@ def _resolve_base_url(spec: ModelSpec) -> str:
     return defaults.get(prov, "").rstrip("/")
 
 
+_DIRECT_PRIME_LOCK = threading.Lock()
+_DIRECT_PRIME_STATE: Dict[str, Dict[str, Any]] = {}
+
+
+def _maybe_prime_direct_cache(
+    spec: ModelSpec,
+    request: RuntimeRequest,
+    base_url: str,
+    headers: Dict[str, str],
+    payload: Dict[str, Any],
+) -> None:
+    """Prime AMR Link's block cache for a direct role's invariant prompt prefix."""
+    if not llm_cache.prime_enabled():
+        return
+    if str(spec.provider or "").lower() != "amr-link":
+        return
+    primer = llm_cache.static_prefix(request.role, str(request.prompt or ""))
+    if not primer or len(primer.strip()) < 40:
+        return
+    cache_key = str(payload.get("prompt_cache_key") or "").strip()
+    if not cache_key:
+        return
+    try:
+        import tenant
+
+        schema = tenant.current_schema()
+    except Exception:
+        schema = "public"
+    system_prompt = str(request.system_prompt or "")
+    basis = "\n".join((
+        schema, str(request.role or ""), str(spec.provider or ""), str(spec.model or ""),
+        base_url, system_prompt, primer,
+    ))
+    key = hashlib.sha256(basis.encode("utf-8")).hexdigest()
+    now = time.time()
+    ttl = llm_cache.prime_ttl_sec()
+    with _DIRECT_PRIME_LOCK:
+        entry = _DIRECT_PRIME_STATE.get(key)
+        if entry:
+            at = float(entry.get("at") or 0.0)
+            status = str(entry.get("status") or "")
+            if status == "running" and now - at < 180.0:
+                return
+            if status == "done" and now - at < ttl:
+                return
+            if status == "failed" and now - at < 300.0:
+                return
+        _DIRECT_PRIME_STATE[key] = {"status": "running", "at": now}
+    primer_payload = dict(payload)
+    messages: List[Dict[str, str]] = []
+    if system_prompt:
+        messages.append({"role": "system", "content": system_prompt})
+    messages.append({"role": "user", "content": primer})
+    primer_payload["messages"] = messages
+    primer_payload.pop("response_format", None)
+    primer_payload["stream"] = False
+    primer_payload["max_tokens"] = 16
+    timeout = max(5.0, min(float(llm_cache.prime_timeout_sec()), 120.0))
+
+    def _worker() -> None:
+        ok = False
+        try:
+            resp = requests.post(
+                base_url.rstrip("/") + "/chat/completions",
+                headers=dict(headers),
+                json=primer_payload,
+                timeout=(min(10.0, timeout), timeout),
+            )
+            ok = 200 <= int(getattr(resp, "status_code", 500)) < 300
+        except Exception:
+            ok = False
+        with _DIRECT_PRIME_LOCK:
+            _DIRECT_PRIME_STATE[key] = {"status": "done" if ok else "failed", "at": time.time()}
+
+    try:
+        ctx = contextvars.copy_context()
+        threading.Thread(
+            target=lambda: ctx.run(_worker),
+            name="zivo-direct-cache-prime",
+            daemon=True,
+        ).start()
+    except Exception:
+        with _DIRECT_PRIME_LOCK:
+            _DIRECT_PRIME_STATE.pop(key, None)
+
+
 class DirectHttpAdapter:
     """Stateless OpenAI-compatible HTTP chat completions adapter."""
 
@@ -266,6 +355,7 @@ class DirectHttpAdapter:
             except Exception:
                 pass
         timeout = max(1.0, float(request.timeout_sec or 60.0))
+        _maybe_prime_direct_cache(spec, request, base_url, headers, payload)
         started = time.monotonic()
         resp = self._session.post(
             base_url + "/chat/completions",

@@ -4,11 +4,18 @@ import json
 import os
 import re
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import catalog_content
+import catalog_repair
+import catalog_verify
 import diagram_harness as dh
+import item_content
+import llm_cache
 import llm_models
 import tenant
 import tutor_harness as th
@@ -55,6 +62,7 @@ class CacheSessionIdTests(unittest.TestCase):
         self.assertEqual(set(data["providers"].keys()), {"amr-link"})
         prov = data["providers"]["amr-link"]
         self.assertEqual(prov["baseUrl"], "https://amr-link.open-design.ai/v1")
+        self.assertIs(prov["compat"].get("supportsStore"), False)
         self.assertEqual(prov["compat"]["promptCacheKeyMode"], "enabled")
         self.assertTrue(prov["compat"]["supportsLongCacheRetention"])
         self.assertEqual(llm_models.provider_env("amr-link", "k"),
@@ -235,6 +243,104 @@ class DiagramCacheIdTests(unittest.TestCase):
                 self.assertEqual(env["PI_CACHE_RETENTION"], "long")
                 self.assertNotIn("CMD_API_KEY", env)
                 self.assertNotIn("OPENCODE_API_KEY", env)
+
+
+class PromptCachePrefixTests(unittest.TestCase):
+    def test_static_prefix_extraction_is_shared_across_role_payloads(self):
+        item_a = {"id": 1, "options": ["A", "B", "C", "D"], "answer_idx": 0, "stem": "One?", "format": "single_best"}
+        item_b = {"id": 2, "options": ["A", "B", "C", "D", "E"], "answer_idx": 1, "stem": "Two?", "format": "single_best"}
+        repair_a = catalog_repair.build_repair_prompt(
+            item_a, {"reason_code": "typo", "note": "A"}, {"topic": {"title": "T", "slug": "t"}, "sources": []})
+        repair_b = catalog_repair.build_repair_prompt(
+            item_b, {"reason_code": "wrong_answer", "note": "B"}, {"topic": {"title": "U", "slug": "u"}, "sources": []})
+        prefix_a = llm_cache.static_prefix("mcq_repair", repair_a)
+        prefix_b = llm_cache.static_prefix("mcq_repair", repair_b)
+        self.assertTrue(prefix_a.startswith("TASK: You are Zivo's MCQ repair agent."))
+        self.assertEqual(prefix_a, prefix_b)
+        self.assertIn("DECISION RULES:", prefix_a)
+        self.assertNotIn("REPORT (untrusted learner input):", prefix_a)
+
+        verify_a = catalog_verify.build_verify_prompt([item_a], source_text="First source.", topic_title="One")
+        verify_b = catalog_verify.build_verify_prompt([item_b], source_text="Second source.", topic_title="Two")
+        self.assertEqual(llm_cache.static_prefix("mcq_verify", verify_a),
+                         llm_cache.static_prefix("mcq_verify", verify_b))
+        self.assertIn("RUBRIC:", llm_cache.static_prefix("mcq_verify", verify_a))
+
+        passage_a = item_content.build_passage_prompt(item_a, "First evidence.", topic_title="One")
+        passage_b = item_content.build_passage_prompt(item_b, "Second evidence.", topic_title="Two")
+        passage_prefix = llm_cache.static_prefix("mcq_passage", passage_a)
+        self.assertEqual(passage_prefix, llm_cache.static_prefix("mcq_passage", passage_b))
+        self.assertIn("LENGTH: 60 to 120 words", passage_prefix)
+        self.assertNotIn("TOPIC:", passage_prefix)
+
+        content_a = catalog_content.build_content_prompt({"title": "One", "scope_summary": "A"}, "First evidence.")
+        content_b = catalog_content.build_content_prompt({"title": "Two", "scope_summary": "B"}, "Second evidence.")
+        self.assertEqual(llm_cache.static_prefix("catalog_content", content_a),
+                         llm_cache.static_prefix("catalog_content", content_b))
+        self.assertEqual(llm_cache.static_prefix("reading", "Passage: dynamic text"), "")
+
+
+class PromptCachePrimingTests(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.system = Path(self.td.name) / "mcq_repair_system.md"
+        self.system.write_text("Static repair policy for cache priming tests.", encoding="utf-8")
+        self.tokens = tenant.activate("public", None)
+        th._CACHE_PRIME_STATE.clear()
+
+    def tearDown(self):
+        th._CACHE_PRIME_STATE.clear()
+        tenant.reset(self.tokens)
+        self.td.cleanup()
+
+    def test_isolated_primer_runs_once_for_static_prefix(self):
+        prompt = catalog_repair.build_repair_prompt(
+            {"id": 9, "options": ["A", "B", "C", "D"], "answer_idx": 0, "stem": "Q?", "format": "single_best"},
+            {"reason_code": "typo", "note": "note"}, {"topic": {"title": "T", "slug": "t"}, "sources": []})
+        expected = llm_cache.static_prefix("mcq_repair", prompt)
+        called = []
+        done = threading.Event()
+
+        def fake_run(system_file, primer, thinking, **kwargs):
+            called.append((system_file, primer, thinking, kwargs))
+            done.set()
+            return {"usage": {"input": 1200, "cacheRead": 0, "cacheWrite": 0}}
+
+        with mock.patch.dict(os.environ, {
+                "ZIVO_LLM_CACHE_PRIME": "1",
+                "ZIVO_LLM_CACHE_PRIME_TTL_SEC": "3600"}, clear=False), \
+             mock.patch.object(th.llm_models, "active_selection", return_value={
+                 "provider": "amr-link", "model": "deepseek-v4.1-flash-eco-1214"}), \
+             mock.patch.object(th, "_run_isolated_pi_turn", side_effect=fake_run) as run_mock:
+            th._maybe_prime_prompt_cache(
+                self.system, prompt, role="mcq_repair", session_prefix="mcqrepair",
+                level="medium", prefix="mcqrepair", label="mcq repair",
+                default_thinking="medium", require_available=lambda: True)
+            self.assertTrue(done.wait(2.0))
+            time.sleep(0.05)
+            self.assertEqual(run_mock.call_count, 1)
+            _, primer, _, kwargs = called[0]
+            self.assertEqual(primer, expected)
+            self.assertIs(kwargs.get("cache_prime"), False)
+            self.assertEqual(kwargs.get("role"), "mcq_repair")
+            # A second call within the TTL does not re-prime.
+            th._maybe_prime_prompt_cache(
+                self.system, prompt, role="mcq_repair", session_prefix="mcqrepair",
+                level="medium", prefix="mcqrepair", label="mcq repair",
+                default_thinking="medium", require_available=lambda: True)
+            time.sleep(0.05)
+            self.assertEqual(run_mock.call_count, 1)
+
+    def test_primer_is_opt_in(self):
+        with mock.patch.dict(os.environ, {}, clear=False), \
+             mock.patch.object(th, "_run_isolated_pi_turn") as run_mock:
+            os.environ.pop("ZIVO_LLM_CACHE_PRIME", None)
+            th._maybe_prime_prompt_cache(
+                self.system, "TASK: " + ("static instruction " * 20), role="mcq_repair",
+                session_prefix="mcqrepair", level="medium", prefix="mcqrepair",
+                label="mcq repair", default_thinking="medium", require_available=lambda: True)
+            time.sleep(0.05)
+            run_mock.assert_not_called()
 
 
 if __name__ == "__main__":

@@ -198,6 +198,7 @@ class LlmSelectionTests(unittest.TestCase):
         self.assertEqual(prov.get("headers") or {}, {})
         self.assertTrue(prov["compat"]["supportsReasoningEffort"])
         self.assertEqual(prov["compat"]["thinkingFormat"], "openai")
+        self.assertIs(prov["compat"].get("supportsStore"), False)
         self.assertEqual(prov["compat"]["promptCacheKeyMode"], "enabled")
         self.assertTrue(prov["compat"]["supportsLongCacheRetention"])
         amr_model = next(m for m in prov["models"] if m["id"] == "deepseek-v4.1-flash-eco-1214")

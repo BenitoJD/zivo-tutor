@@ -10,6 +10,7 @@
       "compat": {
         "supportsReasoningEffort": true,
         "thinkingFormat": "openai",
+        "supportsStore": false,
         "promptCacheKeyMode": "enabled",
         "supportsLongCacheRetention": true
       },

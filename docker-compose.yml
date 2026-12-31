@@ -34,6 +34,7 @@ services:
       ZIVO_LLM_PROVIDER: 'amr-link'
       ZIVO_LLM_MODEL: 'deepseek-v4.1-flash-eco-1214'
       ZIVO_LLM_GATEWAY_URL: 'http://llm-gateway:8788/v1'
+      ZIVO_LLM_CACHE_PRIME: '1'
       ZIVO_CHROME: /usr/bin/chromium
       ZIVO_PYTHON: /app/.venv/bin/python
     ports:
@@ -80,6 +81,7 @@ services:
       ZIVO_LLM_PROVIDER: 'amr-link'
       ZIVO_LLM_MODEL: 'deepseek-v4.1-flash-eco-1214'
       ZIVO_LLM_GATEWAY_URL: 'http://llm-gateway:8788/v1'
+      ZIVO_LLM_CACHE_PRIME: '1'
       ETA_IO_CONCURRENCY: '${ETA_IO_CONCURRENCY:-16}'
       ETA_METRICS_PORT: '9101'
       ETA_LOOP_STALE_SEC: '60'
@@ -123,6 +125,7 @@ services:
       ZIVO_LLM_PROVIDER: 'amr-link'
       ZIVO_LLM_MODEL: 'deepseek-v4.1-flash-eco-1214'
       ZIVO_LLM_GATEWAY_URL: 'http://llm-gateway:8788/v1'
+      ZIVO_LLM_CACHE_PRIME: '1'
       HOME: /data
       XDG_CACHE_HOME: /data/.cache
       ZIVO_BACKUP_DIR: /data/backups

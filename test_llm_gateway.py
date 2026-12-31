@@ -389,6 +389,48 @@ class GatewayIntegrationTests(unittest.TestCase):
         self.assertEqual(snap["keys"][0]["reason"], "rate_limit")
         self.assertEqual(snap["keys"][1]["state"], "healthy")
 
+    def test_gateway_counts_buffered_and_streaming_usage(self):
+        usage = {
+            "prompt_tokens": 100,
+            "prompt_tokens_details": {"cached_tokens": 80},
+            "completion_tokens": 10,
+            "total_tokens": 110,
+        }
+
+        def responder(handler, call):
+            payload = json.loads(call["body"] or b"{}")
+            if payload.get("stream"):
+                handler.send_response(200)
+                handler.send_header("Content-Type", "text/event-stream")
+                handler.send_header("Connection", "close")
+                handler.end_headers()
+                chunk = {"choices": [{"index": 0, "finish_reason": "stop", "delta": {}}], "usage": usage}
+                handler.wfile.write(("data: " + json.dumps(chunk) + "\n\n").encode())
+                handler.wfile.write(b"data: [DONE]\n\n")
+                handler.wfile.flush()
+                handler.close_connection = True
+                return
+            _send_json(handler, 200, {"choices": [{"message": {"content": "ok"}}], "usage": usage})
+
+        up = self._fake_upstream(responder)
+        _, base = self._start_gateway(KeyPool(["key-one"]), up.url)
+        buffered = requests.post(base + "/v1/chat/completions", json={"model": "m"}, timeout=5)
+        self.assertEqual(buffered.status_code, 200)
+        stream = requests.post(base + "/v1/chat/completions", json={"model": "m", "stream": True},
+                               stream=True, timeout=5)
+        self.assertEqual(stream.status_code, 200)
+        body = stream.text
+        stream.close()
+        self.assertIn('"cached_tokens": 80', body)
+        stats = requests.get(base + "/status", timeout=5).json()["stats"]
+        self.assertEqual(stats["usage_responses"], 2)
+        self.assertEqual(stats["prompt_tokens"], 200)
+        self.assertEqual(stats["input_tokens"], 0)
+        self.assertEqual(stats["cache_read_tokens"], 160)
+        self.assertEqual(stats["cache_write_tokens"], 40)
+        self.assertEqual(stats["output_tokens"], 20)
+        self.assertEqual(stats["cache_hit_rate"], 80.0)
+
     def test_quota_failover_then_all_cooling_retry_after(self):
         def responder(handler, call):
             if call["auth"] == "Bearer key-one":
@@ -550,6 +592,7 @@ class GatewayWiringTests(unittest.TestCase):
                 rewritten = json.loads((target / "models.json").read_text(encoding="utf-8"))
                 self.assertEqual(rewritten["providers"]["amr-link"]["baseUrl"], "http://llm-gateway:8788/v1")
                 self.assertEqual(rewritten["providers"]["amr-link"]["apiKey"], "$AMR_LINK_API_KEY")
+                self.assertIs(rewritten["providers"]["amr-link"]["compat"].get("supportsStore"), False)
                 self.assertTrue(rewritten["providers"]["amr-link"]["compat"]["promptCacheKeyMode"] == "enabled")
                 self.assertTrue((target / "settings.json").is_file())
                 self.assertTrue((target / "auth.json").is_file())

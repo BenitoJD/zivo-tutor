@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Unit tests for canonical cache read/write token accounting and cache-friendly prompts."""
 import json
+import os
 import tempfile
+import threading
+import time
+import types
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -11,6 +15,7 @@ import catalog_content
 import catalog_repair
 import catalog_verify
 import diagram_harness as dh
+import llm_cache
 import llm_gateway
 import llm_runtime
 import llm_usage
@@ -146,6 +151,64 @@ class DirectAdapterCacheTests(unittest.TestCase):
         finally:
             tenant.reset(tokens)
 
+    def test_direct_http_adapter_primes_static_prefix_once(self):
+        import catalog_verify
+
+        prompt = catalog_verify.build_verify_prompt(
+            [{"question": "Q?", "options": ["A", "B", "C", "D"], "answer": 0,
+              "explanation": "Because A.", "source_quote": "A."}],
+            source_text="Source text.", topic_title="Topic")
+        expected = llm_cache.static_prefix("mcq_verify", prompt)
+        self.assertTrue(expected)
+
+        class _Resp:
+            status_code = 200
+
+            def json(self):
+                return {"choices": [{"message": {"content": "ok"}, "finish_reason": "stop"}],
+                        "usage": {"prompt_tokens": 20}}
+
+        class _Sess:
+            def __init__(self):
+                self.calls = []
+
+            def post(self, url, headers=None, json=None, timeout=None):
+                self.calls.append({"url": url, "headers": headers, "json": json})
+                return _Resp()
+
+        primed = []
+        done = threading.Event()
+
+        def fake_post(url, headers=None, json=None, timeout=None):
+            primed.append({"url": url, "headers": headers, "json": json})
+            done.set()
+            return types.SimpleNamespace(status_code=200)
+
+        llm_runtime._DIRECT_PRIME_STATE.clear()
+        tokens = tenant.activate("public", None)
+        try:
+            sess = _Sess()
+            spec = llm_runtime.ModelSpec(provider="amr-link", model="deepseek-v4.1-flash-eco-1214")
+            with mock.patch.dict(os.environ, {
+                    "AMR_LINK_API_KEY": "test-key",
+                    "ZIVO_LLM_CACHE_PRIME": "1",
+                    "ZIVO_LLM_CACHE_PRIME_TTL_SEC": "3600"}, clear=False), \
+                 mock.patch.object(llm_runtime.requests, "post", side_effect=fake_post):
+                llm_runtime.DirectHttpAdapter(session=sess).run(
+                    spec, llm_runtime.RuntimeRequest(
+                        role="mcq_verify", prompt=prompt, system_prompt="static verify policy"))
+                self.assertTrue(done.wait(2.0))
+                time.sleep(0.05)
+            self.assertEqual(len(primed), 1)
+            self.assertEqual(primed[0]["json"]["messages"][0]["content"], "static verify policy")
+            self.assertEqual(primed[0]["json"]["messages"][1]["content"], expected)
+            self.assertEqual(primed[0]["json"]["prompt_cache_key"],
+                             sess.calls[0]["json"]["prompt_cache_key"])
+            self.assertEqual(primed[0]["json"]["max_tokens"], 16)
+        finally:
+            llm_runtime._DIRECT_PRIME_STATE.clear()
+            tenant.reset(tokens)
+
 
 class GatewayUsageScanTests(unittest.TestCase):
     def test_scanner_extracts_sse_and_json_usage(self):
@@ -206,11 +269,13 @@ class CacheFriendlyPromptTests(unittest.TestCase):
             {"id": 1, "options": ["A", "B", "C", "D"], "answer_idx": 0, "stem": "One?", "format": "single_best"},
             {"reason_code": "typo", "note": "First note"}, {"topic": {"title": "T", "slug": "t"}, "sources": []})
         repair_b = catalog_repair.build_repair_prompt(
-            {"id": 2, "options": ["A", "B", "C", "D"], "answer_idx": 1, "stem": "Two?", "format": "single_best"},
+            {"id": 2, "options": ["A", "B", "C", "D", "E"], "answer_idx": 1, "stem": "Two?", "format": "single_best"},
             {"reason_code": "wrong_answer", "note": "Second note"}, {"topic": {"title": "T", "slug": "t"}, "sources": []})
         marker = "REPORT (untrusted learner input):"
         self.assertEqual(repair_a[:repair_a.index(marker)], repair_b[:repair_b.index(marker)])
         self.assertIn("DECISION RULES:", repair_a[:repair_a.index(marker)])
+        self.assertIn("option_count: 5", repair_b)
+        self.assertNotIn("options (5)", repair_b[:repair_b.index(marker)])
 
         item = {"question": "Why?", "options": ["A", "B", "C", "D"], "answer": 0,
                 "explanation": "Because A.", "source_quote": "Because A."}

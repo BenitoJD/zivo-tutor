@@ -32,6 +32,8 @@ env:
   ZIVO_LLM_MODEL: "deepseek-v4.1-flash-eco-1214"
   # All LLM traffic goes through the multi-key failover gateway service.
   ZIVO_LLM_GATEWAY_URL: "http://zivo-llm-gateway.zivo.svc.cluster.local:8788/v1"
+  # Warm each role's static prompt prefix so AMR Link's block cache hits on task tails.
+  ZIVO_LLM_CACHE_PRIME: "1"
   # Scheduled blog publishing (zivo.blog.publish on eta-io; enabled in scheduler-values.yaml)
   ZIVO_BLOG_GIT_REPO: "https://github.com/BenitoJD/zivo-tutor.git"
   ZIVO_BLOG_GIT_BRANCH: "main"
