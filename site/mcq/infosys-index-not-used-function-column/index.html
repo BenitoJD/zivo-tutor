@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When is a database index on a column usually NOT used... | Zivo MCQ</title>
+<meta name="description" content="Answer: C - The query applies a function such as UPPER to that column in the WHERE clause. A normal index on a column stores that column&#x27;s original...">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f3f3f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/clarity.css">
+<link rel="stylesheet" href="../../assets/blog.css">
+<link rel="alternate" type="application/rss+xml" title="Zivo Blog RSS" href="../../blog/feed.xml">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Zivo">
+<meta property="og:title" content="When is a database index on a column usually NOT used... | Zivo MCQ">
+<meta property="og:description" content="Answer: C - The query applies a function such as UPPER to that column in the WHERE clause. A normal index on a column stores that column&#x27;s original...">
+<meta property="og:url" content="{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/">
+<meta property="og:image" content="{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/cover.svg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MCQ explainer: When is a database index on a column usually NOT used by a query?">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="When is a database index on a column usually NOT used... | Zivo MCQ">
+<meta name="twitter:description" content="Answer: C - The query applies a function such as UPPER to that column in the WHERE clause. A normal index on a column stores that column&#x27;s original...">
+<meta name="twitter:image" content="{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/cover.svg">
+<meta name="twitter:image:alt" content="MCQ explainer: When is a database index on a column usually NOT used by a query?">
+<meta property="article:published_time" content="2026-12-30T09:00:00+05:30">
+<meta property="article:modified_time" content="2026-12-30T09:00:00+05:30">
+<meta property="article:author" content="{{SITE_BASE}}/about/">
+<meta property="article:section" content="Company Interview Questions">
+<meta property="article:tag" content="MCQ">
+<link rel="stylesheet" href="../../assets/mcq.css">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="../../llms.txt">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{APP_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{APP_BASE}}/logo-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+        "availableLanguage": [
+          "en"
+        ]
+      },
+      "founder": {
+        "@type": "Person",
+        "@id": "{{APP_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{APP_BASE}}/#author",
+      "name": "BenitoJD",
+      "url": "https://github.com/BenitoJD"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{APP_BASE}}/#website",
+      "url": "{{APP_BASE}}/",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": [
+        "WebApplication",
+        "SoftwareApplication"
+      ],
+      "@id": "{{APP_BASE}}/#app",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a calm tutor you can type to or talk with at zivo.fyi. Sign in with Google, bring your own notes and PDFs, get clear explanations, practise with quick checks, flashcards and notes, and come back to review what you learned.",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Study help",
+      "operatingSystem": "Modern web browser",
+      "browserRequirements": "Requires a modern web browser such as Google Chrome",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free early access at zivo.fyi with daily per-account fair-use quotas; no card required."
+      },
+      "audience": {
+        "@type": "EducationalAudience",
+        "educationalRole": "student"
+      },
+      "sameAs": [
+        "https://github.com/BenitoJD/zivo-tutor"
+      ],
+      "featureList": [
+        "Voice-first live transcription and spoken replies with on-device speech recognition and speech synthesis",
+        "Upload notes, PDFs, slides and photos to study from your own material",
+        "Documents-first explanations grounded in uploaded PDFs, notes and images",
+        "Quick checks, flashcards, code review exercises and eight study-block formats",
+        "Diagrams redrawn by a Pi illustrator pass",
+        "A study library and Learning Ledger with a spaced review queue and mastery map",
+        "Friendly review reminders and simple progress reports",
+        "Google sign-in with a private PostgreSQL workspace per account"
+      ],
+      "author": {
+        "@id": "{{APP_BASE}}/#organization"
+      },
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/#webpage",
+      "url": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/",
+      "name": "When is a database index on a column usually NOT used... | Zivo MCQ",
+      "description": "Answer: C - The query applies a function such as UPPER to that column in the WHERE clause. A normal index on a column stores that column's original...",
+      "isPartOf": {
+        "@id": "{{APP_BASE}}/#website"
+      },
+      "about": {
+        "@id": "{{APP_BASE}}/#app"
+      },
+      "inLanguage": "en",
+      "datePublished": "2026-12-30T09:00:00+05:30",
+      "dateModified": "2026-12-30T09:00:00+05:30",
+      "breadcrumb": {
+        "@id": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/#breadcrumb"
+      },
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/cover.svg",
+        "width": 1200,
+        "height": 630,
+        "caption": "MCQ explainer: When is a database index on a column usually NOT used by a query?"
+      },
+      "mainEntity": {
+        "@id": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/#article"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/#breadcrumb",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Zivo",
+          "item": "{{SITE_BASE}}/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "MCQ explainers",
+          "item": "{{SITE_BASE}}/mcq/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Company Interview Questions MCQs",
+          "item": "{{SITE_BASE}}/mcq/topic/company-interview-questions/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "When is a database index on a column usually NOT used by a query?",
+          "item": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/"
+        }
+      ]
+    },
+    {
+      "@type": "BlogPosting",
+      "@id": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/#article",
+      "url": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/",
+      "headline": "When is a database index on a column usually NOT used by a query?",
+      "description": "Answer: C - The query applies a function such as UPPER to that column in the WHERE clause. A normal index on a column stores that column's original...",
+      "abstract": "A normal index on a column stores that column's original values. Applying a function to the column in the WHERE clause prevents a simple index lookup unless a matching function-based index exists, so most databases fall back to a full scan.",
+      "image": {
+        "@type": "ImageObject",
+        "url": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/cover.svg",
+        "width": 1200,
+        "height": 630,
+        "caption": "MCQ explainer: When is a database index on a column usually NOT used by a query?"
+      },
+      "datePublished": "2026-12-30T09:00:00+05:30",
+      "dateModified": "2026-12-30T09:00:00+05:30",
+      "author": {
+        "@type": "Organization",
+        "name": "Zivo Learning Team",
+        "url": "{{SITE_BASE}}/about/",
+        "parentOrganization": {
+          "@id": "{{APP_BASE}}/#organization"
+        }
+      },
+      "publisher": {
+        "@id": "{{APP_BASE}}/#organization"
+      },
+      "isAccessibleForFree": true,
+      "mainEntityOfPage": {
+        "@id": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/#webpage"
+      },
+      "isPartOf": {
+        "@id": "{{SITE_BASE}}/mcq/#collection"
+      },
+      "articleSection": "Company Interview Questions",
+      "keywords": "Company Interview Questions MCQ, Company Interview Questions multiple choice questions, Company Interview Questions answer and explanation, Company Interview Prep, medium conceptual MCQ",
+      "about": [
+        {
+          "@type": "Thing",
+          "name": "Company Interview Questions"
+        },
+        {
+          "@type": "Thing",
+          "name": "Company Interview Prep"
+        }
+      ],
+      "wordCount": 116,
+      "timeRequired": "PT1M",
+      "inLanguage": "en",
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": [
+          "h1",
+          ".blog-answer p",
+          ".mcq-takeaway p"
+        ]
+      }
+    },
+    {
+      "@type": "Quiz",
+      "@id": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/#quiz",
+      "name": "When is a database index on a column usually NOT used by a query?",
+      "description": "Answer: C - The query applies a function such as UPPER to that column in the WHERE clause. A normal index on a column stores that column's original...",
+      "educationalLevel": "medium",
+      "learningResourceType": "Multiple-choice question",
+      "about": {
+        "@type": "Thing",
+        "name": "Company Interview Questions"
+      },
+      "isAccessibleForFree": true,
+      "inLanguage": "en",
+      "hasPart": [
+        {
+          "@type": "Question",
+          "@id": "{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/#question",
+          "name": "When is a database index on a column usually NOT used by a query?",
+          "text": "When is a database index on a column usually NOT used by a query?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "C. The query applies a function such as UPPER to that column in the WHERE clause. A normal index on a column stores that column's original values. Applying a function to the column in the WHERE clause prevents a simple index lookup unless a matching function-based index exists, so most databases fall back to a full scan. Keep the indexed column bare in WHERE, and move functions to the other side of the comparison."
+          },
+          "suggestedAnswer": [
+            {
+              "@type": "Answer",
+              "text": "A. The query filters with an equality condition on that column. equality filters usually benefit from an index lookup."
+            },
+            {
+              "@type": "Answer",
+              "text": "B. The query returns a small number of matching rows. selective queries returning few rows are good index candidates."
+            },
+            {
+              "@type": "Answer",
+              "text": "D. The query orders results by that column. an index can support ordering by its leading column."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+</script>
+
+</head>
+<body class="mcq-public">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <div class="wrap">
+    <div class="brand-group">
+      <a class="brand" href="../../" aria-label="Zivo home">zivo<span>.</span></a>
+      <span class="brand-tag"><span class="brand-tag-full">Learn anything, out loud.</span><span class="brand-tag-short">Learn anything</span></span>
+    </div>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="../../how-it-works/">How it works</a>
+      <a href="../../compare/">Compare</a>
+      <a href="../../blog/">Blog</a>
+      <a href="../../mcq/" aria-current="page">MCQs</a>
+      <a href="../../pricing/">Pricing</a>
+      <a href="../../faq/">FAQ</a>
+      <a href="../../about/">About</a>
+      <a class="nav-cta" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly">Open Zivo
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h8M8.2 4.3 11.9 8l-3.7 3.7"/></svg>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="page-hero blog-post-hero mcq-hero">
+    <div class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb"><a href="../../">Home</a><span>/</span><a href="../">MCQ explainers</a><span>/</span><a href="../topic/company-interview-questions/">Company Interview Questions</a><span>/</span><span aria-current="page">When is a database index on a column usually NOT used by a...</span></nav>
+      <p class="kicker">Company Interview Questions <span aria-hidden="true">&middot;</span> medium <span aria-hidden="true">&middot;</span> MCQ explainer</p>
+      <h1>When is a database index on a column usually NOT used by a query?</h1>
+      <div class="answer blog-answer"><p class="answer-label">The short answer</p><p>The correct answer is <strong>C - <span class="mcq-answer-option">The query applies a function such as UPPER to that column in the WHERE clause</span></strong>. A normal index on a column stores that column&#x27;s original values. Applying a function to the column in the WHERE clause prevents a simple index lookup unless a matching function-based index exists, so most databases fall back to a full scan.</p></div>
+      <p class="blog-meta"><a class="blog-chip" href="../topic/company-interview-questions/">Company Interview Questions</a> <span>By <a href="../../about/">Zivo Learning Team</a></span> <span aria-hidden="true">&middot;</span> <span>Published <time datetime="2026-12-30">30 December 2026</time></span> <span aria-hidden="true">&middot;</span> <span>Updated <time datetime="2026-12-30">30 December 2026</time></span> <span aria-hidden="true">&middot;</span> <span>2 min read</span></p>
+    </div>
+  </section>
+
+  <section class="blog-cover-section">
+    <div class="wrap">
+      <figure class="blog-cover">
+        <img src="cover.svg" alt="MCQ explainer cover: When is a database index on a column usually NOT used by a query?" width="1200" height="630" decoding="async" fetchpriority="high">
+        <figcaption>Company Interview Questions: A normal index on a column stores that column&#x27;s original values. Applying a function to the column in the WHERE clause prevents a simple index lookup unless a matching function-based index exists, so most databases fall back to a full scan.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="blog-main">
+    <div class="wrap">
+      <article class="blog-article mcq-article">
+      <section class="mcq-quiz-card" id="quiz" data-mcq="infosys-index-not-used-function-column" data-answer="2" data-correct-letter="C" data-correct-text="The query applies a function such as UPPER to that column in the WHERE clause" data-core="A normal index on a column stores that column&#x27;s original values. Applying a function to the column in the WHERE clause prevents a simple index lookup unless a matching function-based index exists, so most databases fall back to a full scan." aria-labelledby="quiz-title">
+        <div class="mcq-quiz-head">
+          <p class="kicker" id="quiz-title">Test yourself</p>
+          <span class="mcq-quiz-meta">Choose one answer</span>
+        </div>
+        <p class="mcq-quiz-stem">When is a database index on a column usually NOT used by a query?</p>
+
+        <div class="mcq-options" role="group" aria-label="Answer options">
+          <button type="button" class="mcq-option" data-index="0" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">A</span><span class="mcq-option-text">The query filters with an equality condition on that column</span></button>
+          <button type="button" class="mcq-option" data-index="1" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">B</span><span class="mcq-option-text">The query returns a small number of matching rows</span></button>
+          <button type="button" class="mcq-option" data-index="2" data-correct="true"><span class="mcq-option-letter" aria-hidden="true">C</span><span class="mcq-option-text">The query applies a function such as UPPER to that column in the WHERE clause</span></button>
+          <button type="button" class="mcq-option" data-index="3" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">D</span><span class="mcq-option-text">The query orders results by that column</span></button>
+        </div>
+        <p class="mcq-quiz-hint">Pick an option to check your answer. The full explanation is below too.</p>
+        <div class="mcq-quiz-feedback" role="status" aria-live="polite" hidden></div>
+      </section>
+        <div class="blog-prose mcq-prose">
+          <h2 id="why-this-is-correct">Why C is the correct answer</h2>
+          <p>A normal index on a column stores that column&#x27;s original values. Applying a function to the column in the WHERE clause prevents a simple index lookup unless a matching function-based index exists, so most databases fall back to a full scan.</p>
+
+          <h2 id="option-by-option">Option by option</h2>
+          <ul class="mcq-option-list">
+            <li class="mcq-option-row is-wrong"><span class="mcq-option-letter" aria-hidden="true">A</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">The query filters with an equality condition on that column</strong><span class="mcq-note-badge">Not the answer</span></div><p class="mcq-option-note">equality filters usually benefit from an index lookup.</p></div></li>
+            <li class="mcq-option-row is-wrong"><span class="mcq-option-letter" aria-hidden="true">B</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">The query returns a small number of matching rows</strong><span class="mcq-note-badge">Not the answer</span></div><p class="mcq-option-note">selective queries returning few rows are good index candidates.</p></div></li>
+            <li class="mcq-option-row is-correct"><span class="mcq-option-letter" aria-hidden="true">C</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">The query applies a function such as UPPER to that column in the WHERE clause</strong><span class="mcq-note-badge">Correct answer</span></div><p class="mcq-option-note">wrapping the column in a function blocks ordinary index use.</p></div></li>
+            <li class="mcq-option-row is-wrong"><span class="mcq-option-letter" aria-hidden="true">D</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">The query orders results by that column</strong><span class="mcq-note-badge">Not the answer</span></div><p class="mcq-option-note">an index can support ordering by its leading column.</p></div></li>
+          </ul>
+
+          <h2 id="how-this-question-works">How this question works</h2>
+          <p>This medium conceptual question comes from Company Interview Questions. Recurring technical, aptitude and HR questions from TCS, Infosys, Wipro, Accenture, Cognizant, Capgemini, HCLTech, Tech Mahindra, Zoho, Amazon, Microsoft and Google fresher interviews. It asks you to explain an idea and tell it apart from nearby concepts.</p>
+          <p>Conceptual questions check whether you can keep similar ideas apart. The rule to hold on to is: Keep the indexed column bare in WHERE, and move functions to the other side of the comparison. Treat each option as a separate claim and ask whether that concept actually does what the question asks.</p>
+          <p class="mcq-trap">The most tempting wrong option is The query filters with an equality condition on that column (A). equality filters usually benefit from an index lookup.</p>
+
+          <div class="blog-callout blog-callout-tip mcq-takeaway">
+            <p class="blog-callout-title">Memory takeaway</p>
+            <p>Keep the indexed column bare in WHERE, and move functions to the other side of the comparison.</p>
+          </div>
+
+          <h2 id="source-and-scope">Source and scope</h2>
+          <p>Source: Infosys and TCS SQL interview - indexing. Scope: Recurring technical, aptitude and HR questions from TCS, Infosys, Wipro, Accenture, Cognizant, Capgemini, HCLTech, Tech Mahindra, Zoho, Amazon, Microsoft and Google fresher interviews.</p>
+        </div>
+        <p class="blog-cite"><b>Cite this explainer:</b> Zivo Learning Team, &quot;When is a database index on a column usually NOT used by a query?&quot; (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/infosys-index-not-used-function-column/</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="blog-related mcq-related" aria-labelledby="mcq-related-title">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Keep going</p>
+        <h2 id="mcq-related-title">More MCQs to try</h2>
+      </div>
+      <div class="blog-grid blog-grid-3">
+        <article class="blog-card">
+          <a class="blog-card-link" href="../tcs-pseudocode-loop-output/">
+            <span class="blog-card-cover"><img src="../tcs-pseudocode-loop-output/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Company Interview Questions</span><span>Medium MCQ</span></span>
+              <h3>What does the following pseudocode print when it runs?</h3>
+              <p>Answer: 30. Trace the loop: with x = 5, y becomes 10 and x becomes 3; with x = 3, y becomes 30 and x becomes 1; with x = 1, y stays 30 and x...</p>
+              <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card">
+          <a class="blog-card-link" href="../accenture-clock-angle-3-15/">
+            <span class="blog-card-cover"><img src="../accenture-clock-angle-3-15/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Company Interview Questions</span><span>Medium MCQ</span></span>
+              <h3>A clock shows 3:15. What is the angle between the hour and minute hands?</h3>
+              <p>Answer: 7.5 degrees. At 3:15 the minute hand points at 3 and the hour hand has moved 15 minutes past 3. The hour hand moves 0.5 degrees per...</p>
+              <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
+            </span>
+          </a>
+        </article>
+        <article class="blog-card">
+          <a class="blog-card-link" href="../accenture-odd-one-out-3-5-7-9-11/">
+            <span class="blog-card-cover"><img src="../accenture-odd-one-out-3-5-7-9-11/cover.svg" alt="" width="1200" height="630" loading="lazy" decoding="async"></span>
+            <span class="blog-card-body">
+              <span class="blog-card-meta"><span class="blog-chip">Company Interview Questions</span><span>Easy MCQ</span></span>
+              <h3>Find the odd one out: 3, 5, 7, 9, 11.</h3>
+              <p>Answer: 9. 9 is the only number in the list that is not prime because it is divisible by 3. The numbers 3, 5, 7 and 11 are prime.</p>
+              <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
+            </span>
+          </a>
+        </article>
+      </div>
+    </div>
+  </section>
+
+    <section class="blog-cta-section" aria-label="Practice in Zivo">
+      <div class="wrap">
+        <div class="cta-band blog-cta-band">
+          <div>
+            <p class="kicker">Keep practising</p>
+            <h2>Try more Company Interview Questions MCQs in Zivo.</h2>
+            <p>Zivo asks endless MCQs with instant feedback, explains every answer and brings back what you missed for review.</p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-primary" href="{{APP_BASE}}/?page=prepare">Open MCQ prep</a>
+            <a class="btn btn-light" href="{{APP_BASE}}/?q=Quiz%20me%20on%20Company%20Interview%20Questions">Ask Zivo to quiz me</a>
+          </div>
+          <p class="blog-cta-site">Open Zivo free at <a href="https://zivo.fyi" rel="noopener">zivo.fyi</a>. Google sign-in, daily quotas and no subscription during early access. Zivo is a study aid and can be wrong; verify what matters.</p>
+        </div>
+      </div>
+    </section>
+  <section class="mcq-next" aria-label="Continue exploring">
+    <div class="wrap">
+      <p class="mcq-next-line">Browse <a href="../topic/company-interview-questions/">all Company Interview Questions MCQs</a> or <a href="../">every MCQ explainer</a>. Prefer reading? The <a href="../../blog/">Zivo Blog</a> covers study methods and learning science.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <a class="brand" href="../../" aria-label="Zivo home">zivo<span>.</span></a>
+        <p>Learn anything, out loud. Explains clearly, checks understanding, and helps you remember.</p>
+      </div>
+      <div class="foot-col">
+        <b>Explore</b>
+        <a href="../../">Home</a>
+        <a href="../../how-it-works/">How it works</a>
+        <a href="../../compare/">Compare</a>
+        <a href="../../blog/">Blog</a>
+        <a href="../../mcq/">MCQ explainers</a>
+        <a href="../../pricing/">Pricing</a>
+        <a href="../../faq/">FAQ</a>
+      </div>
+      <div class="foot-col">
+        <b>Zivo</b>
+        <a href="../../privacy/">Privacy</a>
+        <a href="../../about/">About</a>
+        <a href="../../contact/">Contact</a>
+        <a href="../../terms/">Terms</a>
+      </div>
+      <div class="foot-col">
+        <b>For builders &amp; crawlers</b>
+        <a href="https://github.com/BenitoJD/zivo-tutor">Source on GitHub ↗</a>
+        <a href="../../llms.txt">llms.txt</a>
+        <a href="../../llms-full.txt">llms-full.txt</a>
+        <a href="../../sitemap.xml">Sitemap</a>
+        <a href="../../blog/feed.xml">Blog RSS</a>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 Zivo · Early access at zivo.fyi · No app telemetry.</span>
+      <span>Zivo can be wrong. Verify what matters.</span>
+    </div>
+  </div>
+</footer>
+<nav class="corner-orb-nav" aria-label="Ask Zivo quick link"><a class="corner-orb" href="{{APP_BASE}}/?q=Explain%20one%20topic%20I%20am%20studying%20clearly" aria-label="Open Zivo"><i aria-hidden="true"></i><span>Ask Zivo</span></a></nav>
+<script src="../../assets/mcq.js" defer></script>
+</body>
+</html>

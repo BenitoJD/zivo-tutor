@@ -382,7 +382,7 @@ class PublicSiteSourceTests(unittest.TestCase):
     def test_mcq_explainer_pages_have_urls_answers_schema_and_links(self):
         catalog = mcq_public.public_catalog()
         self.assertGreaterEqual(len(catalog['items']), 39)
-        self.assertEqual(len(catalog['live_topics']), 12)
+        self.assertEqual(len(catalog['live_topics']), 13)
         titles, descs = set(), set()
         for item in catalog['items']:
             slug = item['slug']

@@ -505,6 +505,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>{{SITE_BASE}}/mcq/topic/company-interview-questions/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>{{SITE_BASE}}/mcq/article-14-equality-before-law/</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -931,6 +937,248 @@
       <image:loc>{{SITE_BASE}}/mcq/nested-loop-time-complexity/cover.svg</image:loc>
       <image:title>What is the time complexity of this nested loop?</image:title>
       <image:caption>The inner loop runs n times for each of the n iterations of the outer loop, so the total work is n x n = O(n^2).</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/tcs-pseudocode-loop-output/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/tcs-pseudocode-loop-output/cover.svg</image:loc>
+      <image:title>What does the following pseudocode print when it runs?</image:title>
+      <image:caption>Trace the loop: with x = 5, y becomes 10 and x becomes 3; with x = 3, y becomes 30 and x becomes 1; with x = 1, y stays 30 and x becomes -1, so...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/accenture-clock-angle-3-15/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/accenture-clock-angle-3-15/cover.svg</image:loc>
+      <image:title>A clock shows 3:15. What is the angle between the hour and minute hands?</image:title>
+      <image:caption>At 3:15 the minute hand points at 3 and the hour hand has moved 15 minutes past 3. The hour hand moves 0.5 degrees per minute, so the gap is 15 x...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/accenture-odd-one-out-3-5-7-9-11/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/accenture-odd-one-out-3-5-7-9-11/cover.svg</image:loc>
+      <image:title>Find the odd one out: 3, 5, 7, 9, 11.</image:title>
+      <image:caption>9 is the only number in the list that is not prime because it is divisible by 3. The numbers 3, 5, 7 and 11 are prime.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/accenture-syllogism-roses-flowers/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/accenture-syllogism-roses-flowers/cover.svg</image:loc>
+      <image:title>All roses are flowers. Some flowers fade quickly. Which conclusion must be true?</image:title>
+      <image:caption>The flowers that fade quickly may be other kinds of flowers, not roses. The statements do not force any of the first three conclusions to be true.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/accenture-https-tls-encryption/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/accenture-https-tls-encryption/cover.svg</image:loc>
+      <image:title>What does HTTPS add on top of HTTP?</image:title>
+      <image:caption>HTTPS sends HTTP traffic inside a TLS connection, so the data is encrypted and the server certificate can be verified.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/accenture-dns-domain-name/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/accenture-dns-domain-name/cover.svg</image:loc>
+      <image:title>Which system translates a domain name such as example.com into an IP address?</image:title>
+      <image:caption>The Domain Name System, or DNS, resolves human-readable domain names into the IP addresses used to reach servers.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/wipro-overloading-overriding-distinction/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/wipro-overloading-overriding-distinction/cover.svg</image:loc>
+      <image:title>Which statement correctly distinguishes method overloading from method overriding?</image:title>
+      <image:caption>Overloading is compile-time polymorphism: one class has several methods with the same name and different parameter lists. Overriding is runtime...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/tcs-abstract-class-interface-java/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/tcs-abstract-class-interface-java/cover.svg</image:loc>
+      <image:title>Which statement best describes an abstract class compared with an interface in Java?</image:title>
+      <image:caption>An abstract class can contain fields, constructors and concrete methods, and a class extends only one abstract class. An interface defines a...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/tcs-java-multiple-inheritance-diamond/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/tcs-java-multiple-inheritance-diamond/cover.svg</image:loc>
+      <image:title>Why does Java not allow multiple inheritance of classes?</image:title>
+      <image:caption>If a class could inherit from two classes that share a common ancestor, the same method or field could come through both paths and create...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/infosys-second-normal-form-partial-dependency/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/infosys-second-normal-form-partial-dependency/cover.svg</image:loc>
+      <image:title>A table has a composite primary key, and a non-key column depends on only one part of that key. Which normal form does this violate?</image:title>
+      <image:caption>Second normal form requires every non-key column to depend on the whole primary key. A column that depends on only one component of a composite...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/tcs-sql-second-highest-salary/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/tcs-sql-second-highest-salary/cover.svg</image:loc>
+      <image:title>Which SQL query returns the second highest salary from a table named employees with a salary column?</image:title>
+      <image:caption>The inner query finds the highest salary, and the outer query finds the largest salary strictly below it. Because the comparison is salary &lt; the...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/cognizant-truncate-keeps-table-structure/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/cognizant-truncate-keeps-table-structure/cover.svg</image:loc>
+      <image:title>Which SQL statement removes all rows from a table in one data-definition operation while keeping the table structure?</image:title>
+      <image:caption>TRUNCATE is a data-definition statement that removes every row from a table quickly and keeps the table definition for future inserts. DELETE...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/infosys-thread-shared-heap/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/infosys-thread-shared-heap/cover.svg</image:loc>
+      <image:title>Which resource is shared by all threads inside the same process?</image:title>
+      <image:caption>Threads in one process share the address space, including heap memory, code and open files, but each thread has its own stack, registers and...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/tcs-deadlock-not-starvation/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/tcs-deadlock-not-starvation/cover.svg</image:loc>
+      <image:title>Which condition is NOT one of the four necessary conditions for a deadlock?</image:title>
+      <image:caption>A deadlock requires mutual exclusion, hold and wait, no preemption and circular wait. Starvation means a process waits indefinitely while others...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/amazon-two-sum-hash-map-complexity/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/amazon-two-sum-hash-map-complexity/cover.svg</image:loc>
+      <image:title>To return the two indices in an array whose values add up to a target, which approach runs in O(n) time on average?</image:title>
+      <image:caption>While scanning the array, store each value and index in a hash map. For the current value x, check whether target - x is already in the map; if it...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/amazon-first-non-repeating-character/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/amazon-first-non-repeating-character/cover.svg</image:loc>
+      <image:title>Which approach finds the first non-repeating character in a string in O(n) time?</image:title>
+      <image:caption>First count how many times each character appears in a hash map during one pass, then scan the string from left to right and return the first...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/google-longest-substring-sliding-window/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/google-longest-substring-sliding-window/cover.svg</image:loc>
+      <image:title>Which technique finds the longest substring without repeating characters in O(n) time?</image:title>
+      <image:caption>Expand a right pointer and track characters in a hash set. When the next character is already present, move the left pointer forward and remove...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/microsoft-connected-components-traversal/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/microsoft-connected-components-traversal/cover.svg</image:loc>
+      <image:title>Which algorithm counts the connected components of an undirected graph in O(V + E) time?</image:title>
+      <image:caption>For each unvisited vertex, start a BFS or DFS and mark every reachable vertex. Each traversal visits one connected component once, so every vertex...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/infosys-index-not-used-function-column/cover.svg</image:loc>
+      <image:title>When is a database index on a column usually NOT used by a query?</image:title>
+      <image:caption>A normal index on a column stores that column&#x27;s original values. Applying a function to the column in the WHERE clause prevents a simple index...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/wipro-dangling-pointer-definition/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/wipro-dangling-pointer-definition/cover.svg</image:loc>
+      <image:title>In C, what is a dangling pointer?</image:title>
+      <image:caption>A dangling pointer keeps the address of memory after that memory has been released, such as after free() or after a local variable leaves scope...</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/zoho-c-loop-printf-output/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/zoho-c-loop-printf-output/cover.svg</image:loc>
+      <image:title>What does the following C code print?</image:title>
+      <image:caption>The loop starts at i = 0 and adds 2 each time, printing 0, 2 and 4. When i becomes 6 the condition i &lt; 5 is false, so the loop stops.</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>{{SITE_BASE}}/mcq/capgemini-pseudocode-arithmetic-output/</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <image:image>
+      <image:loc>{{SITE_BASE}}/mcq/capgemini-pseudocode-arithmetic-output/cover.svg</image:loc>
+      <image:title>What value does z hold after this pseudocode finishes?</image:title>
+      <image:caption>Evaluate multiplication and remainder first: x * y = 5 * 2 = 10 and x % y = 5 % 2 = 1. Then z = 10 + 1 = 11.</image:caption>
     </image:image>
   </url>
 <!-- zivo-mcq:sitemap:end -->

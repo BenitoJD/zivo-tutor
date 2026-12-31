@@ -32,7 +32,7 @@ class McqPublicTests(unittest.TestCase):
         self.assertEqual(len(items), len({q['slug'] for q in items}))
         self.assertTrue(all(q['slug'] == q['slug'].lower() for q in items))
         topic_slugs = {t['slug'] for t in catalog['live_topics']}
-        self.assertEqual(len(topic_slugs), 12)
+        self.assertEqual(len(topic_slugs), 13)
         self.assertFalse(topic_slugs & {q['slug'] for q in items})
         for q in items:
             self.assertEqual(q['path'], '/mcq/%s/' % q['slug'])
