@@ -287,6 +287,7 @@ if WRITING_THINKING not in THINKING_LEVELS:
 _SYSTEM_LOCK = threading.Lock()
 _CACHE_PRIME_LOCK = threading.Lock()
 _CACHE_PRIME_STATE: Dict[str, Dict[str, Any]] = {}
+_EXACT_STATIC_PRIME_STATE: Dict[str, Dict[str, Any]] = {}
 _PRUNE_LOCK = threading.Lock()
 _last_prune = 0.0
 _SID_LOCKS = {}
@@ -1464,17 +1465,9 @@ def _pi_system_prompt_text(system_file: Path, provider: str, model: str) -> tupl
     return "\n\n".join([raw, model_section, cwd_section]), level_map
 
 
-def _preflight_prompt_cache(system_file: Path, prompt: str, *, provider: str, model: str,
-                            cache_sid: str, level: str) -> bool:
-    """Warm the exact next Pi request with a tiny direct HTTP completion.
-
-    The real Pi request then reads almost all of its prompt from cache. The
-    primer uses max_tokens 4, so the extra completion cost is tiny while the
-    expensive task payload is written to cache once instead of on the real call.
-    """
-    if not llm_cache.prime_enabled():
-        return False
-    if str(provider or "") != "amr-link":
+def _direct_amr_completion(system_text: str, user_text: str, *, provider: str, model: str,
+                           cache_sid: str, level: str, level_map: Dict[str, Any]) -> bool:
+    if not llm_cache.prime_enabled() or str(provider or "") != "amr-link":
         return False
     try:
         base = llm_models.provider_base_url(provider)
@@ -1483,21 +1476,17 @@ def _preflight_prompt_cache(system_file: Path, prompt: str, *, provider: str, mo
         return False
     if not base or not key:
         return False
-    try:
-        system_text, level_map = _pi_system_prompt_text(system_file, provider, model)
-    except Exception:
-        return False
     effort = None
     if str(level or "") != "off":
         mapped = level_map.get(str(level))
         effort = str(mapped) if mapped is not None else str(level or "")
-        if not effort or effort in ("off", "none"):
-            effort = None if effort == "off" else effort
+        if not effort or effort == "off":
+            effort = None
     body = {
         "model": str(model),
         "messages": [
             {"role": "system", "content": system_text},
-            {"role": "user", "content": [{"type": "text", "text": prompt}]},
+            {"role": "user", "content": [{"type": "text", "text": user_text}]},
         ],
         "max_tokens": 4,
         "stream": False,
@@ -1517,6 +1506,69 @@ def _preflight_prompt_cache(system_file: Path, prompt: str, *, provider: str, mo
     except Exception:
         return False
 
+
+def _preflight_prompt_cache(system_file: Path, prompt: str, *, provider: str, model: str,
+                            cache_sid: str, level: str) -> bool:
+    """Warm the exact next Pi request with a tiny direct HTTP completion.
+
+    The real Pi request then reads almost all of its prompt from cache. The
+    primer uses max_tokens 4, so the extra completion cost is tiny while the
+    expensive task payload is written to cache once instead of on the real call.
+    """
+    if not llm_cache.prime_enabled() or str(provider or "") != "amr-link":
+        return False
+    try:
+        system_text, level_map = _pi_system_prompt_text(system_file, provider, model)
+    except Exception:
+        return False
+    return _direct_amr_completion(
+        system_text, prompt, provider=provider, model=model,
+        cache_sid=cache_sid, level=level, level_map=level_map,
+    )
+
+
+def _exact_static_prefix_primer(system_file: Path, primer: str, *, role: str, provider: str,
+                                model: str, cache_sid: str, level: str) -> bool:
+    """Store one checkpoint for a role's static prefix before exact preflights.
+
+    Without a checkpoint ending at the static boundary, a task preflight with a
+    different dynamic tail would still miss the system and static rules. This
+    direct HTTP primer runs at most once per prompt version and TTL per process,
+    so later preflights read the static prefix and write only the task tail.
+    """
+    if not llm_cache.prime_enabled() or str(provider or "") != "amr-link":
+        return False
+    if not primer or len(primer.strip()) < 20:
+        return False
+    try:
+        key = _prime_identity(
+            system_file=system_file, primer=primer, role=role, level=level,
+            provider=provider, model=model,
+        )
+        system_text, level_map = _pi_system_prompt_text(system_file, provider, model)
+    except Exception:
+        return False
+    now = time.time()
+    ttl = llm_cache.prime_ttl_sec()
+    with _CACHE_PRIME_LOCK:
+        entry = _EXACT_STATIC_PRIME_STATE.get(key)
+        if entry:
+            at = float(entry.get("at") or 0.0)
+            status = str(entry.get("status") or "")
+            if status == "done" and now - at < ttl:
+                return True
+            if status == "failed" and now - at < 300.0:
+                return False
+        _EXACT_STATIC_PRIME_STATE[key] = {"status": "running", "at": now}
+    ok = _direct_amr_completion(
+        system_text, primer, provider=provider, model=model,
+        cache_sid=cache_sid, level=level, level_map=level_map,
+    )
+    with _CACHE_PRIME_LOCK:
+        _EXACT_STATIC_PRIME_STATE[key] = {
+            "status": "done" if ok else "failed", "at": time.time(),
+        }
+    return ok
 
 def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str], *,
                            prefix: str, session_prefix: str, role: str, label: str,
@@ -1555,6 +1607,12 @@ def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str
         session_prefix, provider=provider, model=model, system=system_file.name)
     if cache_prime:
         if llm_cache.exact_prime_role(role):
+            primer = llm_cache.static_prefix(role, prompt)
+            if primer:
+                _exact_static_prefix_primer(
+                    system_file, primer, role=role, provider=provider,
+                    model=model, cache_sid=cache_sid, level=level,
+                )
             _preflight_prompt_cache(
                 system_file, prompt, provider=provider, model=model,
                 cache_sid=cache_sid, level=level,

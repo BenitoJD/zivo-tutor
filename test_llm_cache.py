@@ -387,6 +387,50 @@ class PromptCachePrefixTests(unittest.TestCase):
         self.assertFalse(llm_cache.exact_prime_role("reading"))
 
 
+class ExactPromptPreflightTests(unittest.TestCase):
+    def test_exact_static_primer_runs_once_with_tiny_completion(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            work = root / "work"
+            work.mkdir()
+            system = root / "mcq_verify_system.md"
+            system.write_text("STATIC POLICY", encoding="utf-8")
+            agent = root / "agent"
+            agent.mkdir()
+            (agent / "models.json").write_text(json.dumps({
+                "providers": {"amr-link": {"models": [{
+                    "id": "test-model", "name": "Test Model", "thinkingLevelMap": {"medium": "medium"},
+                }]}}
+            }), encoding="utf-8")
+            calls = []
+
+            class _Resp:
+                status_code = 200
+
+            def fake_post(url, headers=None, json=None, timeout=None):
+                calls.append(json)
+                return _Resp()
+
+            with mock.patch.dict(os.environ, {"ZIVO_LLM_CACHE_PRIME": "1"}, clear=False), \
+                 mock.patch.object(th, "TUTOR_WORK", work), \
+                 mock.patch.object(th, "_pi_agent_dir", return_value=agent), \
+                 mock.patch.object(th.llm_models, "provider_base_url", return_value="https://gw.test/v1"), \
+                 mock.patch.object(th.llm_models, "provider_key", return_value="gw-token"), \
+                 mock.patch.object(th.requests, "post", side_effect=fake_post):
+                first = th._exact_static_prefix_primer(
+                    system, "STATIC USER PREFIX LONG ENOUGH", role="mcq_verify", provider="amr-link",
+                    model="test-model", cache_sid="sid", level="medium")
+                second = th._exact_static_prefix_primer(
+                    system, "STATIC USER PREFIX LONG ENOUGH", role="mcq_verify", provider="amr-link",
+                    model="test-model", cache_sid="sid", level="medium")
+        self.assertTrue(first)
+        self.assertTrue(second)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["max_tokens"], 4)
+        self.assertEqual(calls[0]["messages"][1]["content"],
+                         [{"type": "text", "text": "STATIC USER PREFIX LONG ENOUGH"}])
+
+
 class PromptCachePrimingTests(unittest.TestCase):
     def setUp(self):
         self.td = tempfile.TemporaryDirectory()
@@ -394,9 +438,11 @@ class PromptCachePrimingTests(unittest.TestCase):
         self.system.write_text("Static repair policy for cache priming tests.", encoding="utf-8")
         self.tokens = tenant.activate("public", None)
         th._CACHE_PRIME_STATE.clear()
+        th._EXACT_STATIC_PRIME_STATE.clear()
 
     def tearDown(self):
         th._CACHE_PRIME_STATE.clear()
+        th._EXACT_STATIC_PRIME_STATE.clear()
         tenant.reset(self.tokens)
         self.td.cleanup()
 

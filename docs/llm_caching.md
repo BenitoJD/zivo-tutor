@@ -59,10 +59,11 @@ every LLM path.
   dynamic payload after its shared static preamble, so the preamble alone never
   becomes a cache checkpoint. When `ZIVO_LLM_CACHE_PRIME=1`, catalog Pi roles
   (`mcq`, `mcq_repair`, `mcq_review`, `mcq_verify`, `catalog_content`,
-  `mcq_passage`, `quiz_pack`) first send one synchronous direct HTTP preflight
-  with the exact next Pi system/user envelope and `max_tokens: 4`; the real Pi
-  call then reads every complete prompt block from cache and writes only its
-  trailing partial block. Other isolated roles and direct AMR Link runs keep
+  `mcq_passage`, `quiz_pack`) keep one direct HTTP static-prefix checkpoint per
+  gate/process and then send one synchronous direct HTTP preflight with the
+  exact next Pi system/user envelope and `max_tokens: 4`; the real Pi call then
+  reads every complete prompt block from cache and writes only its trailing
+  partial block. Other isolated roles and direct AMR Link runs keep
   the background static-prefix primer from `llm_cache.py` (once per prompt
   version and `ZIVO_LLM_CACHE_PRIME_TTL_SEC`, default 43200 s). Production
   compose and K8s values set `ZIVO_LLM_CACHE_PRIME=1`.
