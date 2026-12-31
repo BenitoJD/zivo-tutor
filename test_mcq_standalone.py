@@ -57,6 +57,9 @@ class StandaloneDetectorTests(unittest.TestCase):
             "Read the following passage and answer the question.",
             "The figure above shows a triangle. What is the value of x?",
             "The table below shows values. What is the sum?",
+            "The source explicitly names the bill as the Connected Vehicle Security Act.",
+            "Which mechanism does the source identify for hashing passwords?",
+            "According to the chunk, what is the role of an API gateway?",
             "Consider the following statements:",
             "Which of the statements given above is correct?",
         ]

@@ -55,16 +55,19 @@ _NOUN = (
     r"(?:sources?|passages?|texts?|books?|reference\s+books?|reference\s+texts?|"
     r"reference\s+material|textbooks?|chapters?|extracts?|excerpts?|documents?|"
     r"study\s+material|source\s+material|source\s+texts?|source\s+books?|reading\s+passages?|"
-    r"readings?|notes?)"
+    r"readings?|notes?|chunks?)"
 )
 _VERB = (
     r"(?:says?|said|states?|stated|mentions?|mentioned|notes?|noted|describes?|described|"
-    r"explains?|explained|defines?|defined|lists?|listed|identifies?|identified|gives?|gave|"
+    r"explains?|explained|defines?|defined|lists?|listed|identif(?:y|ies|ied)|gives?|gave|"
     r"provides?|provided|reports?|reported|argues?|argued|claims?|claimed|shows?|showed|"
     r"indicates?|indicated|calls?|called|names?|named|quotes?|quoted|recommends?|recommended|"
     r"suggests?|suggested|discusses?|discussed|presents?|presented|instructs?|instructed|"
     r"advises?|advised|warns?|warned|tells?|told|reveals?|revealed|contains?|contained|"
-    r"has|had|uses?|used|expects?|expected|asks?|asked)"
+    r"has|had|uses?|used|expects?|expected|asks?|asked|specif(?:y|ies|ied)|"
+    r"attributes?|attributed|emphasi[sz]es?|emphasi[sz]ed|highlights?|highlighted|"
+    r"requires?|required|prefers?|preferred|terms?|termed|adds?|added|writes?|wrote|"
+    r"explains?|outlines?|outlined|stresses?|stressed)"
 )
 
 _PATTERNS = (
@@ -80,7 +83,7 @@ _PATTERNS = (
         re.I)),
     ("source_reference", re.compile(
         r"\b(?:(?:the|this|that|given|provided|supplied|above|below|following)\s+)"
-        + _NOUN + r"\s+" + _VERB + r"\b", re.I)),
+        + _NOUN + r"(?:\s+\w+ly)?\s+" + _VERB + r"\b", re.I)),
     ("source_reference", re.compile(
         r"\b(?:(?:the|this|that|given|provided|above|below)\s+)?" + _NOUN + r"(?:'s|\u2019s)\b",
         re.I)),
