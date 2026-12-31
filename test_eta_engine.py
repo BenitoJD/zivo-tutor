@@ -565,6 +565,7 @@ class EtaEngineTests(unittest.TestCase):
             "zivo.review.say_back",
             "zivo.lms.feed_sync",
             "zivo.catalog.report_triage",
+            "zivo.catalog.refill",
         })
         schedules = set(eta.list_scheduler_definitions().keys())
         self.assertTrue({

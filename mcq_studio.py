@@ -384,7 +384,8 @@ def _locator_dict(chunk: Dict[str, Any]) -> Dict[str, Any]:
 def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: int, *,
                        blueprint: Optional[Dict[str, Dict[str, int]]] = None,
                        batch_index: int = 0, total_parts: int = 1, part: int = 1,
-                       nonce: Optional[str] = None) -> str:
+                       nonce: Optional[str] = None,
+                       avoid_stems: Optional[Sequence[str]] = None) -> str:
     target = max(1, min(int(target or 1), MAX_ITEMS_PER_CALL))
     nonce = nonce or _sha([chunk.get("chunk_id"), time_safe_nonce()], 12)
     bp = blueprint or blueprint_targets(profile, target, salt=chunk.get("chunk_id") or "")
@@ -429,6 +430,15 @@ def build_chunk_prompt(chunk: Dict[str, Any], profile: Dict[str, Any], target: i
         for fid in target_formats:
             if fid in FORMAT_GUIDANCE:
                 lines.append("- %s: %s" % (fid, FORMAT_GUIDANCE[fid]))
+    avoid_clean: List[str] = []
+    for raw_stem in avoid_stems or ():
+        stem = re.sub(r"\s+", " ", str(raw_stem or "")).strip()[:180]
+        if stem and stem not in avoid_clean:
+            avoid_clean.append(stem)
+    if avoid_clean:
+        lines.append("AVOID ALREADY PUBLISHED QUESTIONS (do not repeat or paraphrase these):")
+        for stem in avoid_clean[:12]:
+            lines.append("- " + stem)
     if total_parts > 1:
         lines.append("This is part %d of %d for this chunk. Choose distinct testable points from other parts; "
                      "avoid repeating concepts already covered by earlier parts." % (part, total_parts))

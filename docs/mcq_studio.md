@@ -77,3 +77,64 @@ items with a 2 MB import cap when the `bulk` marker or `exam_profile` field is p
 - `ZIVO_MCQ_CHUNK_TIMEOUT` used by handler (180s per call),
   `ZIVO_MCQ_THINKING` default medium.
 - Feature flag: `ZIVO_MCQ_BULK` (default on; set `0` to return 404 `feature_disabled`).
+
+## Prep supply plane (durable refill)
+
+The Prep desk reads shared questions from the global `catalog` schema. Background
+refills are a durable queue, not an in-request operation:
+
+1. `catalog.agent_tasks` rows (`kind = 'refill'`) are created either reactively when a
+   learner exhausts a scope (`prep_service._enqueue_refill`) or proactively by the
+   coverage planner in `catalog_ops.ops_tick` for active topics below
+   `ZIVO_CATALOG_REFILL_TARGET` that have active sources.
+2. `ops_tick` claims due tasks with `FOR UPDATE SKIP LOCKED`, submits one native ETA IO
+   job (`zivo.catalog.refill`) per task, and reconciles abandoned submitted/running
+   tasks against `public.eta_jobs` so crashed workers recover through retries.
+3. `catalog_supply.handle_refill_task` runs on `zivo-worker-io`. It resolves the target
+   topic, picks the least-used chunk from `catalog.source_docs`, authors `single_best`
+   questions with the existing Pi MCQ writer (`tutor_harness.run_mcq_chunk`), validates
+   grounding/format/quality through `mcq_studio.parse_chunk_reply`, skips near-duplicates
+   against existing catalog items, and inserts approved items atomically with a
+   fingerprint unique constraint.
+4. Failures retry through the task queue with exponential backoff; source-dependent
+   dead ends (`no_sources`, `source_too_short`, or a zero-item duplicate run) wait for
+   an operator to add or update a `catalog.source_docs` row instead of looping forever.
+   Every completed run updates the `catalog.refill` heartbeat.
+
+### Source library
+
+`catalog.source_docs` stores versioned, attributable source passages per topic. The
+starter library is seeded from `catalog_sources.json` through
+`catalog_seed.ensure_catalog`. Add new books, official notes or daily fact sheets by
+inserting rows (or extending the JSON and restarting the web/worker process); the
+planner and chunk picker automatically use the new material. Chunks are derived
+deterministically from each document text, and provenance (`source_doc_id`,
+`chunk_id`, verbatim quote, license, source URL) is persisted in `catalog.items.source_ref`.
+
+### Knobs
+
+- `ZIVO_CATALOG_AGENT` feature flag (default on; `0` pauses planning, claiming and
+  execution of refill tasks without deleting them).
+- `ZIVO_CATALOG_REFILL_TARGET` target approved `single_best` items per active topic
+  (default 12), `ZIVO_CATALOG_REFILL_BATCH` items per task (default 3).
+- `ZIVO_CATALOG_REFILL_PER_TICK` new planner tasks per 2-minute tick (default 2),
+  `ZIVO_CATALOG_REFILL_DAILY` daily task cap (default 120),
+  `ZIVO_CATALOG_REFILL_MAX_ACTIVE` active refill task cap (default 12).
+- `ZIVO_CATALOG_REFILL_COOLDOWN_SEC` retry cooldown for non-source failures (default 21600),
+  `ZIVO_CATALOG_REFILL_RETRY_SEC` base backoff (default 60),
+  `ZIVO_CATALOG_REFILL_TIMEOUT` per-call Pi timeout (default uses `ZIVO_MCQ_CHUNK_TIMEOUT`).
+- `ZIVO_CATALOG_WORDS_PER_MCQ` capacity density (default 90) and
+  `ZIVO_CATALOG_MIN_QUALITY` quality floor (default 50).
+
+### Local development
+
+The web server never runs background work in-process. For the Prep desk to cook
+questions locally, start the scheduler and an IO worker against the same database:
+
+```bash
+PORT=8787 ZIVO_DATABASE_URL=postgresql:///zivo_tutor_test .venv/bin/python tutor_app.py
+ZIVO_DATABASE_URL=postgresql:///zivo_tutor_test .venv/bin/python run_eta_worker_io.py
+ZIVO_DATABASE_URL=postgresql:///zivo_tutor_test .venv/bin/python run_eta_scheduler.py
+```
+
+Production already runs these as separate `worker-io` and `scheduler` services/pods.

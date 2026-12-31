@@ -118,26 +118,105 @@ def aggregate_item_events(conn: Any, *, limit: int = 5000) -> int:
     return len(ids)
 
 
+def _reconcile_stale_tasks(conn: Any) -> int:
+    """Recover tasks whose worker or ETA job died before recording a result.
+
+    Normal handler failures update the task row themselves before raising. This
+    sweep therefore only touches open submitted/running tasks whose last ETA job
+    is terminal (or missing) and whose task row has not moved for a grace period.
+    """
+    import catalog_supply
+
+    kinds = [NODE_REPORT_TRIAGE_KIND] + ([catalog_supply.REFILL_KIND] if catalog_supply.supply_enabled() else [])
+    rows = conn.execute(
+        "SELECT id, kind, attempts, max_attempts, last_error FROM catalog.agent_tasks "
+        "WHERE kind = ANY(%s::text[]) AND status IN ('submitted', 'running') "
+        "AND updated_at < now() - interval '60 seconds' FOR UPDATE SKIP LOCKED",
+        (kinds,),
+    ).fetchall()
+    recovered = 0
+    for row in rows:
+        task_id = int(row["id"])
+        job = conn.execute(
+            "SELECT status, result, error FROM public.eta_jobs "
+            "WHERE dedupe_key = %s ORDER BY created_at DESC LIMIT 1",
+            ("catalog_task:%d" % task_id,),
+        ).fetchone()
+        if job and str(job.get("status") or "") in ("queued", "running"):
+            continue
+        if job and str(job.get("status") or "") == "succeeded":
+            result = job.get("result") if isinstance(job.get("result"), dict) else {}
+            ok = result.get("ok") is not False and str(result.get("status") or "") != "failed"
+            conn.execute(
+                "UPDATE catalog.agent_tasks SET status = %s, result = %s, last_error = %s, updated_at = now() "
+                "WHERE id = %s",
+                ("done" if ok else "failed", _jsonb(result),
+                 "" if ok else str(result.get("error") or "Task failed")[:400], task_id),
+            )
+            recovered += 1
+            continue
+        error = ""
+        if job:
+            error = str(job.get("error") or "")
+        if not error:
+            error = str(row.get("last_error") or "Task abandoned before a worker picked it up")
+        attempts = int(row.get("attempts") or 0)
+        max_attempts = int(row.get("max_attempts") or 3)
+        if attempts >= max_attempts:
+            conn.execute(
+                "UPDATE catalog.agent_tasks SET status = 'failed', last_error = %s, result = %s, "
+                "updated_at = now() WHERE id = %s",
+                (error[:400], _jsonb({"ok": False, "error": error[:400], "error_code": "abandoned"}), task_id),
+            )
+        else:
+            delay = catalog_supply.retry_delay_seconds(max(1, attempts))
+            conn.execute(
+                "UPDATE catalog.agent_tasks SET status = 'queued', last_error = %s, "
+                "available_at = now() + make_interval(secs => %s), updated_at = now() WHERE id = %s",
+                (error[:400], int(delay), task_id),
+            )
+        recovered += 1
+    return recovered
+
+
+NODE_REPORT_TRIAGE_KIND = "report_triage"
+
+
 def ops_tick() -> Dict[str, Any]:
-    """Scheduler tick: roll stats, claim due tasks and submit ETA jobs, write heartbeat."""
+    """Scheduler tick: roll stats, reconcile, plan refills, claim tasks, submit ETA jobs."""
     import eta
     from eta.models import JobPriority, JobWorkload
 
-    summary = {"events": 0, "submitted": 0, "tasks_failed": 0, "queued": 0}
+    import catalog_supply
+
+    supply_on = catalog_supply.supply_enabled()
+    kinds = [NODE_REPORT_TRIAGE_KIND] + ([catalog_supply.REFILL_KIND] if supply_on else [])
+    summary = {
+        "events": 0, "submitted": 0, "tasks_failed": 0, "queued": 0,
+        "reconciled": 0, "refill_enqueued": 0,
+    }
     with history_db._raw_connect("public") as conn:
         with conn.transaction():
+            conn.execute("SELECT pg_advisory_xact_lock(hashtext('catalog.ops_tick'))")
             conn.execute("SELECT pg_advisory_xact_lock(hashtext('catalog.item_stats'))")
             summary["events"] = aggregate_item_events(conn)
+            summary["reconciled"] = _reconcile_stale_tasks(conn)
+            try:
+                planner = catalog_supply.plan_refills(conn)
+                summary["refill_enqueued"] = int(planner.get("created") or 0)
+            except Exception as exc:
+                print("[catalog] refill planner failed: %r" % (exc,), flush=True)
             due = conn.execute(
-                "SELECT id, kind FROM catalog.agent_tasks "
-                "WHERE kind = 'report_triage' AND status = 'queued' AND available_at <= now() "
-                "ORDER BY priority DESC, id LIMIT 20 FOR UPDATE SKIP LOCKED"
+                "SELECT id, kind, target, priority FROM catalog.agent_tasks "
+                "WHERE kind = ANY(%s::text[]) AND status = 'queued' AND available_at <= now() "
+                "ORDER BY priority DESC, id LIMIT 20 FOR UPDATE SKIP LOCKED",
+                (kinds,),
             ).fetchall()
             claimed = []
             for row in due:
                 upd = conn.execute(
                     "UPDATE catalog.agent_tasks SET status = 'submitted', updated_at = now() "
-                    "WHERE id = %s AND status = 'queued' RETURNING id, kind, target",
+                    "WHERE id = %s AND status = 'queued' RETURNING id, kind, target, priority",
                     (int(row["id"]),),
                 ).fetchone()
                 if upd:
@@ -147,16 +226,30 @@ def ops_tick() -> Dict[str, Any]:
             )
     for task in claimed:
         task_id = int(task["id"])
+        kind = str(task.get("kind") or "")
         target = task.get("target") if isinstance(task.get("target"), dict) else {}
-        payload = {"task_id": task_id, "report_id": target.get("report_id"), "item_id": target.get("item_id")}
+        if kind == catalog_supply.REFILL_KIND:
+            node_name = catalog_supply.NODE_REFILL
+            payload = {"task_id": task_id}
+            max_attempts = 1
+            try:
+                priority = int(task.get("priority") or 0)
+            except (TypeError, ValueError):
+                priority = 0
+            job_priority = JobPriority.HIGH if priority >= 70 else JobPriority.MEDIUM
+        else:
+            node_name = NODE_REPORT_TRIAGE
+            payload = {"task_id": task_id, "report_id": target.get("report_id"), "item_id": target.get("item_id")}
+            max_attempts = 2
+            job_priority = JobPriority.HIGH
         try:
             eta.submit_job(
-                name=NODE_REPORT_TRIAGE,
+                name=node_name,
                 payload=payload,
                 schema_name="public",
                 workload=JobWorkload.io,
-                priority=JobPriority.HIGH,
-                max_attempts=2,
+                priority=job_priority,
+                max_attempts=max_attempts,
                 dedupe_key=f"catalog_task:{task_id}",
             )
             summary["submitted"] += 1
@@ -256,17 +349,27 @@ def catalog_health() -> Dict[str, Any]:
             ).fetchall()
             pipelines = {}
             fresh = True
+            schedule_seen = False
             for row in hb:
                 last = row.get("last_ok_at")
                 age = None
                 if last is not None:
                     age = max(0.0, time.time() - last.timestamp())
-                if row["pipeline"] == SCHEDULE_PIPELINE and (age is None or age > 900):
-                    fresh = False
+                if row["pipeline"] == SCHEDULE_PIPELINE:
+                    schedule_seen = True
+                    if age is None or age > 900:
+                        fresh = False
                 pipelines[row["pipeline"]] = {"last_ok_at": last.isoformat() if last else None,
                                               "age_sec": round(age, 1) if age is not None else None,
                                               "detail": row.get("detail") or {}}
-            if not hb:
+            if not hb or not schedule_seen:
+                fresh = False
+            stalled = conn.execute(
+                "SELECT count(*) AS c FROM catalog.agent_tasks "
+                "WHERE status IN ('submitted', 'running') AND updated_at < now() - interval '10 minutes'"
+            ).fetchone()
+            stalled_n = int(stalled["c"] or 0)
+            if stalled_n > 0:
                 fresh = False
             pool = conn.execute(
                 "SELECT count(*) FILTER (WHERE status = 'approved') AS approved, "
@@ -284,6 +387,7 @@ def catalog_health() -> Dict[str, Any]:
             out["pipelines"] = pipelines
             out["pool"] = {k: int(pool[k] or 0) for k in ("approved", "quarantined", "total")}
             out["tasks"] = {r["status"]: int(r["c"] or 0) for r in tasks}
+            out["stalled_tasks"] = stalled_n
             out["reports"] = {r["status"]: int(r["c"] or 0) for r in reports}
     except Exception as exc:
         out["ok"] = False

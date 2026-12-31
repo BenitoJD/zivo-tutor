@@ -7,6 +7,7 @@ from request handlers, worker entrypoints and tests.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import threading
 from pathlib import Path
@@ -17,6 +18,7 @@ import quiz_packs
 
 ROOT = Path(__file__).resolve().parent
 SEED_PATH = ROOT / "catalog_seed.json"
+SOURCES_PATH = ROOT / "catalog_sources.json"
 _LOCK = threading.Lock()
 _READY = set()
 
@@ -28,6 +30,16 @@ def reset_cache() -> None:
 
 def seed_data() -> Dict[str, Any]:
     return json.loads(SEED_PATH.read_text(encoding="utf-8"))
+
+
+def source_docs_data() -> Dict[str, Any]:
+    if not SOURCES_PATH.exists():
+        return {"version": 1, "docs": []}
+    return json.loads(SOURCES_PATH.read_text(encoding="utf-8"))
+
+
+def source_checksum(text: str) -> str:
+    return hashlib.sha256(str(text or "").encode("utf-8")).hexdigest()
 
 
 def _jsonb(value: Any):
@@ -113,6 +125,33 @@ def ensure_catalog(*, force: bool = False, database_url: Optional[str] = None) -
                             _jsonb(item.get("explanation") or {}), _jsonb(item.get("payload") or {}),
                             _jsonb(item.get("source_ref") or {}), item.get("difficulty") or "medium",
                             item.get("cognitive") or "", int(item.get("quality") or 82),
+                        ),
+                    )
+
+                for doc in source_docs_data().get("docs") or []:
+                    tid = topic_ids.get(doc.get("topic"))
+                    text = str(doc.get("text") or "").strip()
+                    slug = str(doc.get("slug") or "").strip()
+                    if not tid or not text or not slug:
+                        continue
+                    checksum = source_checksum(text)
+                    conn.execute(
+                        "INSERT INTO catalog.source_docs (slug, topic_id, title, text, source_label, "
+                        "source_url, license, checksum, active, metadata) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, TRUE, %s) "
+                        "ON CONFLICT (slug) DO UPDATE SET topic_id = EXCLUDED.topic_id, "
+                        "title = EXCLUDED.title, text = EXCLUDED.text, source_label = EXCLUDED.source_label, "
+                        "source_url = EXCLUDED.source_url, license = EXCLUDED.license, "
+                        "checksum = EXCLUDED.checksum, active = TRUE, metadata = EXCLUDED.metadata, "
+                        "updated_at = now() "
+                        "WHERE catalog.source_docs.checksum IS DISTINCT FROM EXCLUDED.checksum "
+                        "OR catalog.source_docs.topic_id IS DISTINCT FROM EXCLUDED.topic_id "
+                        "OR catalog.source_docs.title IS DISTINCT FROM EXCLUDED.title "
+                        "OR catalog.source_docs.active IS NOT TRUE",
+                        (
+                            slug, tid, str(doc.get("title") or slug), text,
+                            str(doc.get("source_label") or ""), str(doc.get("source_url") or ""),
+                            str(doc.get("license") or ""), checksum, _jsonb(doc.get("metadata") or {}),
                         ),
                     )
         _READY.add(key)

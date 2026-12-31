@@ -260,11 +260,17 @@ def _register_io_bridge_handlers() -> None:
         return lms_sync_feed.handle_lms_feed_sync_io(payload)
 
     import catalog_ops
+    import catalog_supply
 
     @eta(name=catalog_ops.NODE_REPORT_TRIAGE, workload=JobWorkload.io, priority=JobPriority.HIGH,
          max_attempts=2, lease_sec=120.0, timeout_sec=120.0)
     def _catalog_report_triage(payload: dict) -> dict:
         return catalog_ops.handle_report_triage(payload)
+
+    @eta(name=catalog_supply.NODE_REFILL, workload=JobWorkload.io, priority=JobPriority.MEDIUM,
+         max_attempts=1, lease_sec=300.0, timeout_sec=360.0)
+    def _catalog_refill(payload: dict) -> dict:
+        return catalog_supply.handle_refill_task(payload)
 
 
 _register_io_bridge_handlers()

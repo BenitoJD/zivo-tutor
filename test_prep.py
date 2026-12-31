@@ -58,6 +58,8 @@ class PrepEndToEndTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         os.environ.setdefault("ZIVO_DATABASE_URL", "postgresql:///zivo_tutor_test")
+        cls._old_catalog_agent = os.environ.get("ZIVO_CATALOG_AGENT")
+        os.environ["ZIVO_CATALOG_AGENT"] = "0"
         tenant.activate("public", None)
         history_db.init_db()
         catalog_seed.ensure_catalog(force=True)
@@ -74,6 +76,10 @@ class PrepEndToEndTests(unittest.TestCase):
             eta_test_support.clear_eta_tables()
         except Exception:
             pass
+        if cls._old_catalog_agent is None:
+            os.environ.pop("ZIVO_CATALOG_AGENT", None)
+        else:
+            os.environ["ZIVO_CATALOG_AGENT"] = cls._old_catalog_agent
 
     def setUp(self):
         os.environ.pop("ZIVO_PREP", None)
