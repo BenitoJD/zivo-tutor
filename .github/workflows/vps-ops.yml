@@ -1,0 +1,49 @@
+name: Zivo VPS Ops
+
+# Manual owner-only shell access on the production VPS for live diagnostics and
+# recovery when a rollout is blocked by host-level issues (disk, docker, logs).
+on:
+  workflow_dispatch:
+    inputs:
+      command:
+        description: Shell command to run on the production VPS
+        required: true
+        default: 'df -h / && docker ps --format "{{.Names}} {{.Status}}"'
+
+permissions:
+  contents: read
+
+jobs:
+  exec:
+    name: Run command on production VPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+    steps:
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::$name secret is missing"
+              exit 1
+            fi
+          done
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/zivo_deploy"
+          chmod 600 "$HOME/.ssh/zivo_deploy"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+
+      - name: Run command
+        env:
+          VPS_COMMAND: ${{ inputs.command }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$VPS_COMMAND" | ssh -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -i "$HOME/.ssh/zivo_deploy" "$DEPLOY_USER@$DEPLOY_HOST" 'bash -s'
