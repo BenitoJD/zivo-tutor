@@ -22,6 +22,7 @@ from tutor_harness import (run_tutor_turn, set_system_prompt, pi_tutor_available
                            delete_all_pi_sessions, work_residue_report, purge_work_residue,
                            is_context_overflow_error, warm_pool_status, evict_warm_for_schema, prewarm_tutor_session,
                            set_reading_system_prompt, pi_reading_available, run_reading_coach,
+                           set_whiteboard_system_prompt, pi_whiteboard_available, run_whiteboard_coach,
                            set_selection_system_prompt, pi_selection_available, run_selection_action,
                            set_notes_system_prompt, pi_notes_available, run_notes_architect,
                            set_diagrams_system_prompt, pi_diagrams_available, run_diagram_architect,
@@ -50,6 +51,7 @@ import sql_playground
 import speakable
 import voice_quiz
 import reading_coach
+import whiteboard_coach
 import dictation_vocab
 import dictation_vocab as dict_vocab_mod
 import recap
@@ -58,6 +60,8 @@ import notes_studio
 import number_memory
 import diagrams_studio
 import audiobooks
+import audiobooks_surface
+import tool_surfaces
 import lecture_ingest
 import feed_fetch
 import progress_report
@@ -362,6 +366,7 @@ set_system_prompt(SYSTEM)
 set_writing_system_prompt(writing_coach.WRITING_SYSTEM)
 set_hint_system_prompt(remediation.HINT_SYSTEM)
 set_reading_system_prompt(reading_coach.READING_SYSTEM)
+set_whiteboard_system_prompt(whiteboard_coach.SYSTEM)
 set_quiz_pack_system_prompt(quiz_packs_mod.QUIZ_PACK_SYSTEM)
 set_selection_system_prompt(selection_actions.SYSTEM)
 set_learning_coach_system_prompt(chat_learning.LEARNING_COACH_SYSTEM)
@@ -1539,6 +1544,10 @@ def readiness_snapshot():
     except Exception:
         reading_ok = False
     try:
+        whiteboard_ok = bool(pi_whiteboard_available())
+    except Exception:
+        whiteboard_ok = False
+    try:
         selection_ok = bool(pi_selection_available())
     except Exception:
         selection_ok = False
@@ -1546,7 +1555,8 @@ def readiness_snapshot():
         notes_ok = bool(pi_notes_available())
     except Exception:
         notes_ok = False
-    features_extra = {'reading_coach': reading_ok, 'selection_actions': selection_ok, 'saved_selections': True,
+    features_extra = {'reading_coach': reading_ok, 'whiteboard_check': whiteboard_ok,
+                      'selection_actions': selection_ok, 'saved_selections': True,
                       'notes_studio': notes_ok}
     messages = []
     if not db_ok:
@@ -3577,6 +3587,17 @@ class H(BaseHTTPRequestHandler):
                 )
                 self._send_web_bytes(html, 'text/html; charset=utf-8', cache='no-cache')
                 return True
+            if len(parts) == 3 and parts[1] == 'previous-year':
+                if not raw_path.endswith('/'):
+                    query = urlparse(self.path).query
+                    self._redirect(raw_path + '/' + ('?' + query if query else '')); return True
+                html = mcq_explainers.render_previous_year_paper_page(
+                    parts[2], app_base=app_base, site_base=site_base
+                )
+                if not html:
+                    return False
+                self._send_web_bytes(html, 'text/html; charset=utf-8', cache='no-cache')
+                return True
             if len(parts) == 3 and parts[1] == 'topic':
                 if not raw_path.endswith('/'):
                     self._redirect(raw_path + '/'); return True
@@ -3821,6 +3842,102 @@ class H(BaseHTTPRequestHandler):
         rel, ctype = entry
         root = notes_surface.ASSET_DIR.resolve()
         target = (notes_surface.ASSET_DIR / rel).resolve()
+        if root not in target.parents or not target.is_file():
+            self._send(404, {'ok': False, 'error': 'not found'}); return
+        self._serve_web_file(target, ctype, cache='no-cache')
+
+    def _audiobooks_page_mode(self):
+        q = parse_qs(urlparse(self.path).query)
+        force_landing = str((q.get('preview') or [''])[0]).strip().lower() == 'landing'
+        auth_on = google_auth.enabled()
+        unconfigured = self._auth_unconfigured_external()
+        user = self._current_user() if (auth_on and not force_landing) else None
+        guest = None
+        if auth_on and user is None and not force_landing and _guest_access_enabled():
+            guest = self._request_guest()
+        return audiobooks_surface.surface_for(
+            authenticated=user is not None,
+            guest=guest is not None,
+            auth_enabled=auth_on,
+            auth_unconfigured=unconfigured,
+            force_landing=force_landing,
+        )
+
+    def _serve_audiobooks_surface(self):
+        mode = self._audiobooks_page_mode()
+        app_base, site_base = _public_bases(getattr(self, 'headers', None), self._server_port())
+        if mode == 'app':
+            raw = audiobooks_surface.render_app(app_base=app_base, site_base=site_base)
+        else:
+            start = audiobooks_surface.start_url_for(
+                auth_enabled=google_auth.enabled(),
+                guest_enabled=_guest_access_enabled(),
+                auth_unconfigured=self._auth_unconfigured_external(),
+            )
+            raw = audiobooks_surface.render_landing(
+                app_base=app_base, site_base=site_base, start_url=start,
+                sign_in=audiobooks_surface.sign_in_url(),
+            )
+        self._send_web_bytes(raw, 'text/html; charset=utf-8', cache='no-store')
+
+    def _serve_audiobooks_asset(self, path):
+        entry = audiobooks_surface.AUDIOBOOKS_ASSETS.get(path)
+        if not entry:
+            self._send(404, {'ok': False, 'error': 'not found'}); return
+        rel, ctype = entry
+        root = audiobooks_surface.ASSET_DIR.resolve()
+        target = (audiobooks_surface.ASSET_DIR / rel).resolve()
+        if root not in target.parents or not target.is_file():
+            self._send(404, {'ok': False, 'error': 'not found'}); return
+        self._serve_web_file(target, ctype, cache='no-cache')
+
+    def _tool_page_mode(self):
+        q = parse_qs(urlparse(self.path).query)
+        force_landing = str((q.get('preview') or [''])[0]).strip().lower() == 'landing'
+        auth_on = google_auth.enabled()
+        unconfigured = self._auth_unconfigured_external()
+        user = self._current_user() if (auth_on and not force_landing) else None
+        guest = None
+        if auth_on and user is None and not force_landing and _guest_access_enabled():
+            guest = self._request_guest()
+        return tool_surfaces.surface_for(
+            authenticated=user is not None,
+            guest=guest is not None,
+            auth_enabled=auth_on,
+            auth_unconfigured=unconfigured,
+            force_landing=force_landing,
+        )
+
+    def _serve_tool_directory(self):
+        app_base, site_base = _public_bases(getattr(self, 'headers', None), self._server_port())
+        raw = tool_surfaces.render_directory(app_base=app_base, site_base=site_base)
+        self._send_web_bytes(raw, 'text/html; charset=utf-8', cache='no-store')
+
+    def _serve_tool_surface(self, slug):
+        mode = self._tool_page_mode()
+        app_base, site_base = _public_bases(getattr(self, 'headers', None), self._server_port())
+        if mode == 'app':
+            raw = tool_surfaces.render_app(slug, app_base=app_base, site_base=site_base)
+        else:
+            start = tool_surfaces.start_url_for(
+                auth_enabled=google_auth.enabled(),
+                guest_enabled=_guest_access_enabled(),
+                auth_unconfigured=self._auth_unconfigured_external(),
+                next_path='/%s/' % slug,
+            )
+            raw = tool_surfaces.render_landing(
+                slug, app_base=app_base, site_base=site_base,
+                start_url=start, sign_in=tool_surfaces.sign_in_url(slug),
+            )
+        self._send_web_bytes(raw, 'text/html; charset=utf-8', cache='no-store')
+
+    def _serve_tool_asset(self, path):
+        entry = tool_surfaces.TOOL_ASSETS.get(path)
+        if not entry:
+            self._send(404, {'ok': False, 'error': 'not found'}); return
+        rel, ctype = entry
+        root = tool_surfaces.ASSET_DIR.resolve()
+        target = (tool_surfaces.ASSET_DIR / rel).resolve()
         if root not in target.parents or not target.is_file():
             self._send(404, {'ok': False, 'error': 'not found'}); return
         self._serve_web_file(target, ctype, cache='no-cache')
@@ -6215,6 +6332,13 @@ class H(BaseHTTPRequestHandler):
             return True
         if path in ('/notes', '/notes/') or path.startswith('/notes/assets/'):
             return True
+        if path in ('/audiobooks', '/audiobooks/') or path.startswith('/audiobooks/assets/'):
+            return True
+        if path in ('/tools', '/tools/') or path.startswith('/tools/assets/'):
+            return True
+        _tool_slug = path.strip('/')
+        if _tool_slug in tool_surfaces.PRODUCTS and path in ('/' + _tool_slug, '/' + _tool_slug + '/'):
+            return True
         if path.startswith('/features/') or path.startswith('/site/') or path.startswith('/locales/') \
                 or path.startswith('/icons/') or path.startswith('/fonts/') or path.startswith('/studio/') \
                 or path.startswith('/vendor/katex/') or path.startswith('/vendor/neutts/'):
@@ -6653,6 +6777,31 @@ class H(BaseHTTPRequestHandler):
             self._serve_notes_surface(); return
         if path.startswith('/notes/assets/'):
             self._serve_notes_asset(path); return
+        # Zivo Audiobooks is its own product surface at /audiobooks/. It has a
+        # public landing for signed-out visitors and a standalone audiobook
+        # studio for signed-in learners. The workspace page stays available
+        # through /?page=audiobooks and shares the same audiobooks.js studio.
+        if path == '/audiobooks':
+            self._redirect('/audiobooks/', 302); return
+        if path == '/audiobooks/':
+            self._serve_audiobooks_surface(); return
+        if path.startswith('/audiobooks/assets/'):
+            self._serve_audiobooks_asset(path); return
+        # Zivo's standalone tool family: /tools/ directory plus one canonical
+        # address per product (/diagrams/, /numbers/, /writing/, ...). Signed-out
+        # visitors get a public landing; signed-in learners and guests get the
+        # standalone app shell. ?preview=landing forces the landing.
+        if path == '/tools':
+            self._redirect('/tools/', 302); return
+        if path == '/tools/':
+            self._serve_tool_directory(); return
+        if path.startswith('/tools/assets/'):
+            self._serve_tool_asset(path); return
+        _tool_slug = path.strip('/')
+        if _tool_slug in tool_surfaces.PRODUCTS:
+            if path != '/' + _tool_slug + '/':
+                self._redirect('/' + _tool_slug + '/', 302); return
+            self._serve_tool_surface(_tool_slug); return
         if path in ('/', '/index.html'):
             _old_prep_q = parse_qs(urlparse(self.path).query)
             if str((_old_prep_q.get('page') or [''])[0]).strip().lower() == 'prepare':
@@ -6689,7 +6838,12 @@ class H(BaseHTTPRequestHandler):
             _guest_cookie = getattr(self, '_pending_guest_cookie', None)
             if _guest_cookie:
                 _extra['Set-Cookie'] = _guest_cookie
-            self._send_web_bytes(html_raw, 'text/html; charset=utf-8', extra_headers=_extra or None)
+            _embed_q = parse_qs(urlparse(self.path).query)
+            _embedded_tool = str((_embed_q.get('tool_embed') or [''])[0]).strip() == '1'
+            self._send_web_bytes(
+                html_raw, 'text/html; charset=utf-8', extra_headers=_extra or None,
+                frame_options='SAMEORIGIN' if _embedded_tool else 'DENY',
+            )
         elif self._serve_site_route(path):
             return
         elif self._serve_public_asset(path):
@@ -8290,6 +8444,78 @@ class H(BaseHTTPRequestHandler):
                 print('[selection] cache store failed: %r' % (e,), flush=True)
         self._send(200, {'ok': True, 'action': action, 'title': title, 'reply': text, 'text': text,
                          'target_language': sel.get('target_language') or '', 'cached': False, 'seconds': seconds})
+
+    def api_whiteboard_check(self, data):
+        if not isinstance(data, dict):
+            self._send(400, {'ok': False, 'error': 'whiteboard payload must be an object'}); return
+        raw_b64 = data.get('image_b64')
+        if not isinstance(raw_b64, str) or not raw_b64.strip():
+            self._send(400, {'ok': False, 'error': 'whiteboard image is required'}); return
+        if raw_b64.startswith('data:'):
+            raw_b64 = raw_b64.split(',', 1)[-1]
+        raw_b64 = ''.join(raw_b64.split())
+        max_bytes = 8 * 1024 * 1024
+        if len(raw_b64) > int(max_bytes * 4 / 3) + 1024:
+            self._send(413, {'ok': False, 'error': 'That whiteboard image is too large.'}); return
+        try:
+            raw = base64.b64decode(raw_b64, validate=True)
+        except Exception:
+            self._send(400, {'ok': False, 'error': 'whiteboard image must be valid base64'}); return
+        if not raw:
+            self._send(400, {'ok': False, 'error': 'whiteboard image is empty'}); return
+        if len(raw) > max_bytes:
+            self._send(413, {'ok': False, 'error': 'That whiteboard image is too large.'}); return
+        is_png = raw.startswith(b'\x89PNG\r\n\x1a\n')
+        is_jpeg = raw.startswith(b'\xff\xd8\xff')
+        is_webp = len(raw) >= 12 and raw[:4] == b'RIFF' and raw[8:12] == b'WEBP'
+        if not (is_png or is_jpeg or is_webp):
+            self._send(400, {'ok': False, 'error': 'Send a PNG or JPG image of the whiteboard.'}); return
+        if not pi_whiteboard_available():
+            self._send(503, {'ok': False, 'error': 'Whiteboard coach unavailable: Pi binary, prompt, or provider key missing'}); return
+        if not _quota_gate_for(self, 'chat_turns', 1):
+            return
+        import file_ingest
+        try:
+            extracted = file_ingest.extract_text(
+                'whiteboard.png' if is_png else 'whiteboard.jpg', 'image/png' if is_png else 'image/jpeg',
+                raw, max_bytes=max_bytes, max_chars=whiteboard_coach.MAX_WORKING_CHARS,
+            )
+        except Exception as e:
+            print('[whiteboard] OCR failed: %r' % (e,), flush=True)
+            self._send(503, {'ok': False, 'error': 'Could not read the whiteboard image right now.'}); return
+        if not extracted.get('ok'):
+            err_code = str(extracted.get('error_code') or '')
+            if err_code == 'no_text':
+                msg = 'I could not read any writing on the whiteboard. Write your steps clearly and try again.'
+            else:
+                msg = str(extracted.get('error') or 'Could not read the whiteboard image.')
+            self._send(413 if err_code == 'too_large' else 400, {'ok': False, 'error': msg[:240], 'error_code': err_code}); return
+        working = str(extracted.get('text') or '')
+        meta = extracted.get('meta') if isinstance(extracted.get('meta'), dict) else {}
+        subject = whiteboard_coach.normalize_subject(data.get('subject'))
+        question = whiteboard_coach.clean_question(data.get('question'))
+        try:
+            prompt = whiteboard_coach.build_prompt(
+                working, subject=subject, question=question, ocr_confidence=meta.get('ocr_confidence')
+            )
+        except ValueError as e:
+            self._send(400, {'ok': False, 'error': str(e)[:220]}); return
+        try:
+            r = run_whiteboard_coach(prompt)
+        except Exception as e:
+            print('[whiteboard] Pi check failed: %r' % (e,), flush=True)
+            self._send(502, {'ok': False, 'error': 'Whiteboard coach failed: ' + str(e)[:300]}); return
+        feedback = whiteboard_coach.clean_feedback((r or {}).get('text') or '')
+        if not feedback:
+            self._send(502, {'ok': False, 'error': 'Whiteboard coach returned an empty answer. Please try again.'}); return
+        self._send(200, {
+            'ok': True,
+            'feedback': feedback,
+            'subject': subject,
+            'extracted_chars': len(working),
+            'ocr_confidence': meta.get('ocr_confidence'),
+            'seconds': round(float((r or {}).get('seconds') or 0.0), 2),
+        })
 
     def api_session_detail(self):
         try:
@@ -10181,6 +10407,21 @@ if __name__ == '__main__':
         file_share.start_cleanup_thread()
     except Exception as _fs_err:
         print('[file-share] cleanup loop unavailable: %r' % (_fs_err,), flush=True)
+
+    def _temp_object_boot_sweep():
+        try:
+            import upload_service
+            res = upload_service.cleanup_temp_objects()
+            if res.get('deleted'):
+                print('[upload] discarded %d stale temp object(s): %s' % (
+                    int(res.get('deleted') or 0), res.get('prefixes') or {}), flush=True)
+            local_removed = upload_service.cleanup_local_upload_temp_files()
+            if local_removed:
+                print('[upload] discarded %d stale local temp file(s)' % local_removed, flush=True)
+        except Exception as _tmp_err:
+            print('[upload] temp object boot sweep unavailable: %r' % (_tmp_err,), flush=True)
+
+    threading.Thread(target=_temp_object_boot_sweep, name='zivo-temp-object-sweep', daemon=True).start()
     _sel = llm_models.active_selection()
     print('[llm] provider=%s model=%s key=%s' % (
         _sel['provider'], _sel['model'],

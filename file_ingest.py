@@ -1691,9 +1691,16 @@ def _ocr_image(data: bytes, kind: str):
                 )
             src = png_path
         text, conf, words_n, low_n = _tesseract_tsv(src, "3", 60)
-        if not text.strip():
+        # PSM 3 can stop after one drawn line on sparse whiteboard or handwritten
+        # pages. Retry with PSM 6 when that first pass looks thin, and prefer the
+        # fuller reading instead of accepting a single-line preview.
+        if not text.strip() or words_n <= 2 or conf is None or conf < 65:
             text2, conf2, words2, low2 = _tesseract_tsv(src, "6", 60)
-            if text2.strip():
+            if text2.strip() and (
+                not text.strip()
+                or len(text2) > len(text)
+                or (words2 > words_n and (conf2 or 0) >= (conf or 0) - 10)
+            ):
                 text, conf, words_n, low_n = text2, conf2, words2, low2
         if not text.strip():
             # Fallback for mocked/older tesseract outputs that do not emit TSV rows.
@@ -1717,11 +1724,6 @@ def _ocr_image(data: bytes, kind: str):
                 extra = {"engine": "tesseract", "ocr_used": True, "ocr_lang": "eng", "image_format": kind}
                 return out, extra
             return out, {"engine": "tesseract", "ocr_used": True, "ocr_lang": "eng", "image_format": kind}
-        # If confidence is low, retry with psm 6 and keep the higher-confidence result.
-        if conf is not None and conf < 65:
-            text2, conf2, words2, low2 = _tesseract_tsv(src, "6", 60)
-            if text2.strip() and (conf2 is not None and conf2 > conf):
-                text, conf, words_n, low_n = text2, conf2, words2, low2
         extra = {
             "engine": "tesseract",
             "ocr_used": True,

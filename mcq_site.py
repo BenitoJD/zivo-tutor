@@ -378,6 +378,9 @@ def _jsonld_question(item: Dict[str, Any], catalog: Dict[str, Any]) -> Dict[str,
         citation["url"] = SITE + source["path"]
     elif source.get("url"):
         citation["url"] = source["url"]
+    external_source = mcq_public.safe_http_url(source.get("url"))
+    if external_source and external_source != citation.get("url"):
+        citation["sameAs"] = external_source
     if source.get("label"):
         citation["creditText"] = source["label"]
     if source.get("credit"):
@@ -719,8 +722,20 @@ def _related_cards(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
 
 
 
+def _source_relative_href(path: Any, prefix: str = "../") -> str:
+    """Resolve a site path under /mcq/ relative to an MCQ explainer page."""
+    raw = str(path or "").strip()
+    if not raw.startswith("/mcq/"):
+        return raw
+    return prefix + raw[len("/mcq/"):]
+
+
 def _source_read_link(source: Dict[str, Any], prefix: str = "../") -> str:
-    slug = source.get("slug") or ""
+    path = _source_relative_href(source.get("path"), prefix)
+    if path:
+        return ('<a class="mcq-source-read-btn" href="%s">Read the source '
+                '<span aria-hidden="true">-&gt;</span></a>') % esc(path)
+    slug = mcq_public.source_slug(source.get("slug"))
     if slug:
         return ('<a class="mcq-source-read-btn" href="%ssource/%s/">Read the source '
                 '<span aria-hidden="true">-&gt;</span></a>') % (esc(prefix), esc(slug))
@@ -928,6 +943,214 @@ def _render_source_page(doc: Dict[str, Any], catalog: Dict[str, Any],
         head_html, header_html, main, footer_html)
 
 
+def _render_paper_page(paper: Dict[str, Any], items: List[Dict[str, Any]]) -> str:
+    """Render a readable blog-style write-up for one previous-year paper.
+
+    The page is the stable internal source link for previous-year questions. It
+    keeps the original paper URL as a shareable external link but never proxies
+    or stores the PDF itself.
+    """
+    slug = mcq_public.source_slug(paper.get("slug"))
+    if not slug:
+        return ""
+    path = mcq_public.paper_url(slug)
+    canonical = SITE + path
+    prefix = "../../../"
+    paper_title = _plain(paper.get("paper_title") or "Previous year paper")
+    exam_title = _plain(paper.get("exam_title") or str(paper.get("exam_slug") or "Exam").replace("-", " ").title())
+    exam_slug = mcq_public.source_slug(paper.get("exam_slug"))
+    year = _plain(str(paper.get("year") or ""))
+    source_site = _plain(paper.get("source_site") or "")
+    source_url = mcq_public.safe_http_url(paper.get("source_url"))
+    answer_key_url = mcq_public.safe_http_url(paper.get("answer_key_url"))
+    count = len(items)
+    display_title = ("%s %s" % (exam_title, year)).strip()
+    seo_title = _plain("%s paper write-up | Zivo" % (display_title or "Previous year"))
+    if len(seo_title) > 70:
+        seo_title = _trim_words(seo_title, 70)
+    description = _trim_words(
+        "Read the %s %s paper as a clean write-up: %d questions with answers and explanations."
+        % (exam_title, year, count), 158)
+
+    crumb_parts = [
+        '<a href="../../../">Home</a>', '<span>/</span>',
+        '<a href="../../">MCQ explainers</a>', '<span>/</span>',
+        '<a href="../">Previous year papers</a>',
+    ]
+    if exam_slug:
+        crumb_parts += ['<span>/</span>', '<a href="../?exam_slug=%s">%s</a>' % (esc(exam_slug), esc(exam_title))]
+    crumb_parts += ['<span>/</span>', '<span aria-current="page">%s</span>' % esc(_trim_words(paper_title, 60))]
+    crumbs = '<nav class="crumbs" aria-label="Breadcrumb">%s</nav>' % "".join(crumb_parts)
+
+    meta_rows = [
+        '<div><dt>Exam</dt><dd>%s</dd></div>' % esc(exam_title),
+        '<div><dt>Year</dt><dd>%s</dd></div>' % esc(year),
+        '<div><dt>Questions</dt><dd>%d</dd></div>' % count,
+    ]
+    if source_site:
+        meta_rows.append('<div><dt>Source site</dt><dd>%s</dd></div>' % esc(source_site))
+    if source_url:
+        meta_rows.append(
+            '<div><dt>Original source</dt><dd><a href="%s" target="_blank" rel="noopener nofollow">'
+            'Open original source <span aria-hidden="true">-&gt;</span></a></dd></div>' % esc(source_url))
+    if answer_key_url:
+        meta_rows.append(
+            '<div><dt>Answer key</dt><dd><a href="%s" target="_blank" rel="noopener nofollow">'
+            'Open answer key <span aria-hidden="true">-&gt;</span></a></dd></div>' % esc(answer_key_url))
+    if not source_url:
+        meta_rows.append('<div><dt>Source</dt><dd>Zivo paper write-up</dd></div>')
+
+    question_blocks: List[str] = []
+    for idx, item in enumerate(items, 1):
+        qno = _plain(str(item.get("question_no") or idx))
+        anchor = "q-%s" % re.sub(r"[^a-zA-Z0-9_-]+", "-", qno).strip("-")
+        options = item.get("options") if isinstance(item.get("options"), list) else []
+        correct = set(_item_answer_indices(item))
+        answer_summary = _plain(_item_answer_summary(item))
+        explanation = item.get("explanation") if isinstance(item.get("explanation"), dict) else {}
+        core = _plain(explanation.get("core") or "")
+        takeaway = _plain(explanation.get("takeaway") or "")
+        option_rows: List[str] = []
+        for i, option in enumerate(options[:5]):
+            is_correct = i in correct
+            option_rows.append(
+                '<li class="%s"><span class="mcq-option-letter" aria-hidden="true">%s</span> '
+                '<span class="mcq-option-value">%s</span>%s</li>'
+                % (
+                    "is-correct" if is_correct else "is-wrong",
+                    LETTERS[i],
+                    esc(_option_for_text(option)),
+                    ' <span class="mcq-paper-correct-tag">Correct answer</span>' if is_correct else "",
+                )
+            )
+        options_html = ""
+        if option_rows:
+            options_html = '<ul class="mcq-paper-options">%s</ul>' % "".join(option_rows)
+        takeaway_html = (
+            '<p class="mcq-paper-takeaway"><b>Takeaway:</b> %s</p>' % esc(takeaway)
+        ) if takeaway else ""
+        explainer_href = "../../%s/" % esc(str(item.get("slug") or ""))
+        question_blocks.append(
+            '<article class="mcq-paper-question" id="%s">'
+            '<p class="kicker">Question %s</p>'
+            '<h2>%s</h2>'
+            '%s'
+            '<p class="mcq-paper-answer"><b>Answer:</b> %s</p>'
+            '<p class="mcq-paper-explanation">%s</p>'
+            '%s'
+            '<p class="mcq-paper-explainer"><a href="%s">Read the full explainer '
+            '<span aria-hidden="true">-&gt;</span></a></p>'
+            '</article>'
+            % (
+                esc(anchor), esc(qno), esc(_plain(item.get("stem") or "")), options_html,
+                esc(answer_summary), esc(core), takeaway_html, explainer_href,
+            )
+        )
+    if question_blocks:
+        questions_html = '<div class="mcq-paper-questions">%s</div>' % "\n".join(question_blocks)
+    else:
+        questions_html = '<p class="mcq-paper-empty">Questions from this paper are being prepared.</p>'
+
+    items_ld = []
+    for idx, item in enumerate(items[:100], 1):
+        items_ld.append({
+            "@type": "ListItem",
+            "position": idx,
+            "url": SITE + "/mcq/%s/" % item.get("slug"),
+            "name": _plain(item.get("stem") or ""),
+        })
+    graph_nodes: List[Dict[str, Any]] = [
+        {
+            "@type": "WebPage",
+            "@id": canonical + "#webpage",
+            "url": canonical,
+            "name": seo_title,
+            "description": description,
+            "isPartOf": {"@id": APP + "/#website"},
+            "about": {"@id": SITE + "/mcq/#collection"},
+            "inLanguage": "en",
+            "dateModified": MCQ_DATE_ISO,
+            "breadcrumb": {"@id": canonical + "#breadcrumb"},
+            "mainEntity": {"@id": canonical + "#paper"},
+        },
+        {
+            "@type": "CreativeWork",
+            "@id": canonical + "#paper",
+            "name": "%s %s paper write-up" % (exam_title, year),
+            "description": description,
+            "inLanguage": "en",
+            "isPartOf": {"@id": SITE + "/mcq/#collection"},
+            "learningResourceType": "Previous year question paper",
+            "educationalLevel": exam_title,
+        },
+        {
+            "@type": "ItemList",
+            "@id": canonical + "#questions",
+            "name": "%s %s questions with answers" % (exam_title, year),
+            "numberOfItems": count,
+            "itemListElement": items_ld,
+        },
+    ]
+    if source_url:
+        graph_nodes[1]["sameAs"] = source_url
+    graph_nodes.append(_breadcrumb(canonical + "#breadcrumb", [
+        ("Zivo", SITE + "/"),
+        ("MCQ explainers", SITE + "/mcq/"),
+        ("Previous year papers", SITE + "/mcq/previous-year/"),
+        ("%s %s" % (exam_title, year), canonical),
+    ]))
+    jsonld = {"@context": "https://schema.org", "@graph": _organization_nodes() + graph_nodes}
+    extra_meta = _css_meta(prefix) + (
+        '\n<meta property="article:modified_time" content="%s">' % MCQ_DATE_ISO)
+    head_html = _head(
+        title=seo_title, description=description, canonical_path=path, og_type="article",
+        rss_href=prefix + "blog/feed.xml", jsonld=jsonld, extra_meta=extra_meta, prefix=prefix,
+    )
+    header_html = _site_header(prefix, active="mcq")
+    footer_html = _site_footer(prefix)
+    source_note = ""
+    if source_url:
+        source_note = (
+            ' <span aria-hidden="true">&middot;</span> <a href="%s" target="_blank" '
+            'rel="noopener nofollow">Original source</a>' % esc(source_url))
+    main = """<main id="main">
+  <section class="page-hero blog-post-hero mcq-hero">
+    <div class="wrap">
+      %s
+      <p class="kicker">Previous year paper <span aria-hidden="true">&middot;</span> %s</p>
+      <h1>%s</h1>
+      <p class="blog-meta"><span>%s</span> <span aria-hidden="true">&middot;</span> <span>%s paper</span> <span aria-hidden="true">&middot;</span> <span>%d questions</span>%s</p>
+      <dl class="mcq-source-meta mcq-source-credits">
+        %s
+      </dl>
+    </div>
+  </section>
+
+  <section class="blog-main">
+    <div class="wrap">
+      <article class="blog-article mcq-article">
+        <div class="blog-prose mcq-prose">
+          <h2 id="paper-write-up">Paper write-up</h2>
+          <p>This is a clean reading copy of the %s %s paper. Every question below keeps its options, correct answer and explanation, so the write-up works on its own without downloading a PDF. Use the original source link above when you want the official paper.</p>
+          %s
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="mcq-next" aria-label="Continue exploring">
+    <div class="wrap">
+      <p class="mcq-next-line"><a href="../">All previous year papers</a> <span aria-hidden="true">&middot;</span> <a href="../../">All MCQ explainers</a></p>
+    </div>
+  </section>
+</main>""" % (
+        crumbs, esc(exam_title), esc(paper_title), esc("%s %s" % (exam_title, year)), esc(paper_title),
+        count, source_note, "\n        ".join(meta_rows), esc(exam_title), esc(year), questions_html,
+    )
+    return "%s\n<body class=\"mcq-public\">\n<a class=\"skip\" href=\"#main\">Skip to content</a>\n%s\n\n%s\n\n%s\n<script src=\"../../../assets/mcq.js\" defer></script>\n</body>\n</html>\n" % (
+        head_html, header_html, main, footer_html)
+
+
 def _render_passage(passage: Any, source: Any) -> str:
     """Per-question reading passage shown above the quiz card."""
     text = _plain(passage or "")
@@ -935,13 +1158,13 @@ def _render_passage(passage: Any, source: Any) -> str:
         return ""
     src = source if isinstance(source, dict) else {}
     label = _plain(src.get("title") or src.get("label") or "")
-    slug = str(src.get("slug") or "").strip()
+    path = _source_relative_href(src.get("path"), "../")
     external = mcq_public.safe_http_url(src.get("url"))
     source_text = ""
-    if label or slug or external:
+    if label or path or external:
         shown = label or "Zivo source"
-        if slug:
-            link = '<a href="../source/%s/">%s</a>' % (esc(slug), esc(shown))
+        if path:
+            link = '<a href="%s">%s</a>' % (esc(path), esc(shown))
         elif external:
             link = '<a href="%s" target="_blank" rel="noopener nofollow">%s</a>' % (esc(external), esc(shown))
         else:

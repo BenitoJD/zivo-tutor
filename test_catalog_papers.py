@@ -15,6 +15,7 @@ import catalog_seed
 import feature_prep
 import history_db
 import mcq_explainers
+import mcq_site
 import mcq_surface
 import prep_service
 import schema_migrations
@@ -782,6 +783,40 @@ class PreviousYearShelfTests(unittest.TestCase):
         feature_prep.handle_get(h2, "/api/prep/previous-year")
         self.assertEqual(h2.last()[0], 400)
 
+    def test_previous_year_source_links_use_paper_writeup(self):
+        self._publish_fixture()
+        with history_db._raw_connect("public") as conn:
+            paper = dict(conn.execute(
+                "SELECT slug, paper_title, source_url FROM catalog.previous_year_papers LIMIT 1"
+            ).fetchone())
+            item = dict(conn.execute(
+                "SELECT source_ref FROM catalog.items WHERE source_ref->>'kind' = 'previous_year' "
+                "ORDER BY id LIMIT 1"
+            ).fetchone())
+        page = mcq_explainers.render_previous_year_paper_page(
+            paper["slug"], app_base="https://zivo.fyi", site_base="https://zivo.fyi/site")
+        self.assertIsNotNone(page)
+        self.assertIn(paper["paper_title"], page)
+        self.assertIn("Paper write-up", page)
+        self.assertIn(paper["source_url"], page)
+        self.assertIn("Which gas do plants absorb during photosynthesis?", page)
+        self.assertIn("Carbon dioxide", page)
+        self.assertIn('href="../../', page)
+        self.assertNotIn("{{", page)
+        self.assertNotIn(chr(0x2014), page)
+        self.assertIsNone(mcq_explainers.render_previous_year_paper_page(
+            "missing-paper", app_base="https://zivo.fyi", site_base="https://zivo.fyi/site"))
+        import mcq_public
+        info = mcq_public.build_source_info(item["source_ref"], None)
+        self.assertEqual(info["path"], "/mcq/previous-year/%s/" % paper["slug"])
+        self.assertEqual(info["url"], paper["source_url"])
+        source = prep_service._source_public(item["source_ref"], "")
+        self.assertEqual(source["url"], "/site/mcq/previous-year/%s/" % paper["slug"])
+        self.assertEqual(source["external_url"], paper["source_url"])
+        self.assertIn("../previous-year/%s/" % paper["slug"], mcq_site._source_read_link(info))
+        view = prep_service.previous_year_overview()
+        self.assertEqual(view["papers"][0]["writeup_url"], "/site/mcq/previous-year/%s/" % paper["slug"])
+
     def test_previous_year_scope_starts_session_and_filters(self):
         self._publish_fixture()
         schema_migrations.ensure_tenant_schema(self.schema)
@@ -876,6 +911,64 @@ class PreviousYearHttpTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertIn("Previous Year Question Papers MCQs with Answers", body)
         self.assertIn('class="mcq-public"', body)
+
+    def test_previous_year_paper_writeup_route(self):
+        slug = "pyq-route-qa-" + uuid.uuid4().hex[:8]
+        fp = "qa-paper-route-" + uuid.uuid4().hex[:12]
+        source_url = "https://example.edu/papers/qa-paper.pdf"
+        with history_db._raw_connect("public") as conn:
+            topic = conn.execute("SELECT id, slug FROM catalog.topics ORDER BY id LIMIT 1").fetchone()
+            conn.execute(
+                "INSERT INTO catalog.previous_year_papers (slug, exam_slug, exam_title, year, "
+                "paper_title, source_url, source_site, status, item_count, question_count) "
+                "VALUES (%s, 'school-boards', 'School Boards (6-12)', 2025, 'QA Route Paper', %s, "
+                "'example.edu', 'published', 1, 1)",
+                (slug, source_url),
+            )
+            conn.execute(
+                "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
+                "explanation, payload, source_ref, difficulty, cognitive, status, quality) "
+                "VALUES (%s, %s, 'single_best', 'Which gas do plants absorb for photosynthesis?', %s, %s, %s, "
+                "%s, %s, 'easy', 'recall', 'approved', 80)",
+                (
+                    fp, int(topic["id"]),
+                    history_db._jsonb(["Oxygen", "Carbon dioxide", "Nitrogen", "Hydrogen"]),
+                    history_db._jsonb(1),
+                    history_db._jsonb({"core": "Plants absorb carbon dioxide for photosynthesis.", "option_notes": [], "takeaway": "Carbon dioxide enters through stomata."}),
+                    history_db._jsonb({"previous_year": {
+                        "exam_slug": "school-boards", "exam_title": "School Boards (6-12)",
+                        "year": 2025, "paper_slug": slug, "paper_title": "QA Route Paper",
+                        "question_no": 1, "source_url": source_url, "source_site": "example.edu",
+                    }}),
+                    history_db._jsonb({
+                        "kind": "previous_year", "paper_slug": slug, "paper_title": "QA Route Paper",
+                        "exam_slug": "school-boards", "exam_title": "School Boards (6-12)", "year": 2025,
+                        "question_no": 1, "source_url": source_url, "source_site": "example.edu",
+                        "label": "School Boards (6-12) 2025 previous year paper (QA Route Paper)",
+                    }),
+                ),
+            )
+            conn.commit()
+        try:
+            status, headers, body = self._get("/site/mcq/previous-year/%s/" % slug)
+            self.assertEqual(status, 200)
+            self.assertIn("QA Route Paper", body)
+            self.assertIn("Paper write-up", body)
+            self.assertIn(source_url, body)
+            self.assertIn("Which gas do plants absorb for photosynthesis?", body)
+            self.assertIn("Carbon dioxide", body)
+            self.assertIn("../../", body)
+            self.assertNotIn("{{", body)
+            status, headers, _ = self._get("/site/mcq/previous-year/%s" % slug)
+            self.assertIn(status, (301, 302))
+            self.assertEqual(headers.get("location"), "/site/mcq/previous-year/%s/" % slug)
+            status, headers, _ = self._get("/site/mcq/previous-year/does-not-exist/")
+            self.assertEqual(status, 404)
+        finally:
+            with history_db._raw_connect("public") as conn:
+                conn.execute("DELETE FROM catalog.items WHERE fingerprint = %s", (fp,))
+                conn.execute("DELETE FROM catalog.previous_year_papers WHERE slug = %s", (slug,))
+                conn.commit()
 
 
 if __name__ == "__main__":

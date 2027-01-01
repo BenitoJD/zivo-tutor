@@ -2616,18 +2616,17 @@
       fileshare: '/site/assets/tools/fileshare.svg'
     };
     [
-      ['review', tr('shell.toolReview', 'Review'), tr('shell.toolReviewSub', 'Cards that are due now'), 'review'],
-      ['notes', tr('shell.toolNotes', 'Notes'), tr('shell.toolNotesSub', 'Turn a lesson or file into notes'), 'notes'],
-      ['diagrams', tr('shell.toolDiagrams', 'Diagrams'), tr('shell.toolDiagramsSub', 'Draw an idea'), 'diagrams'],
-      ['practice', tr('shell.toolPractice', 'Practice'), tr('shell.toolPracticeSub', 'Answer a few questions'), 'practice'],
+      ['review', tr('shell.toolReview', 'Review'), tr('shell.toolReviewSub', 'Cards that are due now'), '/review/'],
+      ['notes', tr('shell.toolNotes', 'Notes'), tr('shell.toolNotesSub', 'Turn a lesson or file into notes'), '/notes/'],
+      ['diagrams', tr('shell.toolDiagrams', 'Diagrams'), tr('shell.toolDiagramsSub', 'Draw an idea'), '/diagrams/'],
+      ['practice', tr('shell.toolPractice', 'Practice'), tr('shell.toolPracticeSub', 'Answer a few questions'), '/practice/'],
       ['fileshare', tr('shell.toolFileShare', 'File share'), tr('shell.toolFileShareSub', 'Send files with a 2-hour link'), '/file-share/']
     ].forEach(function (item) {
       var artSrc = toolArt[item[0]] || tileArtFallback[item[0]];
       var b = el('button', {
         type: 'button', class: 'zs-tool-tile', 'data-zs-tool': item[0],
         onclick: function () {
-          if (item[3] === 'review') openReviewRoom();
-          else if (item[3] === '/file-share/') window.location.href = '/file-share/';
+          if (String(item[3] || '').charAt(0) === '/') window.location.href = item[3];
           else { closeSidebarOverlays(); goPage(item[3]); }
         }
       }, [
@@ -2664,7 +2663,8 @@
       ['Files & uploads', function () { var b = $('filesOpenBtn'); if (b) b.click(); }],
       ['Code Sense (5 min)', function () { try { if (window.ZivoAgiVerify && window.ZivoAgiVerify.open) window.ZivoAgiVerify.open('verify'); } catch (e) {} }],
       ['Proof history', function () { try { if (window.ZivoAgiVerify && window.ZivoAgiVerify.open) window.ZivoAgiVerify.open('proofs'); } catch (e) {} }],
-      ['Speaking speed log', function () { var b = $('dictationBtn'); if (b) b.click(); }]
+      ['Speaking speed log', function () { var b = $('dictationBtn'); if (b) b.click(); }],
+      ['All standalone tools', function () { window.location.href = '/tools/'; }]
     ].forEach(function (pair) {
       grid.appendChild(el('button', { type: 'button', class: 'zs-tools-extra-btn', text: pair[0], onclick: pair[1] }));
     });
@@ -3446,8 +3446,74 @@
     });
   }
 
+  function installEmbedNavigation() {
+    var EMBED_TOOLS = { writing: 1, speaking: 1, review: 1, practice: 1, vocabulary: 1, plan: 1, library: 1, sources: 1 };
+    var embedPage = '';
+    try { embedPage = String(new URLSearchParams(location.search || '').get('page') || '').trim().toLowerCase(); } catch (e) {}
+    window.__zsToolEmbedNav = embedPage;
+    function goTop(target) {
+      try {
+        if (window.top && window.top !== window) window.top.location.href = target;
+        else window.location.href = target;
+      } catch (e) {
+        try { window.location.href = target; } catch (err) {}
+      }
+    }
+    if (typeof window.navigatePage === 'function' && !window.__zsEmbedNavWrapped) {
+      window.__zsEmbedNavWrapped = true;
+      var origNav = window.navigatePage;
+      window.navigatePage = function (page, opts) {
+        page = String(page || 'tutor').toLowerCase();
+        if (opts && opts.fromHistory) return origNav.apply(this, arguments);
+        if (page !== embedPage) {
+          var target = EMBED_TOOLS[page] ? ('/' + page + '/') : (page === 'tutor' ? '/' : '/?page=' + encodeURIComponent(page));
+          goTop(target);
+          return false;
+        }
+        return origNav.apply(this, arguments);
+      };
+    }
+    if (typeof window.openHistorySession === 'function' && !window.__zsEmbedHistoryWrapped) {
+      window.__zsEmbedHistoryWrapped = true;
+      window.openHistorySession = function (id) {
+        if (!id) return Promise.resolve();
+        goTop('/#chat=' + encodeURIComponent(String(id)));
+        return new Promise(function () {});
+      };
+    }
+    if (typeof window.practiseLibraryItem === 'function' && !window.__zsEmbedQuizWrapped) {
+      window.__zsEmbedQuizWrapped = true;
+      window.practiseLibraryItem = function (it) {
+        if (!it || !it.session_id) return;
+        try {
+          sessionStorage.setItem('zivo-embed-chat-quiz', JSON.stringify({
+            id: String(it.session_id), title: String(it.title || 'that idea').slice(0, 90)
+          }));
+        } catch (e) {}
+        goTop('/#chat=' + encodeURIComponent(String(it.session_id)));
+      };
+    }
+    if (typeof window.attachDocToComposer === 'function' && !window.__zsEmbedAttachWrapped) {
+      window.__zsEmbedAttachWrapped = true;
+      window.attachDocToComposer = function (doc) {
+        if (!doc || !doc.id) return;
+        try {
+          sessionStorage.setItem('zivo-embed-attach-doc', JSON.stringify({
+            id: String(doc.id), filename: doc.filename || 'Document', chars: Number(doc.chars) || 0
+          }));
+        } catch (e) {}
+        goTop('/');
+      };
+    }
+  }
+
   function init() {
     if (document.body && document.body.dataset.zsBuilt === '1') return;
+    if (document.documentElement && document.documentElement.getAttribute('data-tool-embed') === '1') {
+      if (document.body) { document.body.dataset.zsSimple = '1'; document.body.dataset.zsBuilt = '1'; }
+      installEmbedNavigation();
+      return;
+    }
     if (document.body) {
       document.body.dataset.zsSimple = '1';
       document.body.dataset.zsBuilt = '1';

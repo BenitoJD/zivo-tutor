@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
+<title>Zivo Audiobooks | Any book or text to a narrated audiobook</title>
+<meta name="description" content="Turn a PDF, Word file, EPUB, saved source or pasted text into a chapterized narrated audiobook. Read as written or Study edition, clean print clutter, listen chapter by chapter and download M4B or ZIP.">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
+<link rel="canonical" href="{{APP_BASE}}/audiobooks/">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="{{SITE_BASE}}/llms.txt">
+<link rel="alternate" type="application/rss+xml" title="Zivo Blog RSS" href="{{SITE_BASE}}/blog/feed.xml">
+<link rel="icon" href="/site/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/site/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/site/assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zivo">
+<meta property="og:title" content="Zivo Audiobooks | Any book or text to a narrated audiobook">
+<meta property="og:description" content="Turn a document or pasted text into a chapterized narrated audiobook. Study edition, AI clean-up, chapter player and M4B or ZIP downloads.">
+<meta property="og:url" content="{{APP_BASE}}/audiobooks/">
+<meta property="og:image" content="{{APP_BASE}}/site/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zivo Audiobooks - turn any document or text into a narrated audiobook">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zivo Audiobooks | Any book or text to a narrated audiobook">
+<meta name="twitter:description" content="A standalone audiobook studio by Zivo. Chapterized narration, Study edition quick checks, AI clean-up and M4B downloads.">
+<meta name="twitter:image" content="{{APP_BASE}}/site/assets/og-image.png">
+<meta name="twitter:image:alt" content="Zivo Audiobooks - narrated audiobooks from your documents">
+<script>
+(function () {
+  var pref = 'auto';
+  try { var saved = localStorage.getItem('zivo-theme'); if (saved === 'auto' || saved === 'light' || saved === 'dark') pref = saved; } catch (e) {}
+  var sys = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var dark = pref === 'dark' || (pref === 'auto' && sys);
+  var root = document.documentElement;
+  root.dataset.themePref = pref;
+  root.dataset.theme = dark ? 'dark' : 'light';
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#111310' : '#f6f5f0');
+})();
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{APP_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{APP_BASE}}/logo-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": ["https://github.com/BenitoJD/zivo-tutor"],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+        "availableLanguage": ["en"]
+      },
+      "founder": {
+        "@type": "Person",
+        "@id": "{{APP_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{APP_BASE}}/#author",
+      "name": "BenitoJD",
+      "url": "https://github.com/BenitoJD"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{APP_BASE}}/#website",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": { "@id": "{{APP_BASE}}/#organization" }
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "{{APP_BASE}}/audiobooks/#app",
+      "name": "Zivo Audiobooks",
+      "alternateName": "Zivo Audiobooks studio",
+      "url": "{{APP_BASE}}/audiobooks/",
+      "description": "A standalone audiobook studio that turns a PDF, Word file, EPUB, saved source or pasted text into a chapterized narrated audiobook with Study edition, AI clean-up, a chapter player and M4B or ZIP downloads.",
+      "applicationCategory": "EducationalApplication",
+      "applicationSubCategory": "Audiobooks",
+      "operatingSystem": "Modern web browser",
+      "browserRequirements": "Requires a modern web browser such as Google Chrome",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free to open with a Google account during early access. There is no audiobook usage quota."
+      },
+      "featureList": [
+        "Turn PDF, Word, EPUB, slides, spreadsheets, HTML, plain text, saved sources or pasted text into a chapterized audiobook",
+        "Read as written or Study edition with a spoken intro, recap, key terms and one quick check per chapter",
+        "AI clean-up for audio removes indexes, contents, copyright pages, footnotes and print-only clutter",
+        "Chapter player with speed, sleep timer, synced transcript, saved position and Media Session controls",
+        "Download a whole-book M4B with chapter markers or a chapter ZIP",
+        "Chapter failures resume with per-chapter Retry and checkpointed narration"
+      ],
+      "isPartOf": { "@id": "{{APP_BASE}}/#website" },
+      "publisher": { "@id": "{{APP_BASE}}/#organization" }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{APP_BASE}}/audiobooks/#page",
+      "name": "Zivo Audiobooks | Any book or text to a narrated audiobook",
+      "url": "{{APP_BASE}}/audiobooks/",
+      "description": "Turn a PDF, Word file, EPUB, saved source or pasted text into a chapterized narrated audiobook with Study edition, AI clean-up and M4B downloads.",
+      "inLanguage": "en",
+      "dateModified": "2027-01-01",
+      "isPartOf": { "@id": "{{APP_BASE}}/#website" },
+      "about": { "@id": "{{APP_BASE}}/audiobooks/#app" },
+      "publisher": { "@id": "{{APP_BASE}}/#organization" },
+      "breadcrumb": { "@id": "{{APP_BASE}}/audiobooks/#breadcrumb" },
+      "mainEntity": { "@id": "{{APP_BASE}}/audiobooks/#faq" },
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": ["h1", ".ab-lede"]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "{{APP_BASE}}/audiobooks/#breadcrumb",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Zivo", "item": "{{APP_BASE}}/" },
+        { "@type": "ListItem", "position": 2, "name": "Zivo Audiobooks", "item": "{{APP_BASE}}/audiobooks/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "{{APP_BASE}}/audiobooks/#faq",
+      "isPartOf": { "@id": "{{APP_BASE}}/audiobooks/#page" },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is Zivo Audiobooks free?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Zivo Audiobooks is free to open with a Google account during early access. There is no card, no subscription and no audiobook usage quota or per-chapter character charge." }
+        },
+        {
+          "@type": "Question",
+          "name": "What sources can I turn into an audiobook?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Upload a PDF, Word document, EPUB, slides, spreadsheets, HTML or plain text, paste any text, or pick a saved source from your Sources shelf. Uploaded files can be up to 300 MB and roughly 1,200,000 extracted characters." }
+        },
+        {
+          "@type": "Question",
+          "name": "What is the Study edition?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Study edition adds a short spoken intro, a faithful narration, a spoken recap, key terms and one quick-check question with an explanation for each chapter. If the editor is unavailable, the chapter falls back to reading as written." }
+        },
+        {
+          "@type": "Question",
+          "name": "What does AI clean-up for audio do?",
+          "acceptedAnswer": { "@type": "Answer", "text": "AI clean-up runs one editing pass per chapter to remove indexes, tables of contents, copyright pages, footnotes, URLs and other print-only clutter, and turns tables or lists into natural spoken sentences. Sections that are purely an index or contents page are skipped." }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I download the finished audiobook?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. When every chapter is ready you can download a whole-book M4B with chapter markers or a ZIP with one audio file per chapter. Each ready chapter can also be downloaded on its own." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Zivo Audiobooks work on my phone?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. The standalone audiobook studio works on phones, tablets and computers. Playback position is saved to your account, so you can pause on one device and continue on another." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="stylesheet" href="/audiobooks/assets/audiobooks-landing.css">
+</head>
+<body class="ab-land">
+<a class="ab-skip" href="#main">Skip to content</a>
+<header class="ab-top">
+  <div class="ab-wrap ab-top-in">
+    <button class="ab-menu-btn" type="button" data-audiobooks-menu-toggle aria-label="Open menu" aria-expanded="false" aria-controls="abMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 8.5h14M5 12h14M5 15.5h9"/></svg>
+    </button>
+    <a class="ab-brand" href="/audiobooks/" aria-label="Zivo Audiobooks home">
+      <span class="ab-brand-mark" aria-hidden="true"><img src="/site/assets/favicon.svg" alt="" width="24" height="24"></span>
+      <span class="ab-brand-zivo">zivo<i>.</i></span>
+      <span class="ab-brand-prod">AUDIOBOOKS</span>
+    </a>
+    <nav class="ab-nav" id="abMenu" aria-label="Zivo Audiobooks">
+      <a href="#modes">Modes</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#player">Player</a>
+      <a href="#faq">FAQ</a>
+      <a href="/notes/">Zivo Notes</a>
+      <a href="/mcq/">Zivo MCQ</a>
+      <a href="/file-share/">File share</a>
+      <a href="{{SITE_BASE}}/">Zivo</a>
+      <div class="ab-nav-extra">
+        <a class="ab-nav-cta" href="{{AUDIOBOOKS_START_URL}}" data-audiobooks-start>Create an audiobook</a>
+        <a href="{{AUDIOBOOKS_SIGNIN_URL}}">Sign in</a>
+        <button class="ab-nav-theme" type="button" data-audiobooks-theme-toggle aria-label="Appearance: Auto">Appearance: <span data-audiobooks-theme-label>Auto</span></button>
+      </div>
+    </nav>
+    <div class="ab-top-actions">
+      <button class="ab-iconbtn" type="button" data-audiobooks-theme-toggle aria-label="Appearance: Auto" title="Appearance: Auto">
+        <svg class="ab-glyph ab-glyph-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/></svg>
+        <svg class="ab-glyph ab-glyph-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.2 14.4A7.6 7.6 0 0 1 9.6 4.8a7.8 7.8 0 1 0 9.6 9.6Z"/></svg>
+        <span class="ab-theme-label" data-audiobooks-theme-label>Auto</span>
+      </button>
+      <a class="ab-signin" href="{{AUDIOBOOKS_SIGNIN_URL}}">Sign in</a>
+      <a class="ab-btn is-primary ab-top-cta" href="{{AUDIOBOOKS_START_URL}}" data-audiobooks-start>Create an audiobook <span class="ab-btn-chip" aria-hidden="true">&rarr;</span></a>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <section class="ab-hero" aria-labelledby="audiobooks-hero-title">
+    <div class="ab-wrap ab-hero-grid">
+      <div class="ab-hero-copy">
+        <p class="ab-eyebrow"><span class="ab-eyebrow-dot" aria-hidden="true"></span> Zivo Audiobooks <span class="ab-sep">&middot;</span> standalone audiobook studio</p>
+        <h1 id="audiobooks-hero-title">Any book in.<br><em>A narrated audiobook out.</em></h1>
+        <p class="ab-lede">Turn a PDF, Word file, EPUB, saved source or pasted text into a chapterized audiobook. Listen as chapters finish, follow the synced transcript, answer Study edition quick checks and download the finished book as M4B or ZIP.</p>
+        <div class="ab-hero-cta">
+          <a class="ab-btn is-primary is-big" href="{{AUDIOBOOKS_START_URL}}" data-audiobooks-start>Create an audiobook <span class="ab-btn-chip" aria-hidden="true">&rarr;</span></a>
+          <a class="ab-btn is-ghost is-big" href="#how-it-works">See how it works</a>
+        </div>
+        <p class="ab-hero-note">Google sign-in <span>&middot;</span> No audiobook quota <span>&middot;</span> M4B and chapter ZIP downloads</p>
+        <ul class="ab-hero-points">
+          <li><b>2 modes</b><span>Read as written or Study edition with quick checks</span></li>
+          <li><b>AI clean-up</b><span>Removes indexes, contents, copyright pages and print clutter</span></li>
+          <li><b>Whole book</b><span>M4B with chapter markers, chapter ZIP and transcripts</span></li>
+        </ul>
+      </div>
+      <div class="ab-hero-art">
+        <div class="ab-player-art" aria-hidden="true">
+          <div class="ab-art-head">
+            <div class="ab-art-cover">WC</div>
+            <div class="ab-art-title">
+              <b>The Water Cycle</b>
+              <span>Study edition - English - 6 chapters</span>
+              <div class="ab-art-badges"><span class="ab-art-badge is-study">Study edition</span><span class="ab-art-badge">AI clean-up</span></div>
+            </div>
+          </div>
+          <div class="ab-art-progress"><div class="ab-art-progress-copy"><span>6 of 6 chapters ready</span><span>100%</span></div><div class="ab-art-bar"><i></i></div></div>
+          <div class="ab-art-transport">
+            <span class="ab-art-play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6l11-6.8L8 5.2Z"/></svg></span>
+            <div class="ab-art-now"><b>Chapter 4 - Rain and rivers</b><span>Chapter 4 of 6 - Playing</span></div>
+            <span class="ab-art-speed">1.25x</span>
+          </div>
+          <div class="ab-art-timeline"><span>12:08</span><div><i></i></div><span>18:42</span></div>
+          <div class="ab-art-chapters">
+            <div class="ab-art-chapter"><span class="ab-art-num">1</span><span><b>Evaporation</b><small>Intro, narration, recap and quick check</small></span><em>Ready</em></div>
+            <div class="ab-art-chapter is-current"><span class="ab-art-num">4</span><span><b>Rain and rivers</b><small>Full transcript with tap-to-seek sentences</small></span><em>Playing</em></div>
+            <div class="ab-art-chapter"><span class="ab-art-num">6</span><span><b>Groundwater</b><small>Ready to download</small></span><em>Ready</em></div>
+          </div>
+          <div class="ab-art-downloads"><span>.m4b audiobook</span><span>.zip chapters</span><span>Download</span></div>
+          <div class="ab-art-badge-float ab-art-badge-a"><b>Quick check</b><span>Answer before the next chapter</span></div>
+          <div class="ab-art-badge-float ab-art-badge-b"><b>Resumable build</b><span>Retry one chapter without redoing the rest</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ab-section ab-band" id="modes" aria-labelledby="audiobooks-modes-title">
+    <div class="ab-wrap">
+      <div class="ab-sec-head">
+        <span class="ab-kicker">Two narration modes</span>
+        <h2 id="audiobooks-modes-title">Listen faithfully, or <em>study as you listen.</em></h2>
+        <p>Pick the narration that fits the source. Both modes clean the text, split it into chapters and narrate progressively, so you can start listening before the whole book is finished.</p>
+      </div>
+      <div class="ab-cards">
+        <article class="ab-card">
+          <span class="ab-card-no">01</span>
+          <h3>Read as written</h3>
+          <p>Faithful narration of the cleaned source text by one voice. Great for reports, articles, lecture notes and books you want to hear exactly as written.</p>
+          <ul>
+            <li>Deterministic cleanup and chapter detection</li>
+            <li>Chapters appear as they finish</li>
+            <li>English, Spanish, Hindi and Marathi packs</li>
+          </ul>
+        </article>
+        <article class="ab-card tone-green">
+          <span class="ab-card-no">02</span>
+          <h3>Study edition</h3>
+          <p>Each chapter gets a short spoken intro, a lightly smoothed narration, a spoken recap, key terms and one quick-check question with an explanation.</p>
+          <ul>
+            <li>Spoken intro, recap and key terms</li>
+            <li>Interactive quick check in the chapter panel</li>
+            <li>Falls back to reading as written if the editor is unavailable</li>
+          </ul>
+        </article>
+        <article class="ab-card tone-ochre">
+          <span class="ab-card-no">03</span>
+          <h3>AI clean-up for audio</h3>
+          <p>An optional editing pass removes print-only material before narration: indexes, tables of contents, copyright and publisher pages, footnotes, citations, URLs and emails.</p>
+          <ul>
+            <li>Turns tables and lists into natural spoken sentences</li>
+            <li>Skips pure index, contents or copyright sections</li>
+            <li>Falls back to standard cleanup automatically</li>
+          </ul>
+        </article>
+        <article class="ab-card tone-blue">
+          <span class="ab-card-no">04</span>
+          <h3>Resumable builds</h3>
+          <p>Long books narrate in the background with a durable job. Each chapter is checkpointed as it finishes, so a failure or restart resumes from the next unfinished sentence.</p>
+          <ul>
+            <li>Finished chapters are playable immediately</li>
+            <li>Retry one failed chapter or the whole book</li>
+            <li>Partly ready books keep every ready chapter</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="ab-section" id="how-it-works" aria-labelledby="audiobooks-how-title">
+    <div class="ab-wrap">
+      <div class="ab-sec-head">
+        <span class="ab-kicker">How it works</span>
+        <h2 id="audiobooks-how-title">Source to audiobook in <em>four steps.</em></h2>
+      </div>
+      <div class="ab-steps">
+        <article class="ab-step">
+          <span class="ab-step-no">1</span>
+          <h3>Bring a source</h3>
+          <p>Upload a file, paste text or pick a saved source. Zivo extracts the full text and previews chapters, characters and listening time before you create the book.</p>
+        </article>
+        <article class="ab-step">
+          <span class="ab-step-no">2</span>
+          <h3>Choose the narration</h3>
+          <p>Pick Read as written or Study edition, a language, a voice and optional AI clean-up. Start the book without waiting for the whole narration.</p>
+        </article>
+        <article class="ab-step">
+          <span class="ab-step-no">3</span>
+          <h3>Listen chapter by chapter</h3>
+          <p>Play as chapters finish, tap sentences in the synced transcript to seek, change speed, set a sleep timer and answer Study edition quick checks.</p>
+        </article>
+        <article class="ab-step">
+          <span class="ab-step-no">4</span>
+          <h3>Download the book</h3>
+          <p>When every chapter is ready, download one M4B with chapter markers or a ZIP of chapter audio files. Transcripts and chapter downloads stay available too.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="ab-section ab-band" id="player" aria-labelledby="audiobooks-player-title">
+    <div class="ab-wrap ab-player-grid">
+      <div class="ab-player-copy">
+        <span class="ab-kicker">Built for listening</span>
+        <h2 id="audiobooks-player-title">A real player, <em>not a saved audio file.</em></h2>
+        <p>The standalone studio is a full listening desk. Your position, chapter and playback state live with your account, so a long book is easy to pick up again.</p>
+        <ul class="ab-check-list">
+          <li><b>Chapter list and progress.</b> Ready, waiting, failed and skipped sections are labelled, with per-chapter Retry when a build partly fails.</li>
+          <li><b>Synced transcript.</b> Tap any sentence to seek to it. The active sentence highlights while the chapter plays.</li>
+          <li><b>Study quick checks.</b> In Study edition, a chapter pauses at the end for its quick check, then continues when you are ready.</li>
+          <li><b>Playback controls.</b> Play and pause, -15s and +15s, seek, 0.75x to 2x speed, a 5 to 60 minute sleep timer and Media Session controls.</li>
+          <li><b>Downloads.</b> Whole-book M4B with chapter markers, a chapter ZIP, single-chapter audio and the chapter transcript.</li>
+        </ul>
+        <div class="ab-player-actions">
+          <a class="ab-btn is-primary" href="{{AUDIOBOOKS_START_URL}}" data-audiobooks-start>Open Audiobooks <span class="ab-btn-chip" aria-hidden="true">&rarr;</span></a>
+          <a class="ab-btn is-ghost" href="#faq">Read the FAQ</a>
+        </div>
+      </div>
+      <div class="ab-player-panel" aria-hidden="true">
+        <div class="ab-panel-head"><span class="ab-panel-cover">WB</span><span><b>How Weather Works</b><small>Read as written - English - 2 chapters</small></span><em>Ready</em></div>
+        <div class="ab-panel-chapter is-current"><span>1</span><span><b>Rain</b><small>14:20 - Transcript synced</small></span><em>Playing</em></div>
+        <div class="ab-panel-chapter"><span>2</span><span><b>Snow</b><small>11:05 - Ready</small></span><em>Ready</em></div>
+        <div class="ab-panel-timeline"><span>4:12</span><div><i></i></div><span>14:20</span></div>
+        <div class="ab-panel-rows">
+          <div><span>Speed</span><b>1.25x</b></div>
+          <div><span>Sleep timer</span><b>30 min</b></div>
+          <div><span>Saved position</span><b>Chapter 1, 4:12</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ab-section" id="sources" aria-labelledby="audiobooks-sources-title">
+    <div class="ab-wrap">
+      <div class="ab-sec-head">
+        <span class="ab-kicker">Any readable source</span>
+        <h2 id="audiobooks-sources-title">One studio for <em>documents, books and notes.</em></h2>
+        <p>Upload a file, paste text or choose a source already on your shelf. Uploaded files are extracted at the full-book limit, larger than the normal chat upload cap.</p>
+      </div>
+      <div class="ab-source-grid">
+        <article class="ab-source"><b>PDF and Word</b><span>Books, reports, lecture notes and worksheets</span></article>
+        <article class="ab-source"><b>EPUB and slides</b><span>Novels, chapters, decks and training material</span></article>
+        <article class="ab-source"><b>Spreadsheets and HTML</b><span>Tables, web pages and structured notes</span></article>
+        <article class="ab-source"><b>Plain text and Markdown</b><span>Pasted text, articles, scripts and outlines</span></article>
+        <article class="ab-source"><b>Clear scans</b><span>Photos and scanned pages with readable text</span></article>
+        <article class="ab-source"><b>Saved sources</b><span>Pick a document already in your Source shelf</span></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="ab-section ab-band" id="privacy" aria-labelledby="audiobooks-privacy-title">
+    <div class="ab-wrap ab-privacy-grid">
+      <div class="ab-privacy-copy">
+        <span class="ab-kicker">Private by default</span>
+        <h2 id="audiobooks-privacy-title">Your book stays <em>in your workspace.</em></h2>
+        <p>Narration runs on Zivo's own speech engine, so your text is not sent to a third-party speech API. Books, chapters, study notes and audio are scoped to your account.</p>
+        <ul class="ab-check-list">
+          <li><b>On-server speech synthesis.</b> Chapters are narrated by the local NeuTTS Mini 1 engine without a speech API call.</li>
+          <li><b>Account-scoped storage.</b> Audio files and book rows live under your own tenant, separate from other accounts.</li>
+          <li><b>You control the book.</b> Rename books and chapters, save your position and delete a book with its audio files whenever you want.</li>
+          <li><b>Exports work offline.</b> M4B and ZIP downloads are assembled on demand and cached per book until the book changes.</li>
+        </ul>
+      </div>
+      <div class="ab-privacy-panel" aria-hidden="true">
+        <div class="ab-panel-row"><span class="ab-panel-icon">1</span><span><b>Upload or paste a source</b><small>Full text extracted and split into chapters</small></span></div>
+        <div class="ab-panel-row"><span class="ab-panel-icon">2</span><span><b>Chapters narrated locally</b><small>Checkpointed segments encoded to MP3</small></span></div>
+        <div class="ab-panel-row"><span class="ab-panel-icon">3</span><span><b>Listen and download</b><small>Range streaming, M4B and chapter ZIP</small></span></div>
+        <div class="ab-panel-foot"><span>Speech API calls</span><b>0</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="ab-section ab-faq" id="faq" aria-labelledby="audiobooks-faq-title">
+    <div class="ab-wrap">
+      <div class="ab-sec-head">
+        <span class="ab-kicker">Questions, answered</span>
+        <h2 id="audiobooks-faq-title">Zivo Audiobooks <em>FAQ.</em></h2>
+      </div>
+      <div class="ab-faq-grid">
+        <details open>
+          <summary>Is Zivo Audiobooks free?</summary>
+          <p>Yes. Zivo Audiobooks is free to open with a Google account during early access. There is no card, no subscription and no audiobook usage quota or per-chapter character charge.</p>
+        </details>
+        <details>
+          <summary>What sources can I turn into an audiobook?</summary>
+          <p>Upload a PDF, Word document, EPUB, slides, spreadsheets, HTML or plain text, paste any text, or pick a saved source from your Sources shelf. Uploaded files can be up to 300 MB and roughly 1,200,000 extracted characters.</p>
+        </details>
+        <details>
+          <summary>What is the Study edition?</summary>
+          <p>Study edition adds a short spoken intro, a faithful narration, a spoken recap, key terms and one quick-check question with an explanation for each chapter. If the editor is unavailable, the chapter falls back to reading as written.</p>
+        </details>
+        <details>
+          <summary>What does AI clean-up for audio do?</summary>
+          <p>AI clean-up runs one editing pass per chapter to remove indexes, tables of contents, copyright pages, footnotes, URLs and other print-only clutter, and turns tables or lists into natural spoken sentences. Sections that are purely an index or contents page are skipped.</p>
+        </details>
+        <details>
+          <summary>Can I download the finished audiobook?</summary>
+          <p>Yes. When every chapter is ready you can download a whole-book M4B with chapter markers or a ZIP with one audio file per chapter. Each ready chapter can also be downloaded on its own.</p>
+        </details>
+        <details>
+          <summary>Does Zivo Audiobooks work on my phone?</summary>
+          <p>Yes. The standalone audiobook studio works on phones, tablets and computers. Playback position is saved to your account, so you can pause on one device and continue on another.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="ab-final" aria-labelledby="audiobooks-final-title">
+    <div class="ab-wrap ab-final-in">
+      <div>
+        <span class="ab-kicker">Your next listen</span>
+        <h2 id="audiobooks-final-title">Turn the document you have been meaning to read into a book you can hear.</h2>
+        <p>Open the standalone Audiobooks studio, add one source and start listening as the first chapter finishes.</p>
+      </div>
+      <div class="ab-final-actions">
+        <a class="ab-btn is-light is-big" href="{{AUDIOBOOKS_START_URL}}" data-audiobooks-start>Create an audiobook <span class="ab-btn-chip" aria-hidden="true">&rarr;</span></a>
+        <a class="ab-btn is-glass is-big" href="/notes/">Explore Zivo Notes</a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="ab-foot">
+  <div class="ab-wrap ab-foot-in">
+    <div class="ab-foot-brand">
+      <span class="ab-foot-lockup"><img src="/site/assets/favicon.svg" alt="" width="20" height="20"><span>zivo<i>.</i></span> <b>/</b> AUDIOBOOKS</span>
+      <p>Any book in. A narrated audiobook out.</p>
+    </div>
+    <nav class="ab-foot-links" aria-label="Zivo Audiobooks footer">
+      <a href="/audiobooks/">Audiobooks</a>
+      <a href="/notes/">Zivo Notes</a>
+      <a href="/mcq/">Zivo MCQ</a>
+      <a href="/file-share/">File share</a>
+      <a href="{{SITE_BASE}}/">Zivo</a>
+      <a href="{{SITE_BASE}}/blog/">Blog</a>
+      <a href="{{SITE_BASE}}/privacy/">Privacy</a>
+      <a href="{{SITE_BASE}}/terms/">Terms</a>
+    </nav>
+    <span class="ab-foot-note">A study studio by Zivo</span>
+  </div>
+</footer>
+<script src="/audiobooks/assets/audiobooks-surface.js"></script>
+</body>
+</html>

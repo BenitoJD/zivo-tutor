@@ -327,7 +327,7 @@ class BlogSchemaTests(unittest.TestCase):
         app_refs = re.findall(r'\{\{APP_BASE\}\}([^"\'\s<>]*)', page_links)
         self.assertTrue(app_refs)
         for suffix in app_refs:
-            self.assertTrue(suffix.startswith('/?q=') or suffix == '/file-share/', suffix)
+            self.assertTrue(suffix.startswith('/?q=') or suffix in ('/file-share/', '/audiobooks/', '/tools/'), suffix)
             self.assertNotIn(' ', suffix)
         self.assertFalse(any(ord(ch) in (0x2012, 0x2013, 0x2014, 0x2015) for ch in page))
         self.assertTrue(toc)

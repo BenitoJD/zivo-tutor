@@ -44,6 +44,10 @@
   var overlay = null;
   var lastFocus = null;
 
+  function isEmbedded() {
+    return !!(document.body && document.body.getAttribute("data-surface") === "code-sense");
+  }
+
   function el(tag, attrs, children) {
     var node = document.createElement(tag);
     if (attrs) {
@@ -79,9 +83,10 @@
       hidden: "hidden"
     });
     overlay.addEventListener("click", function (ev) {
-      if (ev.target === overlay) close();
+      if (ev.target === overlay && !isEmbedded()) close();
     });
-    document.body.appendChild(overlay);
+    var mount = isEmbedded() ? (document.getElementById("codeSenseApp") || document.body) : document.body;
+    mount.appendChild(overlay);
     return overlay;
   }
 
@@ -1202,7 +1207,7 @@
     root.innerHTML = "";
     var panel = el("div", { class: "zav-panel", tabindex: "-1" });
     panel.appendChild(el("div", { class: "zav-head" }, [
-      el("h2", { class: "zav-title", text: "Check the AI" }),
+      el("h2", { class: "zav-title", text: isEmbedded() ? "Zivo Code Sense" : "Check the AI" }),
       el("button", { type: "button", class: "zav-btn", id: "zavCloseBtn", text: "Close", onclick: close })
     ]));
     panel.appendChild(el("div", { class: "zav-tabs" }, [
@@ -1254,16 +1259,17 @@
     if (state.tab === "proofs") {
       render();
       loadProofs();
-      focusAfterRender("#zavCloseBtn");
+      if (!isEmbedded()) focusAfterRender("#zavCloseBtn");
     } else if (state.mode === "paste") {
       render();
-      focusAfterRender("#zavCloseBtn");
+      if (!isEmbedded()) focusAfterRender("#zavCloseBtn");
     } else {
       loadDrill();
     }
   }
 
   function close() {
+    if (isEmbedded()) return;
     if (overlay) overlay.setAttribute("hidden", "hidden");
     drill.seq += 1;
     var back = lastFocus;
@@ -1375,6 +1381,11 @@
   function mountLoops() {
     drillLoadPrefs();
     mountDailyLoopNav();
+    if (isEmbedded()) {
+      var root = ensureOverlay();
+      root.removeAttribute("hidden");
+      open("verify");
+    }
   }
 
   if (document.readyState === "loading") {

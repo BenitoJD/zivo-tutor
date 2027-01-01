@@ -196,6 +196,11 @@ def build_llms_full(site_dir: Path) -> str:
         section = _llms_full_section(file_share_landing)
         if section:
             sections.append(section)
+    audiobooks_landing = ROOT / "web" / "audiobooks" / "landing.html"
+    if audiobooks_landing.is_file():
+        section = _llms_full_section(audiobooks_landing)
+        if section:
+            sections.append(section)
     return "\n".join(sections).strip() + "\n"
 
 

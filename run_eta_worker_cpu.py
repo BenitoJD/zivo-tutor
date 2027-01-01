@@ -21,6 +21,12 @@ def main() -> int:
 
     history_db.init_db()
     ensure_tables()
+    try:
+        import upload_service
+
+        upload_service.cleanup_local_upload_temp_files()
+    except Exception:
+        pass
     return run_eta_worker_cpu(enable_metrics_server=True)
 
 

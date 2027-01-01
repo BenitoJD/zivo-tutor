@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
+<title>Audiobooks | Zivo Audiobooks</title>
+<meta name="description" content="Turn a PDF, Word file, EPUB, saved source or pasted text into a chapterized narrated audiobook. Listen chapter by chapter, answer Study edition quick checks and download M4B or ZIP.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="{{APP_BASE}}/audiobooks/">
+<link rel="icon" href="/site/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/site/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/site/assets/apple-touch-icon.png">
+<script>
+(function () {
+  var pref = 'auto';
+  try { var saved = localStorage.getItem('zivo-theme'); if (saved === 'auto' || saved === 'light' || saved === 'dark') pref = saved; } catch (e) {}
+  var sys = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  var dark = pref === 'dark' || (pref === 'auto' && sys);
+  var root = document.documentElement;
+  root.dataset.themePref = pref;
+  root.dataset.theme = dark ? 'dark' : 'light';
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', dark ? '#111310' : '#f6f5f0');
+})();
+</script>
+<link rel="stylesheet" href="/audiobooks.css">
+<link rel="stylesheet" href="/audiobooks/assets/audiobooks-app.css">
+</head>
+<body class="ab-body ab-surface" data-page="audiobooks" data-surface="audiobooks">
+<a class="ab-skip" href="#pageAudiobooks">Skip to audiobooks</a>
+<header class="ab-top">
+  <div class="ab-top-in">
+    <button class="ab-menu-btn" type="button" data-audiobooks-menu-toggle aria-label="Open menu" aria-expanded="false" aria-controls="audiobooksNav">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 8.5h14M5 12h14M5 15.5h9"/></svg>
+    </button>
+    <a class="ab-brand" href="/audiobooks/" aria-label="Zivo Audiobooks home">
+      <span class="ab-brand-mark" aria-hidden="true"><img src="/site/assets/favicon.svg" alt="" width="22" height="22"></span>
+      <span class="ab-brand-zivo">zivo<i>.</i></span>
+      <span class="ab-brand-prod">AUDIOBOOKS</span>
+    </a>
+    <nav class="ab-nav" id="audiobooksNav" aria-label="Zivo Audiobooks">
+      <a href="/audiobooks/" class="is-current" aria-current="page">Audiobooks</a>
+      <a href="/notes/">Zivo Notes</a>
+      <a href="/mcq/">Zivo MCQ</a>
+      <a href="/file-share/">File share</a>
+      <a href="{{APP_BASE}}/">Zivo workspace</a>
+      <a href="{{SITE_BASE}}/">Zivo</a>
+    </nav>
+    <div class="ab-top-actions">
+      <button class="ab-toolbtn" type="button" id="abRefreshTopBtn" aria-label="Refresh audiobooks" title="Refresh audiobooks">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M19 4v4h-4"/></svg>
+        <span>Refresh</span>
+      </button>
+      <button class="ab-iconbtn" type="button" data-audiobooks-theme-toggle aria-label="Appearance: Auto" title="Appearance: Auto">
+        <svg class="ab-glyph ab-glyph-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/></svg>
+        <svg class="ab-glyph ab-glyph-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.2 14.4A7.6 7.6 0 0 1 9.6 4.8a7.8 7.8 0 1 0 9.6 9.6Z"/></svg>
+        <span class="ab-theme-label" data-audiobooks-theme-label>Auto</span>
+      </button>
+      <div class="ab-account" data-audiobooks-account></div>
+    </div>
+  </div>
+</header>
+<main class="ab-main" id="abMain">
+  <section id="pageAudiobooks" class="app-page ab-page" data-page="audiobooks" tabindex="-1" aria-label="Zivo Audiobooks"></section>
+</main>
+<footer class="ab-foot">
+  <div class="ab-foot-in">
+    <div class="ab-foot-brand">
+      <span class="ab-foot-lockup"><img src="/site/assets/favicon.svg" alt="" width="20" height="20"><span>zivo<i>.</i></span> <b>/</b> AUDIOBOOKS</span>
+      <p>Any book in. A narrated audiobook out.</p>
+    </div>
+    <nav class="ab-foot-links" aria-label="Zivo Audiobooks footer">
+      <a href="/audiobooks/">Audiobooks</a>
+      <a href="/notes/">Zivo Notes</a>
+      <a href="/mcq/">Zivo MCQ</a>
+      <a href="/file-share/">File share</a>
+      <a href="{{SITE_BASE}}/">Zivo</a>
+      <a href="{{SITE_BASE}}/blog/">Blog</a>
+      <a href="{{SITE_BASE}}/privacy/">Privacy</a>
+      <a href="{{SITE_BASE}}/terms/">Terms</a>
+    </nav>
+    <span class="ab-foot-note">A study studio by Zivo</span>
+  </div>
+</footer>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/audiobooks/assets/audiobooks-surface.js"></script>
+<script src="/audiobooks.js"></script>
+</body>
+</html>

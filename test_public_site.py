@@ -43,7 +43,7 @@ QUIZ_PROMPT = 'Quiz me on one topic I am studying'
 EXPLAIN_PATH = '/?q=' + EXPLAIN_PROMPT.replace(' ', '%20')
 QUIZ_PATH = '/?q=' + QUIZ_PROMPT.replace(' ', '%20')
 HELP_PATH = '/?page=help'
-ALLOWED_APP_PATHS = (EXPLAIN_PATH, QUIZ_PATH, HELP_PATH, '/mcq/', '/notes/', '/file-share/')
+ALLOWED_APP_PATHS = (EXPLAIN_PATH, QUIZ_PATH, HELP_PATH, '/mcq/', '/notes/', '/audiobooks/', '/file-share/', '/tools/')
 
 
 class _PageParser(HTMLParser):
@@ -366,7 +366,7 @@ class PublicSiteSourceTests(unittest.TestCase):
         home_faq = _node_for(home_nodes, 'FAQPage')
         self.assertIsNotNone(home_faq)
         self.assertEqual(home_faq['@id'], '{{SITE_BASE}}/#faq')
-        self.assertEqual(len(home_faq['mainEntity']), 9)
+        self.assertEqual(len(home_faq['mainEntity']), 10)
         home_visible = re.sub(r'\s+', ' ', home.text)
         for q in home_faq['mainEntity']:
             self.assertEqual(q['@type'], 'Question')
@@ -697,7 +697,7 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertEqual(
             locs,
             ['{{SITE_BASE}}' + route for route in PAGES.values()]
-            + ['{{APP_BASE}}/file-share/'] + blog_locs + mcq_locs,
+            + ['{{APP_BASE}}/file-share/', '{{APP_BASE}}/tools/'] + blog_locs + mcq_locs,
         )
         self.assertIn('Disallow: /admin', robots)
         self.assertIn('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', sitemap)
@@ -730,6 +730,8 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertIn('Zivo MCQ practice desk', llms)
         self.assertIn('Zivo File share', llms)
         self.assertIn('{{APP_BASE}}/file-share/', llms)
+        self.assertIn('Zivo Audiobooks', llms)
+        self.assertIn('{{APP_BASE}}/audiobooks/', llms)
         self.assertNotIn('self-host', llms.lower())
         full = (SITE / 'llms-full.txt').read_text(encoding='utf-8')
         self.assertIn('# Zivo - full plain-text guide', full)
@@ -740,6 +742,7 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertIn('Article 14 guarantees equality before the law', full)
         self.assertIn('Canonical URL: {{SITE_BASE}}/mcq/topic/fundamental-rights/', full)
         self.assertIn('Canonical URL: {{APP_BASE}}/file-share/', full)
+        self.assertIn('Canonical URL: {{APP_BASE}}/audiobooks/', full)
         self.assertNotIn('On this page', full)
         self.assertNotIn('Try it in Zivo', full)
         self.assertNotIn('<script', full)

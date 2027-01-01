@@ -85,7 +85,7 @@ def _item_from_row(row: Any) -> Dict[str, Any]:
             idx = 0
         answer = idx
     day = _date_text(data.get("as_of_date")) or _date_text(data.get("created_at"))
-    item = {
+    return {
         "id": int(data.get("id") or 0),
         "topic_id": int(data.get("topic_id") or 0),
         "slug": slug,
@@ -109,7 +109,6 @@ def _item_from_row(row: Any) -> Dict[str, Any]:
         "cognitive": str(data.get("cognitive") or "recall"),
         "date_day": day,
     }
-    return mcq_formats.shuffle_item_options(item)
 
 
 def _catalog_from_items(items: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -312,6 +311,54 @@ def render_source_page(slug: str, *, app_base: str, site_base: str) -> Optional[
         } if topic_slug else {},
     }
     return _bases(mcq_site._render_source_page(doc, catalog, questions), app_base, site_base)
+
+
+def render_previous_year_paper_page(slug: str, *, app_base: str, site_base: str) -> Optional[str]:
+    """Render a readable paper write-up for any previous-year paper slug."""
+    clean = mcq_public.source_slug(slug)
+    if not clean:
+        return None
+    paper: Optional[Dict[str, Any]] = None
+    items: List[Dict[str, Any]] = []
+    try:
+        with history_db._raw_connect("public") as conn:
+            row = conn.execute(
+                "SELECT slug, exam_slug, exam_title, exam_category, year, paper_title, "
+                "item_count, question_count, source_url, source_site, answer_key_url, status "
+                "FROM catalog.previous_year_papers WHERE slug = %s",
+                (clean,),
+            ).fetchone()
+            if row:
+                paper = dict(row)
+                rows = conn.execute(
+                    _ITEM_SELECT + "WHERE i.status = 'approved' AND i.format IN " + _SERVABLE_FORMAT_SQL + " "
+                    "AND (i.payload->'previous_year'->>'paper_slug' = %s OR i.source_ref->>'paper_slug' = %s) "
+                    "ORDER BY i.id ASC",
+                    (clean, clean),
+                ).fetchall()
+                for raw_row in rows or []:
+                    item = _item_from_row(raw_row)
+                    payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
+                    pyq = payload.get("previous_year") if isinstance(payload.get("previous_year"), dict) else {}
+                    ref = item.get("source_ref") if isinstance(item.get("source_ref"), dict) else {}
+                    item["question_no"] = pyq.get("question_no") if pyq.get("question_no") is not None else ref.get("question_no")
+                    items.append(item)
+    except Exception:
+        paper = None
+        items = []
+    if paper is None:
+        return None
+
+    def _qno(value: Any, fallback: int) -> int:
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return fallback
+
+    indexed = list(enumerate(items, 1))
+    indexed.sort(key=lambda pair: (_qno(pair[1].get("question_no"), pair[0]), pair[0]))
+    ordered = [item for _idx, item in indexed]
+    return _bases(mcq_site._render_paper_page(paper, ordered), app_base, site_base)
 
 
 def render_item_cover(slug: str, *, app_base: str, site_base: str) -> Optional[str]:

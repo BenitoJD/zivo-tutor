@@ -236,18 +236,11 @@ class AudiobookPureTests(unittest.TestCase):
         parsed = audiobooks.parse_study_reply("```json\n" + json.dumps(good) + "\n```", fallback_text=good["narration"] * 2)
         self.assertEqual(parsed["intro"], "Welcome to evaporation.")
         self.assertEqual(len(parsed["key_terms"]), 1)
-        check_answer = int(parsed["check"]["answer"])
-        self.assertEqual(parsed["check"]["options"][check_answer], "Water becomes vapor")
+        self.assertEqual(parsed["check"]["answer"], 0)
         narration = audiobooks.build_study_narration(parsed, "en")
         self.assertIn("Quick check.", narration)
         self.assertIn("Evaporation moves water into the air", narration)
-        self.assertIn("The answer is: %s. Water becomes vapor" % audiobooks._OPTION_LETTERS[check_answer], narration)
-        seen_positions = {check_answer}
-        for _ in range(120):
-            parsed_loop = audiobooks.parse_study_reply(json.dumps(good), fallback_text=good["narration"] * 2)
-            self.assertEqual(parsed_loop["check"]["options"][int(parsed_loop["check"]["answer"])], "Water becomes vapor")
-            seen_positions.add(int(parsed_loop["check"]["answer"]))
-        self.assertEqual(seen_positions, {0, 1, 2, 3})
+        self.assertIn("The answer is: A. Water becomes vapor", narration)
         for dash in DASHES:
             self.assertNotIn(dash, narration)
         es = audiobooks.build_study_narration(parsed, "es")
@@ -618,14 +611,13 @@ class AudiobookLibraryTests(unittest.TestCase):
         ch = ready["chapters"][0]
         self.assertTrue(ch["has_study"])
         self.assertEqual(ch["study"]["intro"], study_reply["intro"])
-        study_answer = int(ch["study"]["check"]["answer"])
-        self.assertEqual(ch["study"]["check"]["options"][study_answer], "Heat from the sun")
+        self.assertEqual(ch["study"]["check"]["answer"], 0)
         self.assertEqual(len(ch["study"]["key_terms"]), 1)
         hcd = self._get("/api/audiobooks/%d/chapters/0" % book["id"])
         narration = hcd.sent[1]["chapter"]["narration_text"]
         self.assertIn("Quick check.", narration)
         self.assertIn("In this chapter", narration)
-        self.assertIn("The answer is: %s. Heat from the sun" % audiobooks._OPTION_LETTERS[study_answer], narration)
+        self.assertIn("The answer is: A. Heat from the sun", narration)
         self.assertIn("recap", hcd.sent[1]["chapter"]["study"])
         # When the study editor is unavailable the chapter is still narrated as written.
         with mock.patch.object(audiobooks, "study_architect", side_effect=RuntimeError("editor offline")):

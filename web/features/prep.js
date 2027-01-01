@@ -542,11 +542,12 @@
             startScope(papersScope({ exam_slug: ex.slug, year: yr.year, paper_slug: paper.slug }));
           }, 'prepPreviousYearPaperStart-' + (paper.slug || ''));
           cacts.appendChild(pBtn);
-          if (paper.source_url) {
-            var link = mk('a', 'prep-papers-source', 'Source paper ↗');
-            link.href = paper.source_url;
+          var writeupHref = paper.writeup_url || (paper.slug ? ('/site/mcq/previous-year/' + encodeURIComponent(String(paper.slug)) + '/') : '');
+          if (writeupHref) {
+            var link = mk('a', 'prep-papers-source', 'Paper write-up ↗');
+            link.href = writeupHref;
             link.target = '_blank';
-            link.rel = 'noopener nofollow';
+            link.rel = 'noopener';
             cacts.appendChild(link);
           }
           card.appendChild(cacts);
@@ -1871,12 +1872,12 @@
     body.appendChild(mk('p', 'prep-study-summary prep-passage-text', text));
     var src = source && typeof source === 'object' ? source : {};
     var label = String(src.title || src.label || '').trim();
-    var href = String(src.external_url || src.url || '').trim();
+    var href = String(src.url || src.external_url || '').trim();
     if (label || href) {
       var line = mk('p', 'prep-passage-source');
       line.appendChild(mk('span', '', label ? ('Based on: ' + label) : 'Source'));
       if (href && /^(https?:\/\/|\/)/i.test(href)) {
-        var link = mk('a', 'prep-source-link', 'View source');
+        var link = mk('a', 'prep-source-link', src.url ? 'Read the source' : 'View source');
         link.href = href;
         if (/^https?:\/\//i.test(href)) {
           link.target = '_blank';

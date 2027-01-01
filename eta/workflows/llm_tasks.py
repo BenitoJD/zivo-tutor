@@ -25,6 +25,7 @@ LLM_TASKS: Dict[str, Tuple[str, Optional[str]]] = {
     "practice_block": ("api_practice_block", "chat_turns"),
     "plan_generate": ("api_plan_generate", "chat_turns"),
     "recap": ("api_recap_create", "chat_turns"),
+    "whiteboard_check": ("api_whiteboard_check", "chat_turns"),
 }
 
 

@@ -177,6 +177,11 @@ def source_url(slug: Any) -> str:
     return ("/mcq/source/%s/" % clean) if clean else ""
 
 
+def paper_url(slug: Any) -> str:
+    clean = source_slug(slug)
+    return ("/mcq/previous-year/%s/" % clean) if clean else ""
+
+
 def safe_http_url(value: Any) -> str:
     raw = str(value or "").strip()
     if not raw or len(raw) > 600:
@@ -286,7 +291,15 @@ def build_source_info(source_ref: Any, doc: Optional[Dict[str, Any]] = None) -> 
         if not label:
             label = " ".join(bit for bit in (exam_title, year, paper_title) if bit)
         license_text = clean_public_text(ref.get("source_site") or "") or "Official previous year paper"
-    source_path = source_url(slug)
+    if kind == "previous_year":
+        paper_slug = source_slug(ref.get("paper_slug"))
+        if paper_slug:
+            slug = paper_slug
+            source_path = paper_url(paper_slug)
+        else:
+            source_path = source_url(slug)
+    else:
+        source_path = source_url(slug)
     return {
         "label": label or "Zivo study notes",
         "credit": credit,

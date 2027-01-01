@@ -46,6 +46,8 @@
     busy: false,
     suppressAuto: 0,
     returnFocus: null,
+    feedback: { open: false, status: '', text: '', error: false },
+    feedbackSeq: 0,
     cssW: 0,
     cssH: 0,
     dpr: 1
@@ -481,6 +483,77 @@
     p += '. Tell me what is right, point to the first slip or gap, and give me one hint before my next-step question. Please do not give the final answer yet.';
     return p;
   }
+  function standaloneMode() {
+    try { return !!(document.body && document.body.getAttribute('data-surface') === 'whiteboard'); } catch (e) { return false; }
+  }
+  function renderFeedback() {
+    if (!refs.feedback) return;
+    var fb = state.feedback;
+    refs.feedback.hidden = !fb.open;
+    if (refs.feedbackStatus) {
+      refs.feedbackStatus.textContent = fb.status || '';
+      refs.feedbackStatus.classList.toggle('is-error', !!fb.error);
+      refs.feedbackStatus.hidden = !fb.status;
+    }
+    if (refs.feedbackText) {
+      refs.feedbackText.textContent = fb.text || '';
+      refs.feedbackText.hidden = !fb.text;
+    }
+    if (refs.feedbackRetry) refs.feedbackRetry.hidden = !(fb.error && !state.busy);
+  }
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var reader = new FileReader();
+        reader.onload = function () {
+          var data = String(reader.result || '');
+          var comma = data.indexOf(',');
+          resolve(comma >= 0 ? data.slice(comma + 1) : data);
+        };
+        reader.onerror = function () { reject(new Error(t('wb.exportFailed', 'Could not export the whiteboard. Try again.'))); };
+        reader.readAsDataURL(blob);
+      } catch (e) { reject(e); }
+    });
+  }
+  function runStandaloneCheck(blob, prompt) {
+    var seq = ++state.feedbackSeq;
+    state.feedback = { open: true, status: t('wb.reading', 'Reading your working...'), text: '', error: false };
+    renderFeedback();
+    var eta = window.ZivoEta;
+    if (!eta || typeof eta.llmTaskAsync !== 'function') {
+      finishBusy();
+      state.feedback = { open: true, status: t('wb.checkFailed', 'Could not check your working. Try again.'), text: '', error: true };
+      renderFeedback();
+      return;
+    }
+    blobToBase64(blob).then(function (b64) {
+      if (seq !== state.feedbackSeq) return null;
+      if (!b64) throw new Error(t('wb.exportFailed', 'Could not export the whiteboard. Try again.'));
+      return eta.llmTaskAsync('whiteboard_check', {
+        image_b64: b64,
+        subject: readSubject(state.subject),
+        question: normalizeQuestion(state.question).slice(0, 500)
+      }, { timeoutMs: 180000, intervalMs: 400 });
+    }).then(function (job) {
+      if (!job || seq !== state.feedbackSeq) return;
+      var result = (job && job.result && typeof job.result === 'object') ? job.result : {};
+      var response = (result.response && typeof result.response === 'object') ? result.response : result;
+      var ok = job.status === 'succeeded' && result.ok !== false && response && response.ok !== false;
+      if (!ok || !response.feedback) {
+        throw new Error((response && response.error) || job.error || t('wb.checkFailed', 'Could not check your working. Try again.'));
+      }
+      state.feedback = { open: true, status: '', text: String(response.feedback), error: false };
+      finishBusy();
+      renderFeedback();
+      if (refs.feedbackText) refs.feedbackText.scrollIntoView({ block: 'nearest' });
+    }).catch(function (err) {
+      if (seq !== state.feedbackSeq) return;
+      var msg = (err && err.message) ? String(err.message) : t('wb.checkFailed', 'Could not check your working. Try again.');
+      state.feedback = { open: true, status: msg.slice(0, 400), text: '', error: true };
+      finishBusy();
+      renderFeedback();
+    });
+  }
   function fallbackDownload(blob) {
     try {
       var url = URL.createObjectURL(blob);
@@ -534,6 +607,10 @@
       }
       var file = null;
       try { file = new File([blob], 'whiteboard.png', { type: 'image/png' }); } catch (e) { file = null; }
+      if (standaloneMode()) {
+        runStandaloneCheck(blob, prompt);
+        return;
+      }
       var up = window.ZivoUpload;
       if (!file || !up || typeof up.addFiles !== 'function') {
         fallbackDownload(blob);
@@ -687,6 +764,40 @@
     stage.appendChild(empty);
     panel.appendChild(stage);
 
+    var feedback = el('section', 'zs-wb-feedback');
+    feedback.id = 'zsWbFeedback';
+    feedback.hidden = true;
+    feedback.setAttribute('aria-label', t('wb.feedback', 'Zivo feedback'));
+    var fbHead = el('div', 'zs-wb-feedback-head');
+    fbHead.appendChild(el('span', 'zs-wb-feedback-kicker', t('wb.feedback', 'Zivo feedback')));
+    var fbClose = el('button', 'zs-wb-feedback-close');
+    fbClose.type = 'button';
+    fbClose.setAttribute('aria-label', t('wb.feedbackClose', 'Close feedback'));
+    fbClose.title = t('wb.feedbackClose', 'Close feedback');
+    fbClose.appendChild(svg([{ d: 'M7 7l10 10M17 7 7 17' }], 14));
+    fbClose.addEventListener('click', function () {
+      state.feedback.open = false;
+      renderFeedback();
+    });
+    fbHead.appendChild(fbClose);
+    feedback.appendChild(fbHead);
+    var fbStatus = el('p', 'zs-wb-feedback-status', '');
+    fbStatus.id = 'zsWbFeedbackStatus';
+    fbStatus.setAttribute('role', 'status');
+    fbStatus.setAttribute('aria-live', 'polite');
+    var fbText = el('div', 'zs-wb-feedback-text', '');
+    fbText.id = 'zsWbFeedbackText';
+    fbText.setAttribute('aria-live', 'polite');
+    var fbRetry = el('button', 'zs-wb-feedback-retry', t('wb.tryAgain', 'Try again'));
+    fbRetry.type = 'button';
+    fbRetry.id = 'zsWbFeedbackRetry';
+    fbRetry.hidden = true;
+    fbRetry.addEventListener('click', function () { checkWork(); });
+    feedback.appendChild(fbStatus);
+    feedback.appendChild(fbText);
+    feedback.appendChild(fbRetry);
+    panel.appendChild(feedback);
+
     var foot = el('div', 'zs-wb-foot');
     var hint = el('p', 'zs-wb-hint', t('wb.hint', 'Show your steps. Zivo checks your work and hints at the first slip.'));
     refs.hint = hint;
@@ -707,15 +818,20 @@
     live.setAttribute('aria-live', 'polite');
     panel.appendChild(live);
 
-    document.body.appendChild(backdrop);
-    document.body.appendChild(panel);
+    var standaloneMount = standaloneMode() ? document.getElementById('whiteboardApp') : null;
+    var mountHost = standaloneMount || document.body;
+    mountHost.appendChild(backdrop);
+    mountHost.appendChild(panel);
 
     refs = Object.assign(refs, {
       backdrop: backdrop, panel: panel, title: title, questionRow: qRow, qLabel: qLabel, qText: qText,
       closeBtn: closeBtn, eraser: refs.eraser, undo: refs.undo, clear: refs.clear,
       stage: stage, canvas: canvas, empty: empty, check: check, checkLabel: checkLabel, live: live,
+      feedback: feedback, feedbackStatus: fbStatus, feedbackText: fbText, feedbackRetry: fbRetry,
+      feedbackClose: fbClose,
       penButtons: refs.penButtons
     });
+    renderFeedback();
 
     canvas.addEventListener('pointerdown', beginStroke);
     canvas.addEventListener('pointermove', moveStroke);
@@ -770,6 +886,12 @@
     if (refs.undo) { refs.undo.setAttribute('aria-label', t('wb.undo', 'Undo')); refs.undo.title = t('wb.undo', 'Undo'); var un = refs.undo.querySelector('.zs-wb-tool-label'); if (un) un.textContent = t('wb.undo', 'Undo'); }
     if (refs.clear) { refs.clear.setAttribute('aria-label', t('wb.clear', 'Clear')); refs.clear.title = t('wb.clear', 'Clear'); var cl = refs.clear.querySelector('.zs-wb-tool-label'); if (cl) cl.textContent = t('wb.clear', 'Clear'); }
     if (refs.canvas) refs.canvas.setAttribute('aria-label', t('wb.canvas', 'Whiteboard canvas. Draw or write your working with a mouse, finger or pen.'));
+    if (refs.feedback) refs.feedback.setAttribute('aria-label', t('wb.feedback', 'Zivo feedback'));
+    if (refs.feedbackClose) {
+      refs.feedbackClose.setAttribute('aria-label', t('wb.feedbackClose', 'Close feedback'));
+      refs.feedbackClose.title = t('wb.feedbackClose', 'Close feedback');
+    }
+    if (refs.feedbackRetry) refs.feedbackRetry.textContent = t('wb.tryAgain', 'Try again');
     if (refs.empty) { var em = refs.empty.querySelector('span'); if (em) em.textContent = t('wb.empty', 'Draw or write your working here'); }
     if (refs.penButtons) {
       refs.penButtons.forEach(function (b, i) {
@@ -851,6 +973,8 @@
     state.activePointer = null;
     state.busy = false;
     state.suppressAuto = 0;
+    state.feedbackSeq += 1;
+    state.feedback = { open: false, status: '', text: '', error: false };
     state.color = PENS[0].color;
     state.eraser = false;
     state.subject = 'general';
@@ -859,6 +983,7 @@
     if (opts.close !== false) close();
     if (state.open) { applyQuestion(); paint(); }
     syncControls();
+    renderFeedback();
     emitChange('reset');
   }
 
@@ -1013,6 +1138,7 @@
         open: !!state.open, subject: state.subject, question: state.question, auto: !!state.auto,
         strokes: state.strokes.length, busy: !!state.busy, eraser: !!state.eraser, color: state.color,
         docked: isDocked(), canvasWidth: state.cssW, canvasHeight: state.cssH, dpr: state.dpr,
+        feedback: { open: !!state.feedback.open, status: state.feedback.status || '', text: state.feedback.text || '', error: !!state.feedback.error },
         lastPrompt: buildPrompt()
       };
     },

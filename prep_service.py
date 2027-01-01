@@ -1283,6 +1283,7 @@ def previous_year_overview(params: Optional[Dict[str, Any]] = None) -> Dict[str,
             "parsed_count": int(row.get("question_count") or 0),
             "source_url": str(row.get("source_url") or "")[:600],
             "source_site": _clean_text(row.get("source_site") or "", 120),
+            "writeup_url": ("/site" + mcq_public.paper_url(slug)) if slug else "",
         }
         flat_papers.append(paper)
         exam_entry = exams_by_slug.get(exam_slug)

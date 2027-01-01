@@ -319,6 +319,103 @@ html[data-theme="dark"] .zs-wb-tool.is-active {
   color: #a8b0bd;
 }
 
+.zs-wb-feedback {
+  flex: 0 1 auto;
+  max-height: min(34vh, 230px);
+  margin: 0 14px 8px;
+  padding: 9px 11px 10px;
+  overflow-y: auto;
+  border: 1px solid var(--line, #e4e7ec);
+  border-left: 3px solid var(--clay, #c75f38);
+  border-radius: 4px 12px 12px 4px;
+  background: var(--surface-2, #f7f6f2);
+}
+
+.zs-wb-feedback-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.zs-wb-feedback-kicker {
+  color: var(--clay-ink, #8d3f1f);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+html[data-theme="dark"] .zs-wb-feedback-kicker {
+  color: var(--clay-ink, #f5b99b);
+}
+
+.zs-wb-feedback-close {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line, #e4e7ec);
+  border-radius: 999px;
+  background: var(--surface, #ffffff);
+  color: var(--muted, #5d625a);
+  cursor: pointer;
+}
+
+.zs-wb-feedback-close:hover {
+  background: var(--cream, #efeddc);
+  color: var(--ink, #172317);
+}
+
+.zs-wb-feedback-status {
+  margin: 0;
+  color: var(--muted, #5d625a);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.zs-wb-feedback-status.is-error {
+  color: #9b2c2c;
+}
+
+html[data-theme="dark"] .zs-wb-feedback-status.is-error {
+  color: #f2a393;
+}
+
+.zs-wb-feedback-text {
+  color: var(--ink, #172317);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.zs-wb-feedback-retry {
+  margin-top: 8px;
+  height: 32px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-strong, rgba(23, 35, 23, 0.16));
+  border-radius: 999px;
+  background: var(--surface, #ffffff);
+  color: var(--ink, #172317);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.zs-wb-feedback-retry:hover {
+  background: var(--cream, #efeddc);
+}
+
 .zs-wb-foot {
   flex: 0 0 auto;
   display: flex;
@@ -580,6 +677,10 @@ html[data-theme="dark"] .zs-wb-check {
 
   .zs-wb-stage {
     min-height: 140px;
+  }
+
+  .zs-wb-feedback {
+    max-height: 112px;
   }
 }
 

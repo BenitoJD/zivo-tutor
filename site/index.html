@@ -248,6 +248,14 @@ try {
             "@type": "Answer",
             "text": "Yes. Zivo File share is a standalone tool for sending up to 1 GB of files with one link. No account, sign-in, email or name is needed, and the files delete automatically after 2 hours."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Zivo make narrated audiobooks?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Zivo Audiobooks is a standalone studio that turns a PDF, Word file, EPUB, saved source or pasted text into a chapterized narrated audiobook. Choose read as written or Study edition, optionally clean print clutter, listen chapter by chapter and download M4B or ZIP. It is free with a Google account and has no audiobook usage quota."
+          }
         }
       ]
     }
@@ -276,6 +284,7 @@ try {
             <a href="#sample">How it works <span>↗</span></a>
             <a href="#sample">Sample lesson <span>↗</span></a>
             <a href="./mcq/">MCQ Library <span>↗</span></a>
+            <a href="{{APP_BASE}}/audiobooks/">Audiobooks <span>↗</span></a>
             <a href="{{APP_BASE}}/file-share/">File share <span>↗</span></a>
             <a href="./blog/">Blog <span>↗</span></a>
             <a href="./pricing/">Pricing <span>↗</span></a>
@@ -292,6 +301,7 @@ try {
         <a href="#sample">Lesson</a>
         <a href="./mcq/">MCQ Library</a>
         <a href="./blog/">Blog</a>
+        <a href="{{APP_BASE}}/audiobooks/">Audiobooks</a>
         <a href="{{APP_BASE}}/file-share/">File share</a>
         <a href="./pricing/">Pricing</a>
       </nav>
@@ -441,7 +451,7 @@ try {
           <p class="zv-sec-kicker">Pricing</p>
           <h2 id="pricing-title">Free while in <em>early access.</em></h2>
         </div>
-        <p class="zv-sec-sub">No card, no subscription, no surprises. Pick the tutor workspace, jump straight into exam MCQ practice, or send files anonymously with File share.</p>
+        <p class="zv-sec-sub">No card, no subscription, no surprises. Pick the tutor workspace, jump straight into exam MCQ practice, turn any document into a narrated audiobook, or send files anonymously with File share.</p>
       </header>
       <div class="zv-plans-row">
         <article class="zv-plan-card zv-plan-card--clay">
@@ -480,6 +490,24 @@ try {
           </a>
         </article>
 
+        <article class="zv-plan-card zv-plan-card--blue">
+          <div>
+            <span class="zv-plan-badge">Zivo Audiobooks</span>
+            <h3>Any book, narrated</h3>
+            <p class="zv-plan-price">Free with sign-in</p>
+            <ul>
+              <li>Upload a PDF, Word file, EPUB or paste text</li>
+              <li>Read as written or Study edition with quick checks</li>
+              <li>AI clean-up removes indexes, contents and print clutter</li>
+              <li>Chapter player, synced transcript, M4B and ZIP downloads</li>
+            </ul>
+            <p class="zv-plan-note">Google sign-in · No audiobook quota · <a href="{{APP_BASE}}/audiobooks/">Open Audiobooks</a></p>
+          </div>
+          <a class="zv-plan-go" href="{{APP_BASE}}/audiobooks/" aria-label="Open Zivo Audiobooks">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+          </a>
+        </article>
+
         <article class="zv-plan-card zv-plan-card--ochre">
           <div>
             <span class="zv-plan-badge">Zivo File share</span>
@@ -510,6 +538,7 @@ try {
             <a href="./faq/">All questions and answers →</a>
             <a href="./compare/">See how Zivo compares →</a>
             <a href="./mcq/">Browse MCQ explainers →</a>
+            <a href="{{APP_BASE}}/audiobooks/">Try Audiobooks →</a>
             <a href="{{APP_BASE}}/file-share/">Try File share →</a>
           </p>
         </div>
@@ -549,6 +578,10 @@ try {
           <details>
             <summary>Is Zivo File share free and anonymous?</summary>
             <div class="zv-faq-a">Yes. Zivo File share is a standalone tool for sending up to 1 GB of files with one link. No account, sign-in, email or name is needed, and the files delete automatically after 2 hours.</div>
+          </details>
+          <details>
+            <summary>Does Zivo make narrated audiobooks?</summary>
+            <div class="zv-faq-a">Yes. Zivo Audiobooks is a standalone studio that turns a PDF, Word file, EPUB, saved source or pasted text into a chapterized narrated audiobook. Choose read as written or Study edition, optionally clean print clutter, listen chapter by chapter and download M4B or ZIP. It is free with a Google account and has no audiobook usage quota.</div>
           </details>
         </div>
       </div>
@@ -592,7 +625,9 @@ try {
           <li><a href="./blog/">Blog</a></li>
           <li><a href="./mcq/">MCQ explainers</a></li>
           <li><a href="{{APP_BASE}}/notes/">Notes studio</a></li>
+          <li><a href="{{APP_BASE}}/audiobooks/">Audiobooks</a></li>
           <li><a href="{{APP_BASE}}/file-share/">File share</a></li>
+          <li><a href="{{APP_BASE}}/tools/">All tools</a></li>
           <li><a href="./pricing/">Pricing</a></li>
           <li><a href="./faq/">FAQs</a></li>
         </ul>

@@ -488,6 +488,37 @@ class ImageOcrTests(unittest.TestCase):
                 self.assertIn("energy", r["text"].lower())
 
     @unittest.skipUnless(
+        HAS_PIL and shutil.which("tesseract"),
+        "multi-line image OCR test needs Pillow and tesseract",
+    )
+    def test_sparse_multiline_image_keeps_all_lines(self):
+        img = Image.new("RGB", (1280, 860), "white")
+        draw = ImageDraw.Draw(img)
+        font = None
+        for path in (
+            "/System/Library/Fonts/Supplemental/Arial.ttf",
+            "/System/Library/Fonts/Helvetica.ttc",
+            "/Library/Fonts/Arial.ttf",
+        ):
+            try:
+                font = ImageFont.truetype(path, 56)
+                break
+            except Exception:
+                continue
+        if font is None:
+            font = ImageFont.load_default()
+        for i, line in enumerate(("2x + 5 = 13", "2x = 18", "x = 9")):
+            draw.text((120, 180 + i * 130), line, fill="black", font=font)
+        buf = io.BytesIO()
+        img.save(buf, "PNG")
+        r = fi.extract_text("whiteboard.png", "image/png", buf.getvalue())
+        self.assertTrue(r["ok"], r.get("error"))
+        flat = r["text"].replace(" ", "")
+        self.assertIn("13", flat)
+        self.assertIn("18", flat)
+        self.assertIn("9", flat)
+
+    @unittest.skipUnless(
         HAS_PIL and shutil.which("tesseract") and shutil.which("sips"),
         "HEIC test needs Pillow, tesseract and sips",
     )

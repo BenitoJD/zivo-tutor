@@ -123,31 +123,6 @@ class StudyChatPureTests(unittest.TestCase):
                 self.assertTrue(card["front"] and card["back"])
             self.assertTrue(no_long_dashes(json.dumps(deck)))
 
-    def test_quick_check_randomizes_correct_answer_position(self):
-        pi_quiz = {
-            "question": "What captures light energy in chloroplasts?",
-            "options": ["Chlorophyll", "Glucose", "Oxygen", "Nitrogen"],
-            "answer": 0,
-            "explanation": "Chlorophyll absorbs light energy for photosynthesis.",
-        }
-        with mock.patch.object(study_chat, "_pi_complete", return_value=json.dumps(pi_quiz)):
-            seen = set()
-            for _ in range(160):
-                quiz, fallback = study_chat.quick_check(REPLY, QUESTION)
-                self.assertFalse(fallback)
-                self.assertEqual(quiz["options"][quiz["answer"]], "Chlorophyll")
-                self.assertEqual(sorted(quiz["options"]), sorted(pi_quiz["options"]))
-                seen.add(quiz["answer"])
-            self.assertEqual(seen, {0, 1, 2, 3})
-        with mock.patch.object(study_chat, "_pi_complete", return_value=None):
-            seen = set()
-            for _ in range(160):
-                quiz, fallback = study_chat.quick_check(REPLY, QUESTION)
-                self.assertTrue(fallback)
-                self.assertIn(quiz["answer"], range(4))
-                seen.add(quiz["answer"])
-            self.assertEqual(seen, {0, 1, 2, 3})
-
     def test_short_reply_still_returns_useful_amounts(self):
         questions, _ = study_chat.next_questions("Water boils at 100 C.", "", count=5)
         self.assertEqual(len(questions), 5)
@@ -570,7 +545,7 @@ class StudyQuickCheckTests(StudyDbBase):
         self.assertEqual(code, 200)
         self.assertFalse(body["fallback"])
         self.assertEqual(body["question"], pi_quiz["question"])
-        self.assertEqual(sorted(body["options"]), sorted(pi_quiz["options"]))
+        self.assertEqual(body["options"], pi_quiz["options"])
         self.assertNotIn("answer", body)
         self.assertNotIn("explanation", body)
 

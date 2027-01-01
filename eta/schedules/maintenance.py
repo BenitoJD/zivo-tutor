@@ -317,6 +317,13 @@ def schedule_prune() -> None:
         pass
     q_pruned = 0
     u_pruned = audio_ingest.prune_stale_uploads()
+    temp_objects_pruned = {}
+    try:
+        import upload_service
+
+        temp_objects_pruned = upload_service.cleanup_temp_objects()
+    except Exception as exc:
+        logger.warning("[eta-scheduler] temp object prune failed: %r", exc)
     state_pruned = {}
     try:
         import runtime_state
@@ -358,10 +365,13 @@ def schedule_prune() -> None:
                 tenant.reset(tokens)
     except Exception as exc:
         logger.warning("[eta-scheduler] webhook prune failed: %r", exc)
-    if eta_pruned["jobs"] or eta_pruned["executions"] or u_pruned or state_pruned or chat_events_pruned or webhooks_pruned or workers_pruned or healing_actions_pruned:
+    if (eta_pruned["jobs"] or eta_pruned["executions"] or u_pruned or state_pruned or
+            chat_events_pruned or webhooks_pruned or workers_pruned or healing_actions_pruned or
+            temp_objects_pruned.get("deleted")):
         logger.info(
-            "[eta-scheduler] pruned eta=%s stale_uploads=%d state=%s chat_events=%d webhooks=%d workers=%d healing_actions=%d",
-            eta_pruned, u_pruned, state_pruned, chat_events_pruned, webhooks_pruned, workers_pruned, healing_actions_pruned,
+            "[eta-scheduler] pruned eta=%s stale_uploads=%d temp_objects=%s state=%s chat_events=%d webhooks=%d workers=%d healing_actions=%d",
+            eta_pruned, u_pruned, temp_objects_pruned, state_pruned, chat_events_pruned, webhooks_pruned,
+            workers_pruned, healing_actions_pruned,
         )
 
 

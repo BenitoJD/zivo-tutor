@@ -272,6 +272,16 @@ def handle_get(handler: Any, path: str) -> bool:
         except Exception:
             _json(handler, 503, {"ok": False, "error": "Could not verify attempt chain."})
         return True
+    if path == "/api/shares":
+        if not _api_rate_check(handler, "share_list", schema):
+            return True
+        try:
+            shares = sharing.list_artifact_shares(include_inactive=True)
+            reports = sharing.list_report_shares(include_inactive=True)
+            _json(handler, 200, {"ok": True, "shares": shares, "reports": reports})
+        except Exception:
+            _json(handler, 503, {"ok": False, "error": "Could not load share links."})
+        return True
     if path == "/api/report/shares":
         if not _api_rate_check(handler, "share_list", schema):
             return True

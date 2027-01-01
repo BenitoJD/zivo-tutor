@@ -59,6 +59,18 @@
       "description": "Send files anonymously up to 1 GB with a 2-hour link"
     },
     {
+      "name": "Zivo Tools",
+      "short_name": "Tools",
+      "url": "/tools/",
+      "description": "Browse every standalone Zivo study and creation tool"
+    },
+    {
+      "name": "Zivo Audiobooks",
+      "short_name": "Audiobooks",
+      "url": "/audiobooks/",
+      "description": "Turn a document or text into a narrated audiobook"
+    },
+    {
       "name": "Study library",
       "short_name": "Library",
       "url": "/?page=library",

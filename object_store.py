@@ -306,6 +306,75 @@ def list_keys(prefix: str = "", *, bucket: Optional[str] = None, limit: int = 10
     return out
 
 
+def list_entries(prefix: str = "", *, bucket: Optional[str] = None,
+                 limit: int = 100000) -> List[tuple]:
+    """List objects with last-modified epoch seconds: [(key, mtime), ...]."""
+    pref = str(prefix or "").lstrip("/")
+    bkt = (bucket or bucket_name()).strip()
+    if bkt:
+        client = _get_s3_client()
+        out: List[tuple] = []
+        token = None
+        while len(out) < limit:
+            kwargs = {"Bucket": bkt, "Prefix": pref, "MaxKeys": min(1000, limit - len(out))}
+            if token:
+                kwargs["ContinuationToken"] = token
+            resp = client.list_objects_v2(**kwargs)
+            for item in resp.get("Contents") or []:
+                key = item.get("Key")
+                if not key:
+                    continue
+                modified = item.get("LastModified")
+                try:
+                    mtime = float(modified.timestamp()) if modified is not None else 0.0
+                except Exception:
+                    mtime = 0.0
+                out.append((str(key), mtime))
+            if not resp.get("IsTruncated"):
+                break
+            token = resp.get("NextContinuationToken")
+        return out
+    base = local_root()
+    if not base.is_dir():
+        return []
+    out = []
+    for path in sorted(base.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(base).as_posix()
+        if pref and not rel.startswith(pref):
+            continue
+        try:
+            mtime = float(path.stat().st_mtime)
+        except OSError:
+            mtime = 0.0
+        out.append((rel, mtime))
+        if len(out) >= limit:
+            break
+    return out
+
+
+def prune_prefix(prefix: str, *, max_age_sec: float, bucket: Optional[str] = None,
+                 now: Optional[float] = None) -> int:
+    """Delete objects under a prefix older than max_age_sec; returns deleted count."""
+    import time as _time
+
+    pref = str(prefix or "").lstrip("/")
+    if not pref:
+        return 0
+    cutoff = float(now if now is not None else _time.time()) - max(0.0, float(max_age_sec))
+    removed = 0
+    for key, mtime in list_entries(pref, bucket=bucket):
+        if mtime <= 0 or mtime > cutoff:
+            continue
+        try:
+            if delete(key, bucket=bucket):
+                removed += 1
+        except Exception as exc:
+            logger.warning("[object-store] prune failed for %s: %r", key, exc)
+    return removed
+
+
 def presign_get(key: str, *, expires_sec: int = 3600, bucket: Optional[str] = None) -> Optional[str]:
     clean = _clean_key(key)
     bkt = (bucket or bucket_name()).strip()

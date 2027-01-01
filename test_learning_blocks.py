@@ -302,18 +302,6 @@ class QuizTests(unittest.TestCase):
         self.assertEqual([c > 0 for c in counts], [True, True, True, True])
         self.assertTrue(all(c < 150 for c in counts), counts)
 
-    def test_shuffle_quiz_options_supports_five_and_multi_and_keeps_fixed_formats(self):
-        rng = random.Random(17)
-        five = {'question': 'Pick one.', 'options': ['A', 'B', 'C', 'D', 'E'], 'answer': 4}
-        shuffled = shuffle_quiz_options(five, rng=rng)
-        self.assertEqual(shuffled['options'][shuffled['answer']], 'E')
-        self.assertEqual(sorted(shuffled['options']), ['A', 'B', 'C', 'D', 'E'])
-        multi = {'question': 'Pick all.', 'options': ['A', 'B', 'C', 'D'], 'answer': [0, 2]}
-        shuffled_m = shuffle_quiz_options(multi, rng=rng)
-        self.assertEqual(sorted(shuffled_m['options'][i] for i in shuffled_m['answer']), ['A', 'C'])
-        fixed = dict(GOOD_QUIZ, format='statement_based')
-        self.assertEqual(shuffle_quiz_options(fixed, rng=rng), fixed)
-
     def test_instruction_tells_model_to_vary_answer_position_and_avoid_letters(self):
         low = block_instructions().lower()
         self.assertIn('vary the correct answer position', low)

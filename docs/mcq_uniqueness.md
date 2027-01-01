@@ -49,7 +49,7 @@ whole workspace question bank, not just the current topic or pack.
 - `mcq_studio.parse_chunk_reply` checks generated candidates against existing
   items and earlier candidates in the same reply, with acceptance metadata.
 - `mcq_studio.select_items` applies the same gate while ranking and choosing
-  candidates and randomly shuffling option order for shuffleable formats.
+  candidates and balancing answer positions.
 - `catalog_supply._publish_items` re-runs the gate inside the publish
   transaction under a global advisory lock, so concurrent workers cannot insert
   twins in different topics. Accepted catalog items store their uniqueness

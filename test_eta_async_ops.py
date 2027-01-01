@@ -887,6 +887,7 @@ class EtaAsyncOpsTests(unittest.TestCase):
             ("tutor_app.py", "api_practice_block"),
             ("tutor_app.py", "api_plan_generate"),
             ("tutor_app.py", "api_recap_create"),
+            ("tutor_app.py", "api_whiteboard_check"),
             ("tutor_app.py", "api_hook_test"),
             ("tutor_app.py", "api_lms_feed_refresh"),
             ("tutor_app.py", "api_data_backup"),

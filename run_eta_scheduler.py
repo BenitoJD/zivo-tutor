@@ -24,6 +24,13 @@ def main() -> int:
     history_db.init_db()
     ensure_tables()
     central_scheduler.ensure_tables()
+    try:
+        import upload_service
+
+        upload_service.cleanup_temp_objects()
+        upload_service.cleanup_local_upload_temp_files()
+    except Exception:
+        pass
     if str(os.environ.get("ZIVO_WORKER_BACKFILL", "1")).strip().lower() not in ("0", "false", "no", "off"):
         central_scheduler.backfill_all()
     # Push-woken fan-out: enqueue zivo.webhook.deliver onto eta-io (no HTTP inside scheduler).

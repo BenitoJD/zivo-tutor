@@ -7,6 +7,7 @@ import re
 import unittest
 from pathlib import Path
 
+import audiobooks_surface
 import file_share_surface
 import mcq_surface
 
@@ -50,6 +51,7 @@ class AccessibilityAndSeoContractTests(unittest.TestCase):
             ROOT / "web" / "index.html", ROOT / "web" / "login.html",
             ROOT / "web" / "mcq" / "landing.html", ROOT / "web" / "mcq" / "app.html",
             ROOT / "web" / "notes" / "landing.html", ROOT / "web" / "notes" / "app.html",
+            ROOT / "web" / "audiobooks" / "landing.html", ROOT / "web" / "audiobooks" / "app.html",
             ROOT / "web" / "file-share" / "landing.html", ROOT / "web" / "file-share" / "app.html",
         ]
         for path in files:
@@ -128,6 +130,8 @@ class AccessibilityAndSeoContractTests(unittest.TestCase):
         self.assertIn("{{SITE_BASE}}/mcq/", llms)
         self.assertIn("Zivo File share", llms)
         self.assertIn("{{APP_BASE}}/file-share/", llms)
+        self.assertIn("Zivo Audiobooks", llms)
+        self.assertIn("{{APP_BASE}}/audiobooks/", llms)
         for path in list(SITE.rglob("*.html")):
             if path.name == "404.html":
                 continue
@@ -200,6 +204,37 @@ class AccessibilityAndSeoContractTests(unittest.TestCase):
         fs_html = file_share_surface.render_landing(
             app_base="https://zivo.fyi", site_base="https://zivo.fyi/site")
         self.assertNotIn("<aside", fs_html)
+        ab_landing = (ROOT / "web" / "audiobooks" / "landing.html").read_text(encoding="utf-8")
+        self.assertIn('<a class="ab-skip" href="#main">Skip to content</a>', ab_landing)
+        self.assertIn('<main id="main">', ab_landing)
+        self.assertEqual(ab_landing.count("<h1"), 1)
+        self.assertNotIn("<aside", ab_landing)
+        ab_app = (ROOT / "web" / "audiobooks" / "app.html").read_text(encoding="utf-8")
+        self.assertIn('<a class="ab-skip" href="#pageAudiobooks">Skip to audiobooks</a>', ab_app)
+        self.assertIn('data-surface="audiobooks"', ab_app)
+        self.assertIn('id="pageAudiobooks"', ab_app)
+        self.assertNotIn("historySidebar", ab_app)
+        self.assertNotIn("composer-wrap", ab_app)
+        ab_html = audiobooks_surface.render_landing(
+            app_base="https://zivo.fyi", site_base="https://zivo.fyi/site")
+        self.assertNotIn("<aside", ab_html)
+        self.assertIn('<meta property="og:image:width" content="1200">', ab_html)
+        self.assertIn('<meta property="og:image:height" content="630">', ab_html)
+        self.assertIn('<meta property="og:image:alt"', ab_html)
+        self.assertIn('<meta name="twitter:image:alt"', ab_html)
+        self.assertIn('<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="https://zivo.fyi/site/llms.txt">', ab_html)
+        ab_nodes = jsonld_nodes(ab_html)
+        ab_types = [n.get("@type") for n in ab_nodes]
+        for expected in ("Organization", "Person", "WebSite", "WebApplication", "WebPage", "BreadcrumbList", "FAQPage"):
+            self.assertIn(expected, ab_types)
+        ab_webapp = next(n for n in ab_nodes if n.get("@type") == "WebApplication")
+        self.assertEqual(ab_webapp["url"], "https://zivo.fyi/audiobooks/")
+        self.assertTrue(ab_webapp.get("featureList"))
+        self.assertEqual(ab_webapp["offers"]["price"], "0")
+        ab_page = next(n for n in ab_nodes if n.get("@type") == "WebPage")
+        self.assertEqual(ab_page.get("inLanguage"), "en")
+        self.assertIn("speakable", ab_page)
+        self.assertEqual(ab_page["mainEntity"], {"@id": "https://zivo.fyi/audiobooks/#faq"})
         self.assertIn('<meta property="og:image:width" content="1200">', fs_html)
         self.assertIn('<meta property="og:image:height" content="630">', fs_html)
         self.assertIn('<meta property="og:image:alt"', fs_html)

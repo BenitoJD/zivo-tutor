@@ -1,0 +1,18 @@
+/* Workspace embed mode used by standalone tool shells (/?page=<id>&tool_embed=1).
+   Hides all workspace chrome so only the selected app page is visible. */
+html[data-tool-embed="1"] body { background: var(--bg, #f6f5f0) !important; overflow: auto !important; }
+html[data-tool-embed="1"] #historySidebar,
+html[data-tool-embed="1"] .history-backdrop,
+html[data-tool-embed="1"] .topbar,
+html[data-tool-embed="1"] #mobilePageStrip,
+html[data-tool-embed="1"] #mobileTabBar,
+html[data-tool-embed="1"] #zsMobileTabBar,
+html[data-tool-embed="1"] #mainContent,
+html[data-tool-embed="1"] .composer-wrap,
+html[data-tool-embed="1"] #skipToContent,
+html[data-tool-embed="1"] #welcome,
+html[data-tool-embed="1"] #thread { display: none !important; }
+html[data-tool-embed="1"] #workspacePages,
+html[data-tool-embed="1"] .workspace-pages { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+html[data-tool-embed="1"] .app-page { max-width: 1180px !important; margin: 0 auto !important; padding: 20px clamp(14px, 2.2vw, 28px) 40px !important; min-height: 0 !important; }
+html[data-tool-embed="1"] .zs-page-head, html[data-tool-embed="1"] .page-head { margin-top: 0 !important; }

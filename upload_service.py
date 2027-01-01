@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import os
 import time
 from typing import Any, Dict, Tuple
 
@@ -12,6 +13,93 @@ import history_db
 logger = logging.getLogger(__name__)
 
 UPLOAD_EXTRACT_CHARS = 200000
+# Temporary object prefixes that hold raw uploads/payloads only until a worker
+# extracts their text. They must never retain the original file after the job.
+TEMP_OBJECT_PREFIXES = (
+    "upload-tmp/",
+    "ingest-tmp/",
+    "asr-tmp/",
+    "eta-tmp/",
+    "dag-tmp/",
+    "restore-tmp/",
+    "audio-uploads/",
+)
+DEFAULT_TEMP_OBJECT_TTL_SEC = 6 * 3600
+
+
+def temp_object_ttl_sec() -> float:
+    raw = str(os.environ.get("ZIVO_TEMP_OBJECT_TTL_SEC") or "").strip()
+    try:
+        value = float(raw) if raw else float(DEFAULT_TEMP_OBJECT_TTL_SEC)
+    except (TypeError, ValueError):
+        value = float(DEFAULT_TEMP_OBJECT_TTL_SEC)
+    return max(300.0, min(value, 7 * 86400.0))
+
+
+def cleanup_local_upload_temp_files(max_age_sec: float | None = None, *, now: float | None = None) -> int:
+    """Remove abandoned raw upload/extraction temp files from local temp storage."""
+    import glob
+    import tempfile
+
+    ttl = float(max_age_sec) if max_age_sec is not None else temp_object_ttl_sec()
+    cutoff = float(now if now is not None else time.time()) - max(0.0, ttl)
+    bases = {os.path.abspath(tempfile.gettempdir())}
+    try:
+        import audio_ingest
+
+        bases.add(os.path.abspath(audio_ingest.upload_dir()))
+    except Exception:
+        pass
+    patterns = (
+        "zivo-upload-*", "zivo_ingest*", "zivo_ingest_*", "zivo_audio_up*",
+        "zivo-restore-*", "zivo-restore_*", "zivo-fileshare-*",
+        "zivo_ab_synth_*", "zivo-asr-*",
+    )
+    removed = 0
+    seen = set()
+    for base in bases:
+        for pattern in patterns:
+            for raw in glob.glob(os.path.join(base, pattern)):
+                if raw in seen:
+                    continue
+                seen.add(raw)
+                try:
+                    if os.path.isdir(raw):
+                        if os.path.getmtime(raw) <= cutoff:
+                            import shutil
+
+                            shutil.rmtree(raw, ignore_errors=True)
+                            removed += 1
+                    elif os.path.isfile(raw) and os.path.getmtime(raw) <= cutoff:
+                        os.remove(raw)
+                        removed += 1
+                except OSError:
+                    continue
+    return removed
+
+
+def cleanup_temp_objects(max_age_sec: float | None = None, *, now: float | None = None) -> Dict[str, Any]:
+    """Delete stale raw upload/payload objects left in temporary object prefixes.
+
+    Normal jobs delete their staged object as soon as extraction finishes or the
+    job reaches a terminal state. This sweeper clears crash/cancel residue and
+    any old uploads left by earlier releases.
+    """
+    import object_store
+
+    ttl = float(max_age_sec) if max_age_sec is not None else temp_object_ttl_sec()
+    removed: Dict[str, int] = {}
+    total = 0
+    for prefix in TEMP_OBJECT_PREFIXES:
+        try:
+            count = int(object_store.prune_prefix(prefix, max_age_sec=ttl, now=now) or 0)
+        except Exception as exc:
+            logger.warning("[upload] temp object cleanup failed for %s: %r", prefix, exc)
+            count = 0
+        if count:
+            removed[prefix.rstrip("/")] = count
+            total += count
+    return {"ok": True, "deleted": total, "prefixes": removed, "ttl_sec": ttl}
 
 
 def _store_attachment(filename: str, text: str, meta: Dict[str, Any], fmt: str, *,

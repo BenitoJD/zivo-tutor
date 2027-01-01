@@ -9002,6 +9002,12 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
 <!-- Simple study shell + unified warm studio theme loaded statically so first paint matches across Zivo. -->
 <link rel="stylesheet" href="/features/simple_study.css">
 <link rel="stylesheet" href="/features/studio_theme.css">
+<link rel="stylesheet" href="/tools/assets/tool-embed.css">
+<script>
+try {
+  if (/(?:^|[?&])tool_embed=1(?:&|$)/.test(location.search || '')) document.documentElement.setAttribute('data-tool-embed', '1');
+} catch (e) {}
+</script>
 <script src="/features/simple_study.js" defer></script>
 </head>
 <body data-page="tutor" class="voice-off" data-zs-simple="1">
@@ -9068,7 +9074,7 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
       <span class="side-nav-label">Explore</span>
       <span class="side-nav-key" aria-hidden="true">E</span>
     </button>
-    <button type="button" class="side-nav-item" data-page-link="review" title="Review (G then V)">
+    <button type="button" class="side-nav-item" data-page-link="review" data-href="/review/" title="Review (G then V)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12a7.5 7.5 0 1 1 2.2 5.3"/><path d="M4.2 17.2v-4.6h4.6"/><path d="M9 12.2l2.1 2.1 4-4.4"/></svg></span>
       <span class="side-nav-label">Review</span>
       <span id="sideNavReviewBadge" class="side-nav-badge" hidden>0</span><span class="side-nav-key" aria-hidden="true">V</span>
@@ -9086,32 +9092,32 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
       <span class="side-nav-label">Audiobooks</span>
       <span class="side-nav-key" aria-hidden="true">B</span>
     </button>
-    <button type="button" class="side-nav-item" data-page-link="diagrams" title="Diagrams (G then G)">
+    <button type="button" class="side-nav-item" data-page-link="diagrams" data-href="/diagrams/" title="Diagrams (G then G)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="8" width="6" height="8" rx="1.6"/><rect x="14.6" y="4.6" width="6" height="6.4" rx="1.6"/><rect x="14.6" y="13" width="6" height="6.4" rx="1.6"/><path d="M9.4 10.4h2.6l2.6-2.9M11.4 13.2l3.2 2.8"/></svg></span>
       <span class="side-nav-label" data-i18n="nav.diagrams">Diagrams</span>
       <span class="side-nav-key" aria-hidden="true">G</span>
     </button>
-    <button type="button" class="side-nav-item" data-page-link="numbers" title="Number memory (G then N)">
+    <button type="button" class="side-nav-item" data-page-link="numbers" data-href="/numbers/" title="Number memory (G then N)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4.5" width="7" height="6.5" rx="1.8"/><rect x="13" y="4.5" width="7" height="6.5" rx="1.8"/><rect x="4" y="13" width="7" height="6.5" rx="1.8"/><path d="M13.6 15.1l2 2.2 4.2-4.6"/></svg></span>
       <span class="side-nav-label" data-i18n="nav.numbers">Number memory</span>
       <span class="side-nav-key" aria-hidden="true">N</span>
     </button>
-    <button type="button" class="side-nav-item" data-page-link="library" title="Study library (G then L)">
+    <button type="button" class="side-nav-item" data-page-link="library" data-href="/library/" title="Study library (G then L)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15.5H7.5A2.5 2.5 0 0 0 5 21V5.5Z"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19"/><path d="M9 7.5h6"/></svg></span>
       <span class="side-nav-label" data-i18n="nav.library">Study library</span>
       <span class="side-nav-key" aria-hidden="true">L</span>
     </button>
-    <button type="button" class="side-nav-item" data-page-link="sources" title="Sources (G then F)">
+    <button type="button" class="side-nav-item" data-page-link="sources" data-href="/sources/" title="Sources (G then F)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 7.4A2.2 2.2 0 0 1 6.4 5.2h3.4l1.8 2h6A2.2 2.2 0 0 1 19.8 9.4v7.2a2.2 2.2 0 0 1-2.2 2.2H6.4a2.2 2.2 0 0 1-2.2-2.2V7.4Z"/><path d="M8.4 12.4h7.2M8.4 15.4h4.6"/></svg></span>
       <span class="side-nav-label" data-i18n="nav.sources">Sources</span>
       <span class="side-nav-key" aria-hidden="true">F</span>
     </button>
-    <button type="button" class="side-nav-item" data-page-link="practice" title="Practice (G then R)">
+    <button type="button" class="side-nav-item" data-page-link="practice" data-href="/practice/" title="Practice (G then R)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v15.2l-3.4-2.1-3.6 2.2-3.6-2.2L5 19.7V4.5Z"/><path d="M9 9.2h6M9 12.6h4"/></svg></span>
       <span class="side-nav-label" data-i18n="nav.practice">Practice</span>
       <span class="side-nav-key" aria-hidden="true">R</span>
     </button>
-    <button type="button" class="side-nav-item" data-page-link="plan" title="Plan (G then C)">
+    <button type="button" class="side-nav-item" data-page-link="plan" data-href="/plan/" title="Plan (G then C)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M8 3.2v4M16 3.2v4M4 10h16"/><path d="M8.5 14h2M13.5 14h2M8.5 17h2"/></svg></span>
       <span class="side-nav-label">Plan</span>
       <span class="side-nav-key" aria-hidden="true">C</span>
@@ -9126,7 +9132,7 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
       <span class="side-nav-label">Jobs</span>
       <span id="sideNavJobsBadge" class="side-nav-badge" hidden>0</span><span class="side-nav-key" aria-hidden="true">Q</span>
     </button>
-    <button type="button" class="side-nav-item" data-page-link="vocabulary" title="Vocabulary (G then U)">
+    <button type="button" class="side-nav-item" data-page-link="vocabulary" data-href="/vocabulary/" title="Vocabulary (G then U)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h14v15H5z"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg></span>
       <span class="side-nav-label">Vocabulary</span>
       <span class="side-nav-key" aria-hidden="true">U</span>
@@ -9138,12 +9144,12 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
   </div>
   <div class="side-nav-group">
     <div class="side-nav-group-label" aria-hidden="true">Create</div>
-    <button type="button" class="side-nav-item" data-page-link="writing" title="Writing coach (G then W)">
+    <button type="button" class="side-nav-item" data-page-link="writing" data-href="/writing/" title="Writing coach (G then W)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 19.2l3.8-.9L19 7.9a2.05 2.05 0 0 0-2.9-2.9L5.7 15.4l-.9 3.8Z"/><path d="M14.6 6.5l2.9 2.9"/><path d="M12.2 19.2h6.6"/></svg></span>
       <span class="side-nav-label" data-i18n="nav.writing">Writing coach</span>
       <span class="side-nav-key" aria-hidden="true">W</span>
     </button>
-    <button type="button" class="side-nav-item" data-page-link="speaking" title="Speaking lab (G then D)">
+    <button type="button" class="side-nav-item" data-page-link="speaking" data-href="/speaking/" title="Speaking lab (G then D)">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v3M8 8v11M12 5v14M16 9v9M20 11v5"/></svg></span>
       <span class="side-nav-label" data-i18n="nav.speaking">Speaking lab</span>
       <span class="side-nav-key" aria-hidden="true">D</span>
@@ -9865,6 +9871,15 @@ function isThemeMenuOpen() { const m = $('themeMenu'); return !!(m && !m.hidden)
     });
   }
   applyTheme(false);
+  if (document.documentElement.getAttribute('data-tool-embed') === '1') {
+    window.addEventListener('message', function (ev) {
+      if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== 'zivo-theme-sync') return;
+      var next = ev.data.pref;
+      if (THEME_PREFS.indexOf(next) < 0) return;
+      themePref = next;
+      applyTheme(false);
+    });
+  }
 })();
 if (themeMq && themeMq.addEventListener) themeMq.addEventListener('change', () => { if (themePref === 'auto') startSmoothTransition(() => applyTheme(false), 'theme'); });
 let toastTimer = 0;
@@ -14553,6 +14568,18 @@ async function openHistorySession(id, opts) {
   setState('idle');
   updateSend();
   if (opts.highlightMessageId) highlightMessageInThread(opts.highlightMessageId);
+  try {
+    const rawQuiz = sessionStorage.getItem('zivo-embed-chat-quiz');
+    if (rawQuiz) {
+      sessionStorage.removeItem('zivo-embed-chat-quiz');
+      const pendingQuiz = JSON.parse(rawQuiz);
+      if (pendingQuiz && String(pendingQuiz.id || '') === String(id)) {
+        setTimeout(function () {
+          try { askFollowUp('Quiz me on "' + String(pendingQuiz.title || 'that idea').slice(0, 90) + '" with one quick check. Keep it focused on the main idea.'); } catch (e) {}
+        }, 160);
+      }
+    }
+  } catch (e) {}
   try { input.focus({ preventScroll: true }); } catch (e) {}
 }
 function newChat() {
@@ -15219,6 +15246,7 @@ function renderWritingPanel() {
       load.append(dot, document.createTextNode('Gathering your messages…'));
       body.appendChild(load);
     }
+    if (typeof renderWritingPage === 'function') renderWritingPage();
     return;
   }
 
@@ -15241,6 +15269,7 @@ function renderWritingPanel() {
   if (!hasMessages) {
     body.appendChild(writingEmptyState('Nothing to review yet', WRITING_EMPTY_TEXT, WRITING_PEN_SVG));
     if (foot) { foot.hidden = true; foot.textContent = ''; }
+    if (typeof renderWritingPage === 'function') renderWritingPage();
     return;
   }
 
@@ -19367,20 +19396,20 @@ function getCmdkItems() {
     { id: 'page-tutor', group: 'Pages', title: 'Tutor', hint: 'Home, chat and voice', keys: ['G', 'H'], icon: 'tutor', run: function() { navigatePage('tutor'); } },
     { id: 'page-today', group: 'Pages', title: 'Today', hint: 'Daily snapshot, next step and Today\'s three', keys: ['G', 'T'], icon: 'today', run: function() { navigatePage('today'); } },
     { id: 'page-explore', group: 'Pages', title: 'Explore', hint: 'Curated study prompts for explaining, practice and planning', keys: ['G', 'E'], icon: 'explore', run: function() { navigatePage('explore'); } },
-    { id: 'page-review', group: 'Pages', title: 'Review', hint: 'Due queue, learning ledger and mastery by topic', keys: ['G', 'V'], icon: 'review', run: function() { navigatePage('review'); } },
+    { id: 'page-review', group: 'Pages', title: 'Review', hint: 'Due queue, learning ledger and mastery by topic', keys: ['G', 'V'], icon: 'review', run: function() { window.location.href = '/review/'; } },
     { id: 'page-notes', group: 'Pages', title: 'Notes studio', hint: 'Turn YouTube lectures, PDFs or text into handwritten notes, revision sheets, flashcards and quizzes', keys: ['G', 'J'], icon: 'notes', run: function() { navigatePage('notes'); } },
     { id: 'page-audiobooks', group: 'Pages', title: 'Audiobooks', hint: 'Turn a PDF, Word file or any text into a narrated audiobook and download it', keys: ['G', 'B'], icon: 'audiobooks', run: function() { navigatePage('audiobooks'); } },
-    { id: 'page-diagrams', group: 'Pages', title: 'Diagrams', hint: 'Clear diagrams and cartoon explainers from prompts, notes or sources', keys: ['G', 'G'], icon: 'diagrams', run: function() { navigatePage('diagrams'); } },
-    { id: 'page-numbers', group: 'Pages', title: 'Number memory', hint: '00-99 peg table, number story encoder and drills', keys: ['G', 'N'], icon: 'numbers', run: function() { navigatePage('numbers'); } },
-    { id: 'page-library', group: 'Pages', title: 'Study library', hint: 'Saved flashcards, diagrams, quizzes and code reviews', keys: ['G', 'L'], icon: 'library', run: function() { navigatePage('library'); } },
-    { id: 'page-sources', group: 'Pages', title: 'Sources', hint: 'Source shelf: persistent documents, collections and previews', keys: ['G', 'F'], icon: 'sources', run: function() { navigatePage('sources'); } },
-    { id: 'page-practice', group: 'Pages', title: 'Practice hub', hint: 'Question bank, quiz packs, study plan, mock exams and Anki export', keys: ['G', 'R'], icon: 'practice', run: function() { navigatePage('practice'); } },
-    { id: 'page-plan', group: 'Pages', title: 'Plan', hint: 'Study plan, deadlines and calendar feed', keys: ['G', 'C'], icon: 'plan', run: function() { navigatePage('plan'); } },
+    { id: 'page-diagrams', group: 'Pages', title: 'Diagrams', hint: 'Clear diagrams and cartoon explainers from prompts, notes or sources', keys: ['G', 'G'], icon: 'diagrams', run: function() { window.location.href = '/diagrams/'; } },
+    { id: 'page-numbers', group: 'Pages', title: 'Number memory', hint: '00-99 peg table, number story encoder and drills', keys: ['G', 'N'], icon: 'numbers', run: function() { window.location.href = '/numbers/'; } },
+    { id: 'page-library', group: 'Pages', title: 'Study library', hint: 'Saved flashcards, diagrams, quizzes and code reviews', keys: ['G', 'L'], icon: 'library', run: function() { window.location.href = '/library/'; } },
+    { id: 'page-sources', group: 'Pages', title: 'Sources', hint: 'Source shelf: persistent documents, collections and previews', keys: ['G', 'F'], icon: 'sources', run: function() { window.location.href = '/sources/'; } },
+    { id: 'page-practice', group: 'Pages', title: 'Practice hub', hint: 'Question bank, quiz packs, study plan, mock exams and Anki export', keys: ['G', 'R'], icon: 'practice', run: function() { window.location.href = '/practice/'; } },
+    { id: 'page-plan', group: 'Pages', title: 'Plan', hint: 'Study plan, deadlines and calendar feed', keys: ['G', 'C'], icon: 'plan', run: function() { window.location.href = '/plan/'; } },
     { id: 'page-progress', group: 'Pages', title: 'Progress', hint: 'Weekly activity, reports and practice stats', keys: ['G', 'P'], icon: 'progress', run: function() { navigatePage('progress'); } },
     { id: 'page-jobs', group: 'Pages', title: 'Jobs', hint: 'Track progress, cancel running work and open finished items', keys: ['G', 'Q'], icon: 'jobs', run: function() { navigatePage('jobs'); } },
-    { id: 'page-vocabulary', group: 'Pages', title: 'Vocabulary', hint: 'Saved words with spaced repetition and source links', keys: ['G', 'U'], icon: 'vocabulary', run: function() { navigatePage('vocabulary'); } },
-    { id: 'page-writing', group: 'Pages', title: 'Writing coach', hint: 'Grammar fixes, clearer versions and tips', keys: ['G', 'W'], icon: 'writing', run: function() { navigatePage('writing'); } },
-    { id: 'page-speaking', group: 'Pages', title: 'Speaking lab', hint: 'Words per minute, pace chart and recent turns', keys: ['G', 'D'], icon: 'speaking', run: function() { navigatePage('speaking'); } },
+    { id: 'page-vocabulary', group: 'Pages', title: 'Vocabulary', hint: 'Saved words with spaced repetition and source links', keys: ['G', 'U'], icon: 'vocabulary', run: function() { window.location.href = '/vocabulary/'; } },
+    { id: 'page-writing', group: 'Pages', title: 'Writing coach', hint: 'Grammar fixes, clearer versions and tips', keys: ['G', 'W'], icon: 'writing', run: function() { window.location.href = '/writing/'; } },
+    { id: 'page-speaking', group: 'Pages', title: 'Speaking lab', hint: 'Words per minute, pace chart and recent turns', keys: ['G', 'D'], icon: 'speaking', run: function() { window.location.href = '/speaking/'; } },
     { id: 'page-profile', group: 'Pages', title: 'Profile and memory', hint: 'About you, saved memories and goal spaces', keys: ['G', 'M'], icon: 'profile', run: function() { navigatePage('profile'); } },
     { id: 'page-account', group: 'Pages', title: 'Account', hint: 'Google account, workspace and daily usage limits', keys: ['G', 'A'], icon: 'account', run: function() { navigatePage('account'); } },
     { id: 'page-settings', group: 'Pages', title: 'Settings', hint: 'Appearance, voice, thinking depth and privacy', keys: ['G', 'S'], icon: 'settings', run: function() { navigatePage('settings'); } },
@@ -19408,6 +19437,7 @@ function getCmdkItems() {
     { id: 'action-quick5', group: 'Actions', title: 'Quick 5 practice', hint: 'Open the question bank for a fast 5-question set', icon: 'practice', run: function() { navigatePage('practice'); if (window.ZivoPractice && typeof ZivoPractice.setTab === 'function') ZivoPractice.setTab('bank'); } },
     { id: 'action-mcq', group: 'Actions', title: 'Open Zivo MCQ', hint: 'Standalone exam practice with instant answer notes', icon: 'practice', run: function() { window.location.href = '/mcq/'; } },
     { id: 'action-file-share', group: 'Actions', title: 'Open Zivo File share', hint: 'Send files anonymously with a 2-hour link', icon: 'upload', run: function() { window.location.href = '/file-share/'; } },
+    { id: 'action-all-tools-page', group: 'Actions', title: 'Open Zivo Tools', hint: 'Browse every standalone Zivo tool in one place', icon: 'explore', run: function() { window.location.href = '/tools/'; } },
     { id: 'action-focus5', group: 'Actions', title: 'Start a 5-min focus sprint', hint: 'Short count-up learning sprint', icon: 'clock', run: function() { startFocusSprint(5); } },
     { id: 'action-backup', group: 'Actions', title: 'Create a backup now', hint: 'Verified archive of your workspace data', icon: 'backup', run: function() { if (window.ZivoData && ZivoData.backupNow) ZivoData.backupNow(); } },
     ...(authAccountState.auth_enabled && authAccountState.authenticated ? [{ id: 'action-sign-out', group: 'Actions', title: 'Sign out', hint: 'Sign out of this Zivo workspace on this browser', icon: 'account', run: function() { signOutZivo(); } }] : []),
@@ -24082,6 +24112,13 @@ function prKindLabel(k) { return k === 'flashcard' ? 'Flashcard' : 'Quick check'
 
 function loadPracticePage() {
   practiceState.loaded = true;
+  try {
+    const wantedTab = sessionStorage.getItem('zivo-embed-practice-tab');
+    if (wantedTab) {
+      sessionStorage.removeItem('zivo-embed-practice-tab');
+      if (PR_TABS.some(function (t) { return t[0] === wantedTab; })) practiceState.tab = wantedTab;
+    }
+  } catch (e) {}
   prLoadTab(practiceState.tab);
 }
 function prSetTab(tab) {
@@ -26933,7 +26970,14 @@ function renderPlanPage() {
     });
   }
   const dActs = wsNode('div', 'today-actions');
-  dActs.appendChild(wsButton('Manage feeds in Practice', 'pg-btn is-sm', function () { navigatePage('practice', { noFocus: true }); setTimeout(function () { try { prSetTab('plan'); } catch (e) {} }, 80); }));
+  dActs.appendChild(wsButton('Manage feeds in Practice', 'pg-btn is-sm', function () {
+    if (window.__zsToolEmbedNav) {
+      try { sessionStorage.setItem('zivo-embed-practice-tab', 'plan'); } catch (e) {}
+      navigatePage('practice', { noFocus: true });
+      return;
+    }
+    navigatePage('practice', { noFocus: true }); setTimeout(function () { try { prSetTab('plan'); } catch (e) {} }, 80);
+  }));
   deadlines.appendChild(dActs);
   left.appendChild(deadlines);
 
@@ -29102,6 +29146,27 @@ if (initHistoryHash) {
     if (bootPage && bootPage !== 'tutor' && PAGE_META[bootPage]) navigatePage(bootPage, { noFocus: true, noHistory: true });
   } catch (e) {}
 }
+function consumeEmbedDocHandoff() {
+  if (document.documentElement.getAttribute('data-tool-embed') === '1') return;
+  let raw = '';
+  try {
+    raw = sessionStorage.getItem('zivo-embed-attach-doc') || '';
+    if (raw) sessionStorage.removeItem('zivo-embed-attach-doc');
+  } catch (e) {}
+  if (!raw) return;
+  try {
+    const doc = JSON.parse(raw);
+    if (doc && doc.id && typeof attachDocToComposer === 'function') {
+      navigatePage('tutor', { noFocus: true, noHistory: true });
+      attachDocToComposer({ id: doc.id, filename: doc.filename || 'Document', chars: Number(doc.chars) || 0 });
+    }
+  } catch (e) {}
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(consumeEmbedDocHandoff, 60); });
+} else {
+  setTimeout(consumeEmbedDocHandoff, 60);
+}
 </script>
 
 <script>
@@ -29198,6 +29263,12 @@ if (initHistoryHash) {
   });
   head.appendChild(headRow);
   head.appendChild(backBtn);
+  var allToolsLink = document.createElement('a');
+  allToolsLink.className = 'pg-btn';
+  allToolsLink.href = '/tools/';
+  allToolsLink.textContent = 'All standalone tools';
+  allToolsLink.style.marginLeft = '8px';
+  head.appendChild(allToolsLink);
   host.appendChild(head);
 
   var sectionsWrap = document.createElement('div');

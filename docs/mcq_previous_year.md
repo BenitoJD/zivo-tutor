@@ -71,6 +71,13 @@ later cycles. `catalog_ops.catalog_health()` reports `previous_year` counts unde
   filters, paper cards and one-tap practice by exam, year or paper.
 - `/site/mcq/previous-year/` renders the crawlable public shelf with CollectionPage
   and ItemList JSON-LD.
+- `/site/mcq/previous-year/<paper-slug>/` renders a readable blog-style write-up for
+  each paper (metadata, questions, options, answers, explanations and explainer links).
+  Previous-year question source links in Prep and on public explainer pages point here
+  instead of directly at the source PDF; the page keeps the original paper and answer
+  key URLs as shareable external links. Zivo never hosts or proxies the PDF itself.
+- `GET /api/prep/previous-year` paper entries include `writeup_url` for the Prep paper
+  card link.
 
 ## Configuration
 
@@ -92,7 +99,7 @@ later cycles. `catalog_ops.catalog_health()` reports `previous_year` counts unde
 `test_catalog_papers.py` covers the two-column PDF layout, numbered and bullet
 parsers, answer-key matching, URL trust filters, query seeding, live-style mock
 crawl cycles (answer key before or after paper, link discovery, deduplication),
-planner and ETA handler wiring, the previous-year scope/overview API and the
-public/app surfaces. Live verification against `iquorbit.com` UPSC Prelims 2024
+planner and ETA handler wiring, the previous-year scope/overview API, the paper
+write-up source links and the public/app surfaces. Live verification against `iquorbit.com` UPSC Prelims 2024
 published 82 answered questions, and official CBSE Class X Science 2025-26 SQP
 and marking scheme PDFs published 17 answered questions.

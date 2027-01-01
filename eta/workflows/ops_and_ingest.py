@@ -214,7 +214,6 @@ def handle_file_extract_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
     filename = str(payload.get("filename") or "document")
     mime = str(payload.get("mime") or "")
     max_chars = max(1000, min(int(payload.get("max_chars") or 180000), 400000))
-    cleanup = bool(payload.get("cleanup", True))
     if not key:
         raise ValueError("object_key is required")
     completed = False
@@ -226,7 +225,8 @@ def handle_file_extract_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
         completed = True
         return out
     finally:
-        if cleanup and (completed or is_terminal_attempt()):
+        # Extraction input objects are always temporary; never retain raw files.
+        if completed or is_terminal_attempt():
             try:
                 object_store.delete(key)
             except Exception:
@@ -248,14 +248,12 @@ def submit_file_extract_job(
     import object_store
 
     key = str(object_key or "").strip()
-    cleanup = False
     if not key:
         if not content_b64:
             raise ValueError("object_key or content_b64 is required")
         raw = base64.b64decode(content_b64)
         key = f"ingest-tmp/{uuid.uuid4().hex}"
         object_store.put_bytes(key, raw, content_type=mime or "application/octet-stream")
-        cleanup = True
     return submit_job(
         name=NODE_FILE_EXTRACT,
         payload={
@@ -263,7 +261,7 @@ def submit_file_extract_job(
             "filename": str(filename or "document"),
             "mime": str(mime or ""),
             "max_chars": int(max_chars or 180000),
-            "cleanup": cleanup,
+            "cleanup": True,
         },
         schema_name=schema_name,
         user_id=user_id,
@@ -280,7 +278,6 @@ def handle_upload_doc_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
     import object_store
 
     key = str(payload.get("object_key") or "").strip()
-    cleanup = bool(payload.get("cleanup", True))
     finished = False
     try:
         status, body = finish_upload_object(
@@ -293,7 +290,9 @@ def handle_upload_doc_cpu(payload: Dict[str, Any]) -> Dict[str, Any]:
         finished = True
         return {"ok": int(status) < 300, "status": int(status), "response": body}
     finally:
-        if cleanup and key and (finished or is_terminal_attempt()):
+        # The staged upload object is always discarded after extraction, even
+        # for older jobs queued with cleanup=false.
+        if key and (finished or is_terminal_attempt()):
             try:
                 object_store.delete(key)
             except Exception:
@@ -315,21 +314,19 @@ def submit_upload_doc_job(
     import object_store
 
     key = str(object_key or "").strip()
-    cleanup = False
     if not key:
         if not content_b64:
             raise ValueError("object_key or content_b64 is required")
         raw = base64.b64decode(content_b64)
         key = f"upload-tmp/{uuid.uuid4().hex}"
         object_store.put_bytes(key, raw, content_type=mime or "application/octet-stream")
-        cleanup = True
     return submit_job(
         name=NODE_UPLOAD_DOC,
         payload={
             "object_key": key,
             "filename": str(filename or "file"),
             "mime": str(mime or ""),
-            "cleanup": cleanup,
+            "cleanup": True,
             "max_chars": int(max_chars or 200000),
         },
         schema_name=schema_name,

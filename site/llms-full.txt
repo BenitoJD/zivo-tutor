@@ -8537,3 +8537,230 @@ Your next transfer
 Open the standalone uploader, add your files and copy the 2-hour link. No account needed.
 
 Create a share link → Explore Zivo Notes
+
+---
+
+Canonical URL: {{APP_BASE}}/audiobooks/
+
+Zivo Audiobooks · standalone audiobook studio
+
+# Any book in. A narrated audiobook out.
+
+Turn a PDF, Word file, EPUB, saved source or pasted text into a chapterized audiobook. Listen as chapters finish, follow the synced transcript, answer Study edition quick checks and download the finished book as M4B or ZIP.
+
+Create an audiobook → See how it works
+
+Google sign-in · No audiobook quota · M4B and chapter ZIP downloads
+
+- 2 modes Read as written or Study edition with quick checks
+
+- AI clean-up Removes indexes, contents, copyright pages and print clutter
+
+- Whole book M4B with chapter markers, chapter ZIP and transcripts
+
+WC
+
+The Water Cycle Study edition - English - 6 chapters
+Study edition AI clean-up
+
+6 of 6 chapters ready 100%
+
+Chapter 4 - Rain and rivers Chapter 4 of 6 - Playing
+1.25x
+
+12:08
+
+18:42
+
+1 EvaporationIntro, narration, recap and quick check Ready
+
+4 Rain and riversFull transcript with tap-to-seek sentences Playing
+
+6 GroundwaterReady to download Ready
+
+.m4b audiobook.zip chapters Download
+
+Quick check Answer before the next chapter
+
+Resumable build Retry one chapter without redoing the rest
+
+Two narration modes
+
+## Listen faithfully, or study as you listen.
+
+Pick the narration that fits the source. Both modes clean the text, split it into chapters and narrate progressively, so you can start listening before the whole book is finished.
+
+01
+
+### Read as written
+
+Faithful narration of the cleaned source text by one voice. Great for reports, articles, lecture notes and books you want to hear exactly as written.
+
+- Deterministic cleanup and chapter detection
+
+- Chapters appear as they finish
+
+- English, Spanish, Hindi and Marathi packs
+
+02
+
+### Study edition
+
+Each chapter gets a short spoken intro, a lightly smoothed narration, a spoken recap, key terms and one quick-check question with an explanation.
+
+- Spoken intro, recap and key terms
+
+- Interactive quick check in the chapter panel
+
+- Falls back to reading as written if the editor is unavailable
+
+03
+
+### AI clean-up for audio
+
+An optional editing pass removes print-only material before narration: indexes, tables of contents, copyright and publisher pages, footnotes, citations, URLs and emails.
+
+- Turns tables and lists into natural spoken sentences
+
+- Skips pure index, contents or copyright sections
+
+- Falls back to standard cleanup automatically
+
+04
+
+### Resumable builds
+
+Long books narrate in the background with a durable job. Each chapter is checkpointed as it finishes, so a failure or restart resumes from the next unfinished sentence.
+
+- Finished chapters are playable immediately
+
+- Retry one failed chapter or the whole book
+
+- Partly ready books keep every ready chapter
+
+How it works
+
+## Source to audiobook in four steps.
+
+1
+
+### Bring a source
+
+Upload a file, paste text or pick a saved source. Zivo extracts the full text and previews chapters, characters and listening time before you create the book.
+
+2
+
+### Choose the narration
+
+Pick Read as written or Study edition, a language, a voice and optional AI clean-up. Start the book without waiting for the whole narration.
+
+3
+
+### Listen chapter by chapter
+
+Play as chapters finish, tap sentences in the synced transcript to seek, change speed, set a sleep timer and answer Study edition quick checks.
+
+4
+
+### Download the book
+
+When every chapter is ready, download one M4B with chapter markers or a ZIP of chapter audio files. Transcripts and chapter downloads stay available too.
+
+Built for listening
+
+## A real player, not a saved audio file.
+
+The standalone studio is a full listening desk. Your position, chapter and playback state live with your account, so a long book is easy to pick up again.
+
+- Chapter list and progress. Ready, waiting, failed and skipped sections are labelled, with per-chapter Retry when a build partly fails.
+
+- Synced transcript. Tap any sentence to seek to it. The active sentence highlights while the chapter plays.
+
+- Study quick checks. In Study edition, a chapter pauses at the end for its quick check, then continues when you are ready.
+
+- Playback controls. Play and pause, -15s and +15s, seek, 0.75x to 2x speed, a 5 to 60 minute sleep timer and Media Session controls.
+
+- Downloads. Whole-book M4B with chapter markers, a chapter ZIP, single-chapter audio and the chapter transcript.
+
+Open Audiobooks → Read the FAQ
+
+WB How Weather WorksRead as written - English - 2 chapters Ready
+
+1 Rain14:20 - Transcript synced Playing
+
+2 Snow11:05 - Ready Ready
+
+4:12
+
+14:20
+
+Speed 1.25x
+
+Sleep timer 30 min
+
+Saved position Chapter 1, 4:12
+
+Any readable source
+
+## One studio for documents, books and notes.
+
+Upload a file, paste text or choose a source already on your shelf. Uploaded files are extracted at the full-book limit, larger than the normal chat upload cap.
+
+PDF and Word Books, reports, lecture notes and worksheets
+
+EPUB and slides Novels, chapters, decks and training material
+
+Spreadsheets and HTML Tables, web pages and structured notes
+
+Plain text and Markdown Pasted text, articles, scripts and outlines
+
+Clear scans Photos and scanned pages with readable text
+
+Saved sources Pick a document already in your Source shelf
+
+Private by default
+
+## Your book stays in your workspace.
+
+Narration runs on Zivo's own speech engine, so your text is not sent to a third-party speech API. Books, chapters, study notes and audio are scoped to your account.
+
+- On-server speech synthesis. Chapters are narrated by the local NeuTTS Mini 1 engine without a speech API call.
+
+- Account-scoped storage. Audio files and book rows live under your own tenant, separate from other accounts.
+
+- You control the book. Rename books and chapters, save your position and delete a book with its audio files whenever you want.
+
+- Exports work offline. M4B and ZIP downloads are assembled on demand and cached per book until the book changes.
+
+1 Upload or paste a sourceFull text extracted and split into chapters
+
+2 Chapters narrated locallyCheckpointed segments encoded to MP3
+
+3 Listen and downloadRange streaming, M4B and chapter ZIP
+
+Speech API calls 0
+
+Questions, answered
+
+## Zivo Audiobooks FAQ.
+
+Is Zivo Audiobooks free?
+Yes. Zivo Audiobooks is free to open with a Google account during early access. There is no card, no subscription and no audiobook usage quota or per-chapter character charge.
+What sources can I turn into an audiobook?
+Upload a PDF, Word document, EPUB, slides, spreadsheets, HTML or plain text, paste any text, or pick a saved source from your Sources shelf. Uploaded files can be up to 300 MB and roughly 1,200,000 extracted characters.
+What is the Study edition?
+Study edition adds a short spoken intro, a faithful narration, a spoken recap, key terms and one quick-check question with an explanation for each chapter. If the editor is unavailable, the chapter falls back to reading as written.
+What does AI clean-up for audio do?
+AI clean-up runs one editing pass per chapter to remove indexes, tables of contents, copyright pages, footnotes, URLs and other print-only clutter, and turns tables or lists into natural spoken sentences. Sections that are purely an index or contents page are skipped.
+Can I download the finished audiobook?
+Yes. When every chapter is ready you can download a whole-book M4B with chapter markers or a ZIP with one audio file per chapter. Each ready chapter can also be downloaded on its own.
+Does Zivo Audiobooks work on my phone?
+Yes. The standalone audiobook studio works on phones, tablets and computers. Playback position is saved to your account, so you can pause on one device and continue on another.
+
+Your next listen
+
+## Turn the document you have been meaning to read into a book you can hear.
+
+Open the standalone Audiobooks studio, add one source and start listening as the first chapter finishes.
+
+Create an audiobook → Explore Zivo Notes

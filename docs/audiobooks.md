@@ -69,6 +69,24 @@ Audio streaming honors single HTTP byte ranges (`206 Partial Content`, `Content-
 | `ZIVO_AUDIOBOOK_STALE_SEC` | `21600` | Active rows older than this become failed for Retry |
 | `ZIVO_NEUTTS_MODEL_DIR`, `ZIVO_NEUTTS_THREADS`, `ZIVO_NEUTTS_NEURAL_ENGINE`, `ZIVO_TTS_CACHE*` | see `docs/cloud_speech.md` | Server-side on-device NeuTTS Mini 1 batch model folder, threads, Neural Engine mode and WAV cache |
 
+## Standalone product at `/audiobooks/`
+
+Audiobooks is also its own product surface at **`/audiobooks/`**, sharing the same `web/audiobooks.js` / `web/audiobooks.css` studio:
+
+- Signed-out visitors and guests to `/audiobooks/` get a public landing page (`web/audiobooks/landing.html`) explaining both narration modes, AI clean-up, the chapter player, source formats, downloads, privacy and a 6-question FAQ, with `Organization`, `Person`, `WebSite`, `WebApplication`, `WebPage`, `BreadcrumbList` and `FAQPage` JSON-LD. `?preview=landing` forces the landing for previews and visual QA. Guests stay on the landing because `/api/audiobooks` remains account-only and blocked for guest previews.
+- Signed-in learners get `web/audiobooks/app.html`, a standalone shell with a sticky top bar, appearance toggle, mobile menu, account chip and footer, without any workspace sidebar or tutor chrome. The studio, player, transcript, study quick checks, progress polling and downloads work in this shell; the workspace page keeps its `Open standalone` header link to `/audiobooks/`.
+- `audiobooks_surface.py` owns both shells, `surface_for` / `start_url_for` and the `/audiobooks/assets/*` static map. `tutor_app.py` serves `/audiobooks` (redirect to `/audiobooks/`), `/audiobooks/` and `/audiobooks/assets/*` before the auth gate, mirroring `/notes/`.
+- The workspace Audiobooks page (`/?page=audiobooks`) stays available and shares the same studio code.
+- Discovery: the public site mobile nav, pill nav, pricing card, FAQ, footer, `llms.txt`, `llms-full.txt` and the shared blog/MCQ footer link to `/audiobooks/`; every site/blog/MCQ/Notes/File share shell cross-links it; the PWA manifest shortcut and login footer point to it.
+
+Files for the standalone surface:
+
+- `audiobooks_surface.py` standalone `/audiobooks/` landing and app shells, surface choice and asset map
+- `web/audiobooks/landing.html`, `web/audiobooks/app.html` standalone `/audiobooks/` shells
+- `web/audiobooks/assets/audiobooks-landing.css`, `audiobooks-app.css`, `audiobooks-surface.js` standalone styling and shell behaviour (`zivo-theme` appearance key, toast, `pageHeader` helper, account chip)
+- `test_audiobooks_surface.py` standalone render, JSON-LD, asset, discovery and HTTP tests
+- `qa_audiobooks_standalone.js` headless Chrome QA for `/audiobooks/`
+
 ## Workspace UI (`web/audiobooks.js`, `web/audiobooks.css`)
 
 A new **Audiobooks** workspace page is in the primary sidebar under Study, on `G` then `B`, in the command palette and at `?page=audiobooks`. It uses the shared Zivo Clarity Light/Dark tokens.
@@ -81,7 +99,9 @@ A new **Audiobooks** workspace page is in the primary sidebar under Study, on `G
 ## Verification
 
 - `test_audiobooks.py` (24 tests): cleanup, chapter detection and fallback chunking, authored Part 5-6/stacked heading preservation, print boilerplate and TOC/index stripping, study prompt delimiter neutralization, parser bounds and fallback, AI clean-up parser/drop/fallback and API flow, narration assembly in multiple languages, isolated Pi runners, upload/document/text sources, schema/export/merge round-trip, no-quota behavior (no usage metric, charge or limit gate), end-to-end build job with real ffmpeg MP3/JSON, Range audio and download routes, PATCH persistence, delete, mid-book failure + partial continuation and per-chapter retry, segment retry + partial checkpoint resume, preview route, idempotent active retry, study mode and fallback, missing-audio restore detection and tenant storage cleanup.
+- `test_audiobooks_surface.py`: standalone `/audiobooks/` landing render and JSON-LD FAQ graph, surface choice and start URL (including guests staying on the landing), app shell tokens/noindex/asset order, local asset cleanliness, discovery/cross-links, live routes, redirects, signed-out landing gate and auth-exempt access.
 - `qa_audiobooks.js` (19 checks): headless Chrome QA for navigation, library and create flow with progressive chapter polling, real playback/skip/speed/sleep/pause position save, chapter transcript, Range streaming, M4B and ZIP downloads, study quick check, two-step delete, 390 px Dark library/player fit and zero console errors.
+- `qa_audiobooks_standalone.js`: headless Chrome QA for `/audiobooks/` landing, appearance toggle, mobile menu and fit, standalone app shell and workspace chrome absence.
 - `test_job_service.py`: native ETA-backed job service and `/api/jobs` status/cancel routes.
 - `.github/workflows/ci-cd.yml` runs `qa_audiobooks.js` in the browser job and sets `ZIVO_AUDIOBOOK_DIR=/tmp/zivo_ci/audiobooks` for the test server.
 - `qa_text_policy.py` passes with no em/en dashes.

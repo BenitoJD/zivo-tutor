@@ -1772,7 +1772,7 @@ body.landing .zv-flip:hover { transform: translateY(-2px); background: #263526; 
 /* ── Dual Plan Showcase Cards (inspired by rl-plans: clay + olive!) ───────── */
 .zv-plans-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 .zv-plan-card {
@@ -1791,6 +1791,7 @@ body.landing .zv-flip:hover { transform: translateY(-2px); background: #263526; 
 .zv-plan-card--clay { background: #9e4422; }
 .zv-plan-card--green { background: #4a7a35; }
 .zv-plan-card--ochre { background: #a86a2c; }
+.zv-plan-card--blue { background: #256f5d; }
 .zv-plan-badge {
   display: inline-flex;
   align-items: center;

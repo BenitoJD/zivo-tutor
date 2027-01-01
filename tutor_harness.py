@@ -64,6 +64,7 @@ MCQ_VERIFY_SYSTEM_FILE = TUTOR_WORK / "mcq_verify_system.md"
 CATALOG_CONTENT_SYSTEM_FILE = TUTOR_WORK / "catalog_content_system.md"
 MCQ_PASSAGE_SYSTEM_FILE = TUTOR_WORK / "mcq_passage_system.md"
 READING_SYSTEM_FILE = TUTOR_WORK / "reading_system.md"
+WHITEBOARD_SYSTEM_FILE = TUTOR_WORK / "whiteboard_system.md"
 SELECTION_SYSTEM_FILE = TUTOR_WORK / "selection_system.md"
 NOTES_SYSTEM_FILE = TUTOR_WORK / "notes_system.md"
 MNEMONIC_SYSTEM_FILE = TUTOR_WORK / "mnemonic_system.md"
@@ -96,6 +97,9 @@ RECALL_SYSTEM = (
 READING_THINKING = os.environ.get("ZIVO_READING_THINKING", "low").strip().lower()
 if READING_THINKING not in ("off", "minimal", "low", "medium", "high", "xhigh", "max"):
     READING_THINKING = "low"
+WHITEBOARD_THINKING = (os.environ.get("ZIVO_WHITEBOARD_THINKING", "medium").strip().lower() or "medium")
+if WHITEBOARD_THINKING not in ("off", "minimal", "low", "medium", "high", "xhigh", "max"):
+    WHITEBOARD_THINKING = "medium"
 TUTOR_SESSION_TTL = int(os.environ.get("ZIVO_TUTOR_SESSION_TTL", str(24 * 3600)))
 DEFAULT_TUTOR_FIRST_TIMEOUT = 60.0
 DEFAULT_TUTOR_IDLE_TIMEOUT = 120.0
@@ -758,6 +762,11 @@ def set_reading_system_prompt(text: str) -> None:
     _write_static_prompt(READING_SYSTEM_FILE, text, "reading coach system prompt")
 
 
+def set_whiteboard_system_prompt(text: str) -> None:
+    """Write the static whiteboard-coach policy for isolated Pi working checks."""
+    _write_static_prompt(WHITEBOARD_SYSTEM_FILE, text, "whiteboard coach system prompt")
+
+
 def set_recall_system_prompt(text: str) -> None:
     """Write the static recall-grader policy for isolated Pi oral grading."""
     _write_static_prompt(RECALL_SYSTEM_FILE, text, "recall system prompt")
@@ -996,6 +1005,13 @@ def pi_mcq_passage_available() -> bool:
 def pi_reading_available() -> bool:
     try:
         return bool(PI_BIN.exists() and _sync_static_prompt(READING_SYSTEM_FILE, "reading_coach", "READING_SYSTEM") and _api_key())
+    except Exception:
+        return False
+
+
+def pi_whiteboard_available() -> bool:
+    try:
+        return bool(PI_BIN.exists() and _sync_static_prompt(WHITEBOARD_SYSTEM_FILE, "whiteboard_coach", "SYSTEM") and _api_key())
     except Exception:
         return False
 
@@ -2112,6 +2128,18 @@ def run_reading_coach(prompt: str, thinking: Optional[str] = None, *,
         READING_SYSTEM_FILE, prompt, thinking, prefix="reading", session_prefix="reading",
         role="reading", label="reading coach", default_thinking=READING_THINKING,
         require_available=pi_reading_available, timeout=timeout, cancel_event=cancel_event,
+    )
+
+
+def run_whiteboard_coach(prompt: str, thinking: Optional[str] = None, *,
+                         timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
+                         cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+    """Run one isolated Pi whiteboard-coach turn to check learner working."""
+    timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
+    return _run_isolated_pi_turn(
+        WHITEBOARD_SYSTEM_FILE, prompt, thinking, prefix="whiteboard", session_prefix="whiteboard",
+        role="whiteboard", label="whiteboard coach", default_thinking=WHITEBOARD_THINKING,
+        require_available=pi_whiteboard_available, timeout=timeout, cancel_event=cancel_event,
     )
 
 

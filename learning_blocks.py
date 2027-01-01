@@ -40,6 +40,7 @@ import json
 import math
 
 import mcq_standalone
+import random
 import re
 import xml.etree.ElementTree as ET
 from typing import Any, Dict, List, Optional, Tuple
@@ -401,14 +402,23 @@ def ensure_followups(existing: Any = None, question: Any = '', reply: Any = '', 
 def shuffle_quiz_options(quiz: Any, *, rng: Any = None) -> Any:
     """Return a copy of one quiz with option order randomized and answer remapped.
 
-    Supports every shuffle-enabled format in mcq_formats (four or five options,
-    single-answer and multi-select items) and leaves fixed-order formats and
-    invalid shapes unchanged. The app uses system randomness by default.
+    The stored correct option is tracked by identity before shuffling, so the
+    same content stays correct after the reorder. Invalid shapes pass through
+    unchanged for backward compatibility.
     """
     if not isinstance(quiz, dict):
         return quiz
-    import mcq_formats
-    return mcq_formats.shuffle_item_options(quiz, rng=rng)
+    options = quiz.get('options')
+    answer = _normalize_answer(quiz.get('answer'))
+    if not isinstance(options, list) or len(options) != 4 or answer is None or not 0 <= answer < len(options):
+        return quiz
+    chooser = rng if rng is not None else random.SystemRandom()
+    order = list(range(len(options)))
+    chooser.shuffle(order)
+    out = dict(quiz)
+    out['options'] = [options[i] for i in order]
+    out['answer'] = order.index(answer)
+    return out
 
 
 # ── STUDY blocks: UI-native visual and active-recall study aids ──────────────

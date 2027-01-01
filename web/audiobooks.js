@@ -23,11 +23,15 @@
     saveInFlight: false, saveQueued: null,
     autoAdvanceFrom: null,
     sleepTimer: null,
+    customizeOpen: false,
     checkPicks: {}, deleteConfirmId: null
   };
   var audioEl = null;
 
   function host() { return document.getElementById('pageAudiobooks'); }
+  function standaloneShell() {
+    return !!(document.body && document.body.dataset && document.body.dataset.surface === 'audiobooks');
+  }
   function elm(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -53,7 +57,21 @@
     return b;
   }
   function toastMsg(msg) {
-    try { if (typeof toast === 'function') toast(msg); } catch (e) {}
+    try { if (typeof toast === 'function') { toast(msg); return; } } catch (e) {}
+    try {
+      var t = document.getElementById('toast');
+      if (!t) {
+        t = document.createElement('div');
+        t.id = 'toast';
+        t.setAttribute('role', 'status');
+        t.setAttribute('aria-live', 'polite');
+        document.body.appendChild(t);
+      }
+      t.textContent = String(msg == null ? '' : msg);
+      t.classList.add('show');
+      clearTimeout(toastMsg._timer);
+      toastMsg._timer = setTimeout(function () { t.classList.remove('show'); }, 4200);
+    } catch (e) {}
   }
   function apiError(data, fallback) {
     try { if (typeof apiErr === 'function') return apiErr({ data: data || {} }, fallback); } catch (e) {}
@@ -363,9 +381,13 @@
     }
     var sub = 'Turn a PDF, Word file or any text into a narrated audiobook. Listen chapter by chapter or download it.';
     if (typeof pageHeader === 'function') {
-      page.appendChild(pageHeader('audiobooks', 'Audiobooks', 'Audiobooks', sub, [
+      var headerActions = [
         { label: 'Refresh', cls: 'pg-btn', id: 'abRefreshBtn', onClick: function () { loadAudiobooksPage(); } }
-      ]));
+      ];
+      if (!standaloneShell()) {
+        headerActions.push({ label: 'Open standalone', cls: 'pg-btn', id: 'abStandaloneBtn', onClick: function () { window.location.href = '/audiobooks/'; } });
+      }
+      page.appendChild(pageHeader('audiobooks', 'Audiobooks', 'Audiobooks', sub, headerActions));
     } else {
       var head = elm('header', 'page-head');
       var hm = elm('div', 'page-head-main');

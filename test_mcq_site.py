@@ -117,26 +117,6 @@ class McqSiteRenderTests(unittest.TestCase):
             self.assertEqual(snap_llms, (site / 'llms.txt').read_text(encoding='utf-8'))
             self.assertEqual(snapshot, {str(p.relative_to(site)): p.read_bytes() for p in (site / 'mcq').rglob('*') if p.is_file()})
 
-    def test_dynamic_explainer_rows_randomize_display_order(self):
-        import mcq_explainers
-
-        row = {
-            "id": 1, "format": "single_best", "stem": "Which value is two?",
-            "options": ["One", "Two", "Three", "Four"], "answer": 1,
-            "explanation": {"core": "Two is the second number.", "takeaway": "Remember two.",
-                            "option_notes": ["Wrong one", "Correct two", "Wrong three", "Wrong four"]},
-            "payload": {}, "source_ref": {}, "difficulty": "easy", "cognitive": "recall",
-            "topic_id": 2, "topic_slug": "numbers", "topic_title": "Numbers",
-            "subject_slug": "math", "subject_title": "Math", "scope_summary": "",
-        }
-        seen = set()
-        for _ in range(120):
-            item = mcq_explainers._item_from_row(row)
-            self.assertEqual(item["options"][item["answer"]], "Two")
-            self.assertEqual(item["explanation"]["option_notes"][item["answer"]], "Correct two")
-            seen.add(item["answer"])
-        self.assertEqual(seen, {0, 1, 2, 3})
-
     def test_rendered_question_page_links_and_quiz_markup(self):
         catalog = mcq_public.public_catalog()
         item = next(q for q in catalog['items'] if q.get('payload'))
