@@ -161,6 +161,51 @@ class StandaloneDetectorTests(unittest.TestCase):
         ):
             self.assertEqual(mcq_standalone.strip_scoring_annotations(value), expected)
 
+    def test_misplaced_sentence_parts_are_a_structural_artifact(self):
+        bad = {
+            "stem": (
+                "Parts of a sentence are given below in jumbled order. Arrange the parts in "
+                "the correct order to form a meaningful sentence."
+            ),
+            "options": [
+                "beginning in the 19th century",
+                "was long a mystery, and",
+                "the origin of the Moon",
+                "three competing theories emerged to solve it",
+            ],
+        }
+        self.assertEqual(
+            mcq_standalone.item_structure_issue(bad), "misplaced_rearrangement_parts"
+        )
+        self.assertIn(
+            "misplaced_rearrangement_parts",
+            mcq_standalone.item_artifact_issue(bad),
+        )
+        clean, err = mcq_formats.validate_item(
+            {
+                "question": bad["stem"], "options": bad["options"],
+                "answer": 0, "explanation": "The correct order is one of the given orders.",
+            },
+            "single_best", option_count=4,
+        )
+        self.assertIsNone(clean)
+        self.assertEqual(err, "misplaced_rearrangement_parts")
+        valid = {
+            "question": (
+                "Parts of a sentence are given below in jumbled order. Arrange the parts in "
+                "the correct order to form a meaningful sentence: (O) as it was the last one "
+                "(P) the city was quiet (Q) of the evening (R) when the bell rang (S) and everyone left"
+            ),
+            "options": ["SRPOQ", "PSORQ", "POQRS", "SROPQ"],
+            "answer": 0,
+            "explanation": "SRPOQ forms a meaningful sentence, while the other orders do not.",
+        }
+        valid["stem"] = valid["question"]
+        self.assertIsNone(mcq_standalone.item_structure_issue(valid))
+        clean2, err2 = mcq_formats.validate_item(valid, "single_best", option_count=4)
+        self.assertIsNone(err2, err2)
+        self.assertEqual(clean2["options"], valid["options"])
+
     def test_sentence_rearrangement_validator(self):
         stem = (
             "Parts of a sentence are given below in jumbled order. Arrange the parts in "
@@ -186,7 +231,7 @@ class StandaloneDetectorTests(unittest.TestCase):
         ])
         self.assertEqual(
             mcq_formats.validate_item(bad_options, "sentence_rearrangement", option_count=4),
-            (None, "sentence_rearrangement_option"),
+            (None, "misplaced_rearrangement_parts"),
         )
         missing_parts = dict(good, question="Arrange these sentences in the correct order.")
         self.assertEqual(
@@ -373,6 +418,14 @@ class StandaloneGateTests(unittest.TestCase):
         with self.assertRaises(catalog_repair.RepairError) as ctx2:
             catalog_repair.validate_fixed_item(embedded, item=item, context=context)
         self.assertEqual(ctx2.exception.code, "embedded_options")
+        arrangement = dict(base_fixed, question=(
+            "Parts of a sentence are given below in jumbled order. Arrange the parts in "
+            "the correct order to form a meaningful sentence."
+        ), options=["beginning in the 19th century", "was long a mystery, and",
+                    "the origin of the Moon", "three competing theories emerged to solve it"])
+        with self.assertRaises(catalog_repair.RepairError) as ctx3:
+            catalog_repair.validate_fixed_item(arrangement, item=item, context=context)
+        self.assertEqual(ctx3.exception.code, "misplaced_rearrangement_parts")
 
     def test_review_rejects_incomplete_fix_and_accepts_complete_pass(self):
         profile = {"id": "custom", "options_count": 4, "min_quality": 45, "formats": {"single_best": 1.0},
@@ -654,10 +707,95 @@ class CatalogQualityTests(unittest.TestCase):
             ],
             explanation="The correct order is aecdb.",
         )
+        parts_id = self._make_item(
+            stem=(
+                "Parts of a sentence are given below in jumbled order. Arrange the parts in "
+                "the correct order to form a meaningful sentence."
+            ),
+            options=[
+                "beginning in the 19th century",
+                "was long a mystery, and",
+                "the origin of the Moon",
+                "three competing theories emerged to solve it",
+            ],
+            explanation="The parts must be arranged into a meaningful sentence.",
+        )
         with history_db._raw_connect("public") as conn:
             rows = catalog_quality._coarse_candidates(conn, limit=200)
         ids = {int(r["id"]) for r in rows}
         self.assertIn(item_id, ids)
+        self.assertIn(parts_id, ids)
+
+    def test_misplaced_sentence_parts_are_quarantined_by_quality_audit(self):
+        item_id = self._make_item(
+            stem=(
+                "Parts of a sentence are given below in jumbled order. Arrange the parts in "
+                "the correct order to form a meaningful sentence."
+            ),
+            options=[
+                "beginning in the 19th century",
+                "was long a mystery, and",
+                "the origin of the Moon",
+                "three competing theories emerged to solve it",
+            ],
+            explanation="The parts must be arranged into a meaningful sentence.",
+        )
+        with history_db._raw_connect("public") as conn:
+            row = dict(conn.execute(
+                "SELECT id, topic_id, format, stem, options, explanation, source_ref, "
+                "payload, status, quality, fingerprint FROM catalog.items WHERE id = %s", (item_id,)
+            ).fetchone())
+            audit = catalog_quality.audit_item(row)
+            self.assertIn("structure:misplaced_rearrangement_parts", audit["options"])
+            with conn.transaction():
+                with mock.patch.object(catalog_quality, "_coarse_candidates", return_value=[row]):
+                    plan = catalog_quality.plan_audit_repairs(conn)
+            status = conn.execute(
+                "SELECT status FROM catalog.items WHERE id = %s", (item_id,)
+            ).fetchone()["status"]
+        self.assertEqual(int(plan.get("enqueued") or 0), 1, plan)
+        self.assertEqual(str(status), "quarantined")
+
+    def test_valid_verbal_previous_year_item_is_retopiced(self):
+        item_id = self._make_item(
+            stem=(
+                "Parts of a sentence are given below in jumbled order. Arrange the parts in "
+                "the correct order to form a meaningful sentence: (O) as it was the last one "
+                "(P) the city was quiet (Q) of the evening (R) when the bell rang (S) and everyone left"
+            ),
+            options=["SRPOQ", "PSORQ", "POQRS", "SROPQ"],
+            explanation="SRPOQ forms a meaningful sentence, while the other orders are incorrect.",
+        )
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE catalog.items SET source_ref = %s WHERE id = %s",
+                    (history_db._jsonb({"kind": "previous_year"}), item_id),
+                )
+            with conn.transaction():
+                with mock.patch.object(catalog_quality, "_coarse_candidates", return_value=[]):
+                    plan = catalog_quality.plan_audit_repairs(conn)
+            row = dict(conn.execute(
+                "SELECT i.topic_id, t.slug, s.slug AS subject_slug FROM catalog.items i "
+                "JOIN catalog.topics t ON t.id = i.topic_id "
+                "JOIN catalog.subjects s ON s.id = t.subject_id WHERE i.id = %s", (item_id,)
+            ).fetchone())
+            revision = conn.execute(
+                "SELECT issue FROM catalog.item_revisions WHERE item_id = %s ORDER BY id DESC LIMIT 1",
+                (item_id,),
+            ).fetchone()
+            with conn.transaction():
+                conn.execute("DELETE FROM catalog.items WHERE id = %s", (item_id,))
+                conn.execute(
+                    "DELETE FROM catalog.topics WHERE slug = 'previous-year-verbal-ability' "
+                    "AND NOT EXISTS (SELECT 1 FROM catalog.items WHERE topic_id = catalog.topics.id)"
+                )
+                conn.execute("DELETE FROM catalog.item_revisions WHERE item_id = %s", (item_id,))
+        self.assertEqual(int(plan.get("retopiced") or 0), 1, plan)
+        self.assertEqual(row["slug"], "previous-year-verbal-ability")
+        self.assertEqual(row["subject_slug"], "verbal-ability")
+        self.assertIsNotNone(revision)
+        self.assertEqual(revision["issue"], "verbal_topic_routing")
 
     def test_scan_reports_flagged_items_without_changing_them(self):
         bad_id = self._make_item(

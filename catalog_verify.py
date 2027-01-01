@@ -57,6 +57,7 @@ CRITICAL_ISSUES = frozenset((
     "arithmetic_error",
     "scoring_artifact",
     "embedded_options",
+    "misplaced_rearrangement_parts",
     "format_error",
     "ambiguous_stem",
     "incomplete_item",
@@ -117,7 +118,7 @@ MCQ_VERIFY_SYSTEM = (
     "or section headings, and no nested option list or option labels inside one option. For "
     "sentence rearrangement, every labelled sentence part stays in the stem and each option "
     "is a pure ordering code of those labels. Use scoring_artifact, embedded_options, "
-    "format_error or incomplete_item when these appear.\n"
+    "misplaced_rearrangement_parts, format_error or incomplete_item when these appear.\n"
     "7. Evidence rule: rely on SOURCE and WEB EVIDENCE first. If they are silent, use only "
     "reliable textbook-level subject knowledge. When evidence contradicts the item, or the item "
     "cannot be verified reliably, never pass it. Never invent citations, dates, names, numbers "

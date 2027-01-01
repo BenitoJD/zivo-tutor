@@ -378,6 +378,21 @@ class CatalogVerifyTests(unittest.TestCase):
         )
         self.assertEqual(res["items"], [])
         self.assertEqual(res["rejected"][0]["reason"], "verify_embedded_options")
+        misplaced = dict(
+            item,
+            question=(
+                "Parts of a sentence are given below in jumbled order. Arrange the parts in "
+                "the correct order to form a meaningful sentence."
+            ),
+            options=["beginning in the 19th century", "was long a mystery, and",
+                     "the origin of the Moon", "three competing theories emerged to solve it"],
+        )
+        res = catalog_verify.apply_verify_reply(
+            json.dumps({"verifications": [_verify_entry(0, "pass", score=95)]}),
+            [misplaced], source_text=SOURCE_TEXT, profile=prof,
+        )
+        self.assertEqual(res["items"], [])
+        self.assertEqual(res["rejected"][0]["reason"], "verify_misplaced_rearrangement_parts")
         # Low score is rejected.
         res = catalog_verify.apply_verify_reply(
             json.dumps({"verifications": [_verify_entry(0, "pass", score=40)]}),

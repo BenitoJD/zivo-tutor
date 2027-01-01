@@ -67,6 +67,9 @@ def validate_single_best(item: Dict[str, Any], *, option_count: int = 4,
         artifact = mcq_standalone.text_artifact_issue(option, role="option")
         if artifact:
             return None, artifact
+    structure = mcq_standalone.item_structure_issue({"stem": question, "options": options})
+    if structure:
+        return None, structure
     if len({o.casefold() for o in options}) != len(options):
         return None, "duplicate_option"
     answer = _norm_answer(item.get("answer"), len(options))

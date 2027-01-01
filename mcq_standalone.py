@@ -30,6 +30,16 @@ _OPTION_MARKER_RE = re.compile(
     r"(?<![A-Za-z0-9])(?:\(([a-eA-E])\)|([a-eA-E])[.)])(?=[ \t]+\S)"
 )
 _OPTION_SEQUENCE = "abcde"
+_REARRANGEMENT_STEM_RE = re.compile(
+    r"\b(?:parts?\s+of\s+a\s+sentence|jumbled\s+order|"
+    r"meaningful(?:\s+and\s+coherent)?\s+(?:sentence|paragraph)|"
+    r"arrange\s+the\s+(?:parts|sentences?|segments?)|"
+    r"rearrange\s+(?:the\s+)?(?:following\s+)?(?:jumbled\s+)?(?:sentences?|parts|segments?)|"
+    r"sentence\s+rearrangement|para[- ]?jumble)\b",
+    re.I,
+)
+_PART_LABEL_RE = re.compile(r"(?:\(([A-Z]|[1-6])\)|(?<![A-Za-z0-9])([A-Z])[.)])\s+\S")
+_ORDER_CODE_RE = re.compile(r"^[A-Za-z0-9](?:[\s,;/\-]*[A-Za-z0-9]){2,7}$")
 
 
 def strip_scoring_annotations(text: Any) -> str:
@@ -60,6 +70,39 @@ def _has_embedded_option_labels(text: str) -> bool:
         if expected >= 3:
             return True
     return False
+
+
+def _option_is_ordering_code(option: Any, labels: set) -> bool:
+    raw = str(option if option is not None else "").strip()
+    if not raw or not _ORDER_CODE_RE.match(raw):
+        return False
+    chars = re.findall(r"[A-Za-z0-9]", raw.upper())
+    if len(chars) < 3 or len(set(chars)) != len(chars):
+        return False
+    if labels:
+        if len(chars) != len(labels) or not set(chars).issubset(labels):
+            return False
+    return True
+
+
+def item_structure_issue(item: Any) -> Optional[str]:
+    """Return a code when a rearrangement stem is paired with misplaced sentence parts."""
+    if not isinstance(item, dict):
+        return None
+    stem = str(item.get("stem") or item.get("question") or item.get("prompt") or "")
+    if not _REARRANGEMENT_STEM_RE.search(stem):
+        return None
+    options = item.get("options") if isinstance(item.get("options"), list) else []
+    if len(options) < 2:
+        return None
+    labels = set()
+    for match in _PART_LABEL_RE.finditer(stem):
+        label = (match.group(1) or match.group(2) or "").upper()
+        if label:
+            labels.add(label)
+    if all(_option_is_ordering_code(option, labels) for option in options):
+        return None
+    return "misplaced_rearrangement_parts"
 
 
 def text_artifact_issue(text: Any, *, role: str = "stem") -> Optional[str]:
@@ -333,6 +376,9 @@ def item_artifact_issue(item: Any) -> Optional[str]:
         issue = text_artifact_issue(part, role="explanation")
         if issue:
             return "explanation:" + issue
+    structure = item_structure_issue(item)
+    if structure:
+        return "options:" + structure
     return None
 
 
