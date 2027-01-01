@@ -85,7 +85,7 @@ def _item_from_row(row: Any) -> Dict[str, Any]:
             idx = 0
         answer = idx
     day = _date_text(data.get("as_of_date")) or _date_text(data.get("created_at"))
-    return {
+    item = {
         "id": int(data.get("id") or 0),
         "topic_id": int(data.get("topic_id") or 0),
         "slug": slug,
@@ -109,6 +109,7 @@ def _item_from_row(row: Any) -> Dict[str, Any]:
         "cognitive": str(data.get("cognitive") or "recall"),
         "date_day": day,
     }
+    return mcq_formats.shuffle_item_options(item)
 
 
 def _catalog_from_items(items: List[Dict[str, Any]]) -> Dict[str, Any]:

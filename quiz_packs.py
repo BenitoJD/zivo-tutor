@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import random
 import re
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
 import llm_policy
 
 import learning_blocks
+import mcq_formats
 import mcq_standalone
 import mcq_uniqueness
 
@@ -101,10 +101,10 @@ def build_pack_prompt(source_text: Any, count: int = 5, topic: str = "", difficu
     return "\n".join(lines)
 
 
-def _normalize_item(raw: Any, topic_fallback: str = "", *, shuffle: bool = False) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+def _normalize_item(raw: Any, topic_fallback: str = "", *, shuffle: bool = False,
+                    rng: Any = None) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     if not isinstance(raw, dict):
         return None, "item is not an object"
-    import mcq_formats
 
     raw_fmt = raw.get("question_format") or raw.get("format")
     raw_opts = raw.get("options")
@@ -157,44 +157,29 @@ def _normalize_item(raw: Any, topic_fallback: str = "", *, shuffle: bool = False
     issue = mcq_standalone.standalone_issue(quiz.get("explanation"), role="explanation", format_id=quiz["format"])
     if issue:
         return None, "explanation is not self-contained: %s" % issue
-    if shuffle and quiz.get("format") in ("single_best", "multi_select"):
-        quiz = _shuffle_options(quiz)
+    fmt_spec = mcq_formats.get_format(quiz.get("format"))
+    if shuffle and fmt_spec is not None and fmt_spec.enabled and fmt_spec.shuffle_options:
+        quiz = _shuffle_options(quiz, rng=rng)
     item = dict(quiz)
     topic = _clean(raw.get("topic") or topic_fallback or "General", 80)
     item["topic"] = topic
     return item, None
 
 
-def _shuffle_options(quiz: Dict[str, Any]) -> Dict[str, Any]:
-    import mcq_formats
-
-    options = quiz.get("options")
-    if not isinstance(options, list) or not options:
-        return quiz
-    fmt = str(quiz.get("format") or "single_best")
-    indices = mcq_formats.answer_indices(quiz.get("answer"))
-    if fmt == "single_best" and (len(options) != 4 or len(indices) != 1 or not 0 <= indices[0] < len(options)):
-        return learning_blocks.shuffle_quiz_options(quiz)
-    order = list(range(len(options)))
-    random.SystemRandom().shuffle(order)
-    pos = {old: new for new, old in enumerate(order)}
-    out = dict(quiz)
-    out["options"] = [options[i] for i in order]
-    if fmt == "multi_select":
-        out["answer"] = sorted(pos[i] for i in indices if i in pos)
-    elif indices:
-        out["answer"] = pos.get(indices[0], quiz.get("answer"))
-    return out
+def _shuffle_options(quiz: Dict[str, Any], *, rng: Any = None) -> Dict[str, Any]:
+    return mcq_formats.shuffle_item_options(quiz, rng=rng)
 
 
 def parse_pack(raw: Any, *, default_title: str = "Quiz pack", default_topic: str = "General",
                max_items: int = MAX_PACK_ITEMS, limit_cap: Optional[int] = None,
-               shuffle: bool = False) -> Dict[str, Any]:
+               shuffle: bool = True, rng: Any = None) -> Dict[str, Any]:
     """Parse and validate a Pi quiz-pack reply.
 
     Invalid items are dropped individually; duplicates within the pack are removed.
     Returns {title, topic, items, dropped, errors, raw_items}. ``limit_cap`` lets
     bulk import raise the historical 12-item hard cap without changing defaults.
+    Option order is randomized with system randomness by default; fixed-order
+    question formats keep their authored order.
     """
     try:
         hard_cap = int(limit_cap) if limit_cap is not None else MAX_PACK_ITEMS
@@ -230,7 +215,7 @@ def parse_pack(raw: Any, *, default_title: str = "Quiz pack", default_topic: str
     uniqueness_cfg = mcq_uniqueness.config_from_env()
     dropped = 0
     for idx, raw_item in enumerate(raw_items):
-        item, err = _normalize_item(raw_item, topic, shuffle=shuffle)
+        item, err = _normalize_item(raw_item, topic, shuffle=shuffle, rng=rng)
         if item is None:
             dropped += 1
             if len(errors) < 8:

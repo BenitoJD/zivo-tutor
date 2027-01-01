@@ -41,6 +41,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import local_tts
 import history_db
 import job_service
+import mcq_formats
 import speakable
 import speech_packs
 import tenant
@@ -751,7 +752,8 @@ SYSTEM = (
     "chapter, the passage says, the text states or any reference to a source, chapter or document; "
     "state the tested fact directly. "
     "Give four short options, one clearly correct answer, three plausible distractors, answer as the "
-    "zero-based index 0, 1, 2 or 3, and a one or two sentence explanation.\n"
+    "zero-based index 0, 1, 2 or 3, and a one or two sentence explanation. The app shuffles option "
+    "order, so refer to options by content rather than by letter in the explanation.\n"
     "- Every string must be clean plain text ready to read aloud: no markdown, bullets, numbering, "
     "headings, backticks, HTML, URLs or code fences.\n"
     "- Never use em dashes or en dashes; use commas, colons, parentheses, periods or short hyphens.\n"
@@ -928,7 +930,9 @@ def normalize_study(data: Any, *, fallback_text: str = "") -> Dict[str, Any]:
             if any(o.lower().startswith(("all of the above", "none of the above")) for o in options):
                 check = None
             else:
-                check = {"question": question, "options": options, "answer": answer, "explanation": explanation}
+                check = mcq_formats.shuffle_item_options({
+                    "question": question, "options": options, "answer": answer, "explanation": explanation,
+                })
     return {"intro": intro, "narration": narration, "recap": recap, "key_terms": key_terms, "check": check}
 
 

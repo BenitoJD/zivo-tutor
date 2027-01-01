@@ -5,11 +5,14 @@ Formats are registered as data with a validator and capability flag. The registr
 supports single-best and fixed-order exam paper formats, multiple-select (MSQ)
 items whose answer is a set of correct option indexes, and numeric-entry
 (NAT/TITA/NCQ) items whose answer is a numeric value with an optional tolerance.
+shuffle_item_options() randomizes shuffle-enabled formats while preserving the
+fixed authored order required by exam-paper formats.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+import random
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -473,6 +476,59 @@ def format_numeric(value: Any) -> str:
     if abs(num - round(num)) <= 1e-12:
         return str(int(round(num)))
     return format(num, ".12g")
+
+
+def shuffle_item_options(item: Dict[str, Any], *, rng: Any = None) -> Dict[str, Any]:
+    """Return a copy of an MCQ item with options randomly shuffled when allowed.
+
+    Fixed-order formats (assertion_reason, statement_based, match_list,
+    sequence_order, error_spotting, sentence_rearrangement and numerical_entry)
+    keep their authored order. Single-answer formats remap the answer index and
+    multi-select formats remap the sorted answer index list. Parallel
+    ``option_notes`` inside an explanation dict move with their options.
+    """
+    if not isinstance(item, dict):
+        return item
+    raw_fmt = item.get("question_format") or item.get("format")
+    fmt = str(raw_fmt or "single_best").strip().lower() or "single_best"
+    spec = get_format(fmt)
+    if spec is None or not spec.enabled or not spec.shuffle_options:
+        return item
+    kind = answer_kind(fmt)
+    if kind == "numeric":
+        return item
+    options = item.get("options")
+    if not isinstance(options, (list, tuple)) or len(options) < 2 or len(options) > len(OPTION_LETTERS):
+        return item
+    opts = list(options)
+    indices = answer_indices(item.get("answer"))
+    if kind == "multi":
+        raw_answer = item.get("answer")
+        if not isinstance(raw_answer, (list, tuple)) or not indices:
+            return item
+        if any(idx < 0 or idx >= len(opts) for idx in indices):
+            return item
+    else:
+        if len(indices) != 1 or not 0 <= indices[0] < len(opts):
+            return item
+    chooser = rng if rng is not None else random.SystemRandom()
+    order = list(range(len(opts)))
+    chooser.shuffle(order)
+    pos = {old: new for new, old in enumerate(order)}
+    out = dict(item)
+    out["options"] = [opts[i] for i in order]
+    if kind == "multi":
+        out["answer"] = sorted(pos[i] for i in indices)
+    else:
+        out["answer"] = pos[indices[0]]
+    explanation = item.get("explanation")
+    if isinstance(explanation, dict):
+        notes = explanation.get("option_notes")
+        if isinstance(notes, list) and len(notes) == len(opts):
+            exp_copy = dict(explanation)
+            exp_copy["option_notes"] = [notes[i] for i in order]
+            out["explanation"] = exp_copy
+    return out
 
 
 def answer_letters(format_id: Any, answer: Any, options: Any = None) -> List[str]:

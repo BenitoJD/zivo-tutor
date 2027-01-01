@@ -68,6 +68,20 @@ class McqSurfaceRenderTests(unittest.TestCase):
         faq = next(n for n in graph if n.get("@type") == "FAQPage")
         self.assertGreaterEqual(len(faq["mainEntity"]), 5)
 
+    def test_landing_sample_randomizes_option_order_and_notes(self):
+        seed = json.loads((mcq_surface.ROOT / "catalog_seed.json").read_text(encoding="utf-8"))
+        demo, _library = mcq_surface._sample_items(seed)
+        self.assertIsNotNone(demo)
+        correct_text = demo["options"][int(demo["answer"])]
+        seen = set()
+        for _ in range(120):
+            ctx = mcq_surface._item_context(demo, seed)
+            self.assertEqual(ctx["options"][ctx["answer_idx"]], correct_text)
+            if ctx["notes"]:
+                self.assertTrue(ctx["notes"][ctx["answer_idx"]].lower().startswith("correct"))
+            seen.add(ctx["answer_idx"])
+        self.assertEqual(seen, {0, 1, 2, 3})
+
     def test_landing_start_url_follows_guest_access(self):
         self.assertEqual(
             mcq_surface.start_url_for(auth_enabled=True, guest_enabled=True, auth_unconfigured=False),

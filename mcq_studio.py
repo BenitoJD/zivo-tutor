@@ -4,15 +4,13 @@
 No Pi, database or network calls live here. Content maps supply frozen chunks;
 exam profiles supply the blueprint; this module estimates capacity, allocates
 question counts, renders prompts, validates and grounds replies, scores and
-deduplicates candidates, and selects the final set with deterministic answer
-balancing.
+deduplicates candidates, and selects the final set with randomized option order.
 """
 from __future__ import annotations
 
 import hashlib
 import json
 import math
-import random
 import re
 import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
@@ -121,7 +119,8 @@ MCQ_STUDIO_SYSTEM = (
     "units or causal links. Keep all options similar in length and grammar. For multi_select "
     "ensure every correct option is true and every other option is false. Do not make the "
     "correct option noticeably longest, most detailed or the only one that repeats the "
-    "stem's wording. Balance answer positions across single-answer items.\n"
+    "stem's wording. Keep options independent of position because the app randomly shuffles "
+    "shuffleable formats.\n"
     "- Spread items across different concepts and facts in the chunk. Never ask two items "
     "that test the same fact from a different angle.\n"
     "- UNIQUENESS: Every item must be unique in tested fact or perspective. Never reword an "
@@ -1151,7 +1150,8 @@ def parse_chunk_reply(raw: Any, chunk: Dict[str, Any], profile: Dict[str, Any], 
 def select_items(candidates: Sequence[Dict[str, Any]], n: int, profile: Dict[str, Any], *,
                  seed: Any = "", existing_fps: Iterable[str] = (),
                  existing_items: Optional[Iterable[Dict[str, Any]]] = None,
-                 uniqueness_config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                 uniqueness_config: Optional[Dict[str, Any]] = None,
+                 rng: Any = None) -> Dict[str, Any]:
     n = max(0, int(n or 0))
     fps_seen = {str(x) for x in existing_fps if x}
     uniqueness_cfg = mcq_uniqueness.config_from_env()
@@ -1185,7 +1185,6 @@ def select_items(candidates: Sequence[Dict[str, Any]], n: int, profile: Dict[str
         uniqueness_records.append({"item_id": None, "topic_id": None, "question": item["question"]})
         unique.append(item)
     option_count = int(profile.get("options_count") or 4)
-    rng = random.Random(str(seed or "mcq"))
     selected: List[Dict[str, Any]] = []
     answer_counts = [0] * option_count
     format_counts: Dict[str, int] = {}
@@ -1194,37 +1193,9 @@ def select_items(candidates: Sequence[Dict[str, Any]], n: int, profile: Dict[str
             break
         item = json.loads(json.dumps(cand, ensure_ascii=False))
         fmt = str(item.get("question_format") or "single_best")
-        spec = mcq_formats.get_format(fmt)
+        item = mcq_formats.shuffle_item_options(item, rng=rng)
         opts = list(item.get("options") or [])
         kind = mcq_formats.answer_kind(fmt)
-        if kind == "multi" and spec and spec.enabled and spec.shuffle_options and len(opts) == option_count:
-            order = list(range(option_count))
-            rng.shuffle(order)
-            pos = {old: new for new, old in enumerate(order)}
-            correct_new = sorted(
-                pos[i] for i in mcq_formats.answer_indices(item.get("answer")) if i in pos
-            )
-            if len(correct_new) == len(mcq_formats.answer_indices(item.get("answer"))):
-                opts = [opts[i] for i in order]
-                item["answer"] = correct_new
-        elif kind == "single":
-            try:
-                ans = int(item.get("answer"))
-            except (TypeError, ValueError):
-                ans = -1
-            if spec and spec.enabled and spec.shuffle_options and len(opts) == option_count and 0 <= ans < len(opts):
-                target_idx = min(range(option_count), key=lambda i: (answer_counts[i], i))
-                # Rotate option positions deterministically then place answer at target index.
-                order = list(range(option_count))
-                rng.shuffle(order)
-                correct_opt = opts[ans]
-                others = [opts[i] for i in order if i != ans]
-                new_opts = others[:]
-                new_opts.insert(target_idx, correct_opt)
-                if len(new_opts) == option_count:
-                    opts = new_opts
-                    ans = target_idx
-            item["answer"] = ans
         item["options"] = opts
         item["fingerprint"] = quiz_packs.fingerprint({"question": item.get("question"), "options": opts})
         if item["fingerprint"] in {x["fingerprint"] for x in selected}:

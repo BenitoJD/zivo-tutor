@@ -7,12 +7,12 @@ tutor_harness.run_study_helper; every Pi failure degrades to a useful local resu
 """
 from __future__ import annotations
 
-import hashlib
 import json
+import random
 import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from learning_blocks import normalize_quiz, normalize_study_block, strip_long_dashes
+from learning_blocks import normalize_quiz, normalize_study_block, shuffle_quiz_options, strip_long_dashes
 import tutor_harness
 
 MAX_REPLY_CHARS = 12000
@@ -693,7 +693,7 @@ def _pick_distractors(text: str, correct: str, needed: int = 3) -> List[str]:
     return out[:needed]
 
 
-def _place_options(correct: str, distractors: Sequence[str], seed_text: str) -> Tuple[List[str], int]:
+def _place_options(correct: str, distractors: Sequence[str], seed_text: str = "") -> Tuple[List[str], int]:
     opts = [clean_text(correct)]
     seen = {opts[0].casefold()}
     for d in distractors:
@@ -712,18 +712,10 @@ def _place_options(correct: str, distractors: Sequence[str], seed_text: str) -> 
             continue
         seen.add(s.casefold())
         opts.append(s)
-    correct_opt = opts[0]
-    others = opts[1:4]
-    digest = hashlib.sha256(clean_text(seed_text).encode("utf-8")).digest()
-    answer = digest[0] % 4
-    ordered: List[Optional[str]] = [None, None, None, None]
-    ordered[answer] = correct_opt
-    di = 0
-    for i in range(4):
-        if ordered[i] is None:
-            ordered[i] = others[di]
-            di += 1
-    return [str(x) for x in ordered], answer
+    order = list(range(4))
+    random.SystemRandom().shuffle(order)
+    ordered = [opts[i] for i in order]
+    return [str(x) for x in ordered], order.index(0)
 
 
 def _cloze_sentence(sentence: str, target: str) -> Optional[str]:
@@ -982,10 +974,10 @@ def quick_check(reply: Any, question: Any = "") -> Tuple[Dict[str, Any], bool]:
     if raw is not None:
         try:
             parsed = parse_quick_check(raw)
-            return parsed, False
+            return shuffle_quiz_options(parsed), False
         except Exception:
             pass
-    return fallback_quick_check(reply_text, question_text), True
+    return shuffle_quiz_options(fallback_quick_check(reply_text, question_text)), True
 
 
 def flashcards(reply: Any, question: Any = "", count: int = DEFAULT_FLASHCARD_COUNT) -> Tuple[Dict[str, Any], bool]:

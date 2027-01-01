@@ -291,20 +291,20 @@
           "text": "Which JOIN keeps all rows from the left table and matching rows from the right table?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "B. LEFT JOIN. A LEFT JOIN returns every row from the left table and fills right-side columns with NULL when there is no match. LEFT JOIN = everything on the left, matches (or NULLs) on the right."
+            "text": "B - LEFT JOIN. A LEFT JOIN returns every row from the left table and fills right-side columns with NULL when there is no match.. LEFT JOIN = everything on the left, matches (or NULLs) on the right."
           },
           "suggestedAnswer": [
             {
               "@type": "Answer",
-              "text": "A. INNER JOIN. INNER JOIN keeps only matching rows from both tables."
+              "text": "A. RIGHT JOIN. RIGHT JOIN preserves all right-table rows."
             },
             {
               "@type": "Answer",
-              "text": "C. RIGHT JOIN. RIGHT JOIN preserves all right-table rows."
+              "text": "C. FULL JOIN. FULL JOIN preserves unmatched rows from both tables."
             },
             {
               "@type": "Answer",
-              "text": "D. FULL JOIN. FULL JOIN preserves unmatched rows from both tables."
+              "text": "D. INNER JOIN. INNER JOIN keeps only matching rows from both tables."
             }
           ]
         }
@@ -362,7 +362,7 @@
     <div class="wrap">
       <article class="blog-article mcq-article">
 <section class="mcq-reading-passage" aria-labelledby="reading-passage-title"><p class="kicker">Read this first</p><h2 id="reading-passage-title">Reading passage</h2><p class="mcq-passage-text">A LEFT JOIN returns every row from the left table, whether or not it finds a matching row in the right table. When a left row has no match, the right-side columns appear as NULL. An INNER JOIN keeps only matching rows. A RIGHT JOIN does the reverse, keeping all rows from the right table.</p><p class="mcq-passage-source">Based on: <a href="../source/sql-queries-clauses-joins/">SQL Queries: Clauses, Joins and NULL Rules</a></p></section>
-      <section class="mcq-quiz-card" id="quiz" data-mcq="sql-left-join-keeps-left-rows" data-answer="1" data-correct-letter="B" data-correct-text="LEFT JOIN" data-core="A LEFT JOIN returns every row from the left table and fills right-side columns with NULL when there is no match." aria-labelledby="quiz-title">
+      <section class="mcq-quiz-card" id="quiz" data-mcq="sql-left-join-keeps-left-rows" data-answer-kind="single" data-answer="1" data-correct-letter="B" data-correct-text="LEFT JOIN" data-core="A LEFT JOIN returns every row from the left table and fills right-side columns with NULL when there is no match." aria-labelledby="quiz-title">
         <div class="mcq-quiz-head">
           <p class="kicker" id="quiz-title">Test yourself</p>
           <span class="mcq-quiz-meta">Choose one answer</span>
@@ -370,11 +370,12 @@
         <p class="mcq-quiz-stem">Which JOIN keeps all rows from the left table and matching rows from the right table?</p>
 
         <div class="mcq-options" role="group" aria-label="Answer options">
-          <button type="button" class="mcq-option" data-index="0" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">A</span><span class="mcq-option-text">INNER JOIN</span></button>
-          <button type="button" class="mcq-option" data-index="1" data-correct="true"><span class="mcq-option-letter" aria-hidden="true">B</span><span class="mcq-option-text">LEFT JOIN</span></button>
-          <button type="button" class="mcq-option" data-index="2" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">C</span><span class="mcq-option-text">RIGHT JOIN</span></button>
-          <button type="button" class="mcq-option" data-index="3" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">D</span><span class="mcq-option-text">FULL JOIN</span></button>
+          <button type="button" class="mcq-option" data-index="0" data-correct="false" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">A</span><span class="mcq-option-text">RIGHT JOIN</span></button>
+          <button type="button" class="mcq-option" data-index="1" data-correct="true" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">B</span><span class="mcq-option-text">LEFT JOIN</span></button>
+          <button type="button" class="mcq-option" data-index="2" data-correct="false" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">C</span><span class="mcq-option-text">FULL JOIN</span></button>
+          <button type="button" class="mcq-option" data-index="3" data-correct="false" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">D</span><span class="mcq-option-text">INNER JOIN</span></button>
         </div>
+
         <p class="mcq-quiz-hint">Pick an option to check your answer. The full explanation is below too.</p>
         <div class="mcq-quiz-feedback" role="status" aria-live="polite" hidden></div>
       </section>
@@ -384,16 +385,16 @@
 
           <h2 id="option-by-option">Option by option</h2>
           <ul class="mcq-option-list">
-            <li class="mcq-option-row is-wrong"><span class="mcq-option-letter" aria-hidden="true">A</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">INNER JOIN</strong><span class="mcq-note-badge">Not the answer</span></div><p class="mcq-option-note">INNER JOIN keeps only matching rows from both tables.</p></div></li>
+            <li class="mcq-option-row is-wrong"><span class="mcq-option-letter" aria-hidden="true">A</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">RIGHT JOIN</strong><span class="mcq-note-badge">Not the answer</span></div><p class="mcq-option-note">RIGHT JOIN preserves all right-table rows.</p></div></li>
             <li class="mcq-option-row is-correct"><span class="mcq-option-letter" aria-hidden="true">B</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">LEFT JOIN</strong><span class="mcq-note-badge">Correct answer</span></div><p class="mcq-option-note">LEFT JOIN preserves all left-table rows.</p></div></li>
-            <li class="mcq-option-row is-wrong"><span class="mcq-option-letter" aria-hidden="true">C</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">RIGHT JOIN</strong><span class="mcq-note-badge">Not the answer</span></div><p class="mcq-option-note">RIGHT JOIN preserves all right-table rows.</p></div></li>
-            <li class="mcq-option-row is-wrong"><span class="mcq-option-letter" aria-hidden="true">D</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">FULL JOIN</strong><span class="mcq-note-badge">Not the answer</span></div><p class="mcq-option-note">FULL JOIN preserves unmatched rows from both tables.</p></div></li>
+            <li class="mcq-option-row is-wrong"><span class="mcq-option-letter" aria-hidden="true">C</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">FULL JOIN</strong><span class="mcq-note-badge">Not the answer</span></div><p class="mcq-option-note">FULL JOIN preserves unmatched rows from both tables.</p></div></li>
+            <li class="mcq-option-row is-wrong"><span class="mcq-option-letter" aria-hidden="true">D</span><div class="mcq-option-body"><div class="mcq-option-head"><strong class="mcq-option-value">INNER JOIN</strong><span class="mcq-note-badge">Not the answer</span></div><p class="mcq-option-note">INNER JOIN keeps only matching rows from both tables.</p></div></li>
           </ul>
 
           <h2 id="how-this-question-works">How this question works</h2>
           <p>This medium conceptual question comes from SQL Queries. SELECT, joins, filtering and grouping. It asks you to explain an idea and tell it apart from nearby concepts.</p>
           <p>Conceptual questions check whether you can keep similar ideas apart. The rule to hold on to is: LEFT JOIN = everything on the left, matches (or NULLs) on the right. Treat each option as a separate claim and ask whether that concept actually does what the question asks.</p>
-          <p class="mcq-trap">The most tempting wrong option is INNER JOIN (A). INNER JOIN keeps only matching rows from both tables.</p>
+          <p class="mcq-trap">The most tempting wrong option is RIGHT JOIN (A). RIGHT JOIN preserves all right-table rows.</p>
 
           <div class="blog-callout blog-callout-tip mcq-takeaway">
             <p class="blog-callout-title">Memory takeaway</p>
@@ -432,7 +433,7 @@
             <span class="blog-card-body">
               <span class="blog-card-meta"><span class="blog-chip">SQL Queries</span><span>Easy MCQ</span></span>
               <h3>Which SQL clause filters groups after a GROUP BY?</h3>
-              <p>Answer: HAVING. HAVING filters groups after GROUP BY, while WHERE filters individual rows before grouping.</p>
+              <p>Answer: D - HAVING. HAVING filters groups after GROUP BY, while WHERE filters individual rows before grouping.</p>
               <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
             </span>
           </a>
@@ -443,7 +444,7 @@
             <span class="blog-card-body">
               <span class="blog-card-meta"><span class="blog-chip">SQL Queries</span><span>Easy MCQ</span></span>
               <h3>What does this SQL query return?</h3>
-              <p>Answer: The number of students older than 18. COUNT(*) counts the rows that satisfy WHERE age &gt; 18, so it returns the number of students older...</p>
+              <p>Answer: A - The number of students older than 18. COUNT(*) counts the rows that satisfy WHERE age &gt; 18, so it returns the number of students older...</p>
               <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
             </span>
           </a>

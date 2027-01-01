@@ -127,7 +127,7 @@ CBSE patterns observed:
 1. Format is a first-class part of the question. The same fact may appear as a direct single-best item, a numbered statement set, a two-list match, an assertion-reason pair, a chronological sequence, a case or passage item or a numerical/data item. A generic "write MCQs" prompt defaults to direct recall and misses most exam patterns.
 2. Statement sets require each statement to be independently true or false from the source. A partly true statement is a bad item, not a hard item.
 3. Stems are longer than 400 characters when statements, lists, scenarios or short passages are included. The old 400 character clip silently damaged such items. Stems now allow 700 to 1200 characters depending on format, in line with the 1200 character database prompt limit.
-4. Asset rules differ by format. Statement, match and sequence options must keep their authored order and use standard combination wording. Single-best, case, numerical and data options can be shuffled to balance answer positions.
+4. Asset rules differ by format. Statement, match and sequence options must keep their authored order and use standard combination wording. Single-best, case, numerical and data options are randomly shuffled at generation and display time.
 5. Distractors follow predictable exam traps: near-miss dates, names, articles, institutions, units, signs, percentage versus percentage point, swapped list pairs, missing one statement, and partially valid causal claims.
 6. Explanation is a learner feature, not part of the source paper. Because options can be reordered by selection or the session engine, explanations must not say "Option A" or "option 1". They should name the option text or key term and explain why the correct answer is right and why each tempting distractor fails.
 7. Exam rules differ: UPSC uses one-third negative marking, SSC uses 0.50, banking uses 0.25 and five options, while CBSE and CTET have no negative marking. Profiles and directives carry these differences.
@@ -146,7 +146,7 @@ CBSE patterns observed:
 
 - Enabled real paper formats that share the single-best answer shape: `statement_based`, `match_list`, `sequence_order`, `exception_negative`, `case_passage`, `numerical_calculation` and `data_interpretation`.
 - The original research pass kept `multi_select` and `numerical_entry` disabled while the old single-index schema was still in use. Both are now enabled with canonical JSONB answers (option-index arrays for MSQ and value/tolerance objects for NAT/TITA/NCQ) across Studio, Prep, verification, repair and public explainers.
-- Set fixed option order for statement, match and sequence formats; shuffleable formats keep answer balancing.
+- Set fixed option order for statement, match and sequence formats; shuffleable formats use system-random option order.
 - Raised stem limits from 400 to 700-1200 characters by format and explanation limit from 900 to 1500 characters so valid exam-style stems and explanations are not silently truncated.
 
 ### Exam profiles (`exam_profiles/catalog.json`)
