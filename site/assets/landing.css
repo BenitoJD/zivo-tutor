@@ -2267,6 +2267,38 @@ body.landing .corner-orb:hover { background: #263426; }
   .zv-hero-actions .rl-pill-cta { width: 100%; justify-content: space-between; }
   .zv-app-below { flex-direction: column; align-items: flex-start; }
 }
+@media (max-width: 360px) {
+  body.landing .zv-nav-right .nav-cta > span:first-child { display: none; }
+  body.landing .zv-nav-right .nav-cta {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+  }
+  body.landing .zv-nav-right .nav-cta .rl-circle {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+}
+@media (max-width: 320px) {
+  .zv-live-pill { display: none; }
+  .zv-stage-foot { flex-wrap: wrap; gap: 6px 10px; }
+  .zv-hero-bottom { padding-left: 14px; padding-right: 14px; }
+}
+
+/* Large displays and TVs: scale the whole layout so text stays readable */
+@media (min-width: 2100px) {
+  html { zoom: 1.18; }
+}
+@media (min-width: 2600px) {
+  html { zoom: 1.32; }
+}
+@media (min-width: 3200px) {
+  html { zoom: 1.5; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

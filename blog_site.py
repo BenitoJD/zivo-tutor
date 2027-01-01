@@ -722,6 +722,8 @@ def _site_header(prefix: str, *, active: str = "blog") -> str:
       <a class="brand" href="%s" aria-label="Zivo home">zivo<span>.</span></a>
       <span class="brand-tag"><span class="brand-tag-full">Learn anything, out loud.</span><span class="brand-tag-short">Learn anything</span></span>
     </div>
+    <input class="site-menu-toggle" type="checkbox" id="site-menu-toggle" aria-label="Toggle navigation menu">
+    <label class="site-menu-button" for="site-menu-toggle" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></label>
     <nav class="site-nav" aria-label="Primary">
 %s
 %s
