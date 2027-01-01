@@ -139,7 +139,7 @@
       '.pt-import-card label{font-size:12px;font-weight:650;color:var(--ink,#334155)}',
       '.pt-import-card input[type="file"],.pt-import-card select,.pt-import-card input[type="text"]{width:100%;min-height:34px;padding:5px 8px;border:1px solid var(--line-strong,#cbc9c0);border-radius:8px;background:#fff;color:var(--ink,#1f2937);font:inherit;font-size:12.5px}',
       'html[data-theme="dark"] .pt-import-card input[type="file"],html[data-theme="dark"] .pt-import-card select,html[data-theme="dark"] .pt-import-card input[type="text"]{background:#0f1219;border-color:rgba(255,255,255,.18);color:#eef1f8}',
-      '.pt-modal-overlay{position:fixed;inset:0;z-index:190;display:flex;align-items:flex-start;justify-content:center;padding:min(6vh,48px) 14px 22px;background:rgba(10,14,24,.5)}',
+      '.pt-modal-overlay{position:fixed;inset:0;z-index:4600;display:flex;align-items:flex-start;justify-content:center;padding:min(6vh,48px) 14px 22px;background:rgba(10,14,24,.5)}',
       '.pt-modal-overlay[hidden]{display:none!important}',
       '.pt-modal-panel{width:min(860px,100%);max-height:calc(100dvh - 54px);display:flex;flex-direction:column;background:var(--surface,#fff);border:1px solid var(--line-strong,#c9c9c3);border-radius:12px;overflow:hidden;outline:none}',
       'html[data-theme="dark"] .pt-modal-panel{background:#14161d;border-color:rgba(255,255,255,.17)}',
@@ -170,9 +170,16 @@
       '@media(max-width:820px){.pt-lab-grid{grid-template-columns:minmax(0,1fr)}}',
       '.pt-lab-schema{margin:6px 0 0;padding:8px 10px;border:1px solid var(--line,#d9d7ce);border-radius:8px;background:var(--surface-2,#f7f8fa);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.5;white-space:pre-wrap;max-height:240px;overflow:auto}',
       'html[data-theme="dark"] .pt-lab-schema{background:#0f1219;border-color:rgba(255,255,255,.12)}',
-      '@media print{body > *:not(.pt-print-root){display:none!important}.pt-print-root{position:static!important;inset:auto!important;display:block!important;padding:0!important;background:#fff!important;overflow:visible!important}.pt-print-root .pt-modal-panel{display:block!important;max-height:none!important;max-width:none!important;width:100%!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;background:#fff!important}.pt-print-root .pt-modal-body{overflow:visible!important;padding:0!important}.pt-no-print{display:none!important}.pt-worksheet-answer-key{break-before:page;page-break-before:always}.pt-worksheet-q{break-inside:avoid}}'
+      '@media print{body.pt-printing > *:not(.pt-print-root){display:none!important}.pt-print-root{position:static!important;inset:auto!important;display:block!important;padding:0!important;background:#fff!important;overflow:visible!important}.pt-print-root .pt-modal-panel{display:block!important;max-height:none!important;max-width:none!important;width:100%!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;background:#fff!important}.pt-print-root .pt-modal-body{overflow:visible!important;padding:0!important}.pt-no-print{display:none!important}.pt-worksheet-answer-key{break-before:page;page-break-before:always}.pt-worksheet-q{break-inside:avoid}}'
     ].join('\n');
     (document.head || document.documentElement).appendChild(st);
+    try {
+      window.addEventListener('beforeprint', function () {
+        var root = document.querySelector('.pt-print-root');
+        if (root && !root.hidden) document.body.classList.add('pt-printing');
+      });
+      window.addEventListener('afterprint', function () { document.body.classList.remove('pt-printing'); });
+    } catch (e) {}
   }
 
   function apiRequest(url, opts) {
@@ -1248,7 +1255,13 @@
     var shuffleCb = document.createElement('input'); shuffleCb.type = 'checkbox'; shuffleCb.id = 'ptWorksheetShuffle'; shuffleCb.checked = !!PT.worksheetShuffle;
     shuffleLabel.append(shuffleCb, document.createTextNode('Shuffle questions and options'));
     controls.appendChild(shuffleLabel);
-    controls.appendChild(makeButton('Print worksheet', 'pg-btn is-sm is-primary', function () { try { window.print(); } catch (e) {} }, 'ptWorksheetPrint'));
+    controls.appendChild(makeButton('Print worksheet', 'pg-btn is-sm is-primary', function () {
+      try {
+        document.body.classList.add('pt-printing');
+        window.print();
+        setTimeout(function () { document.body.classList.remove('pt-printing'); }, 600);
+      } catch (e) { document.body.classList.remove('pt-printing'); }
+    }, 'ptWorksheetPrint'));
     body.appendChild(controls);
     if (!PT.worksheetItems.length) {
       body.appendChild(make('p', 'pt-status is-error', 'No quiz questions available yet. Add questions to your bank or generate a quiz pack first.'));

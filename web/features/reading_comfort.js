@@ -54,7 +54,7 @@
   var FONT_CSS = {
     ui: 'var(--font-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif)',
     serif: 'var(--font-display,Georgia,"Iowan Old Style","Palatino Linotype","Times New Roman",serif)',
-    legible: '"Atkinson Hyperlegible",Verdana,Tahoma,"Trebuchet MS",sans-serif'
+    legible: 'Verdana,Tahoma,"Trebuchet MS",sans-serif'
   };
   var GROUPS = [
     { key: 'size', label: 'Text size', options: [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large'], ['xl', 'XL']] },
@@ -366,17 +366,17 @@
   function buildReadCss() {
     return [
       'html{--zr-size:16.5px;--zr-line:1.6;--zr-line-scale:1;--zr-letter:0em;--zr-word:normal;--zr-measure:64ch;--zr-note-scale:1;}',
-      '.ai-text{font-family:var(--zr-font,var(--font-ui,sans-serif))!important;font-size:var(--zr-size,16.5px)!important;line-height:var(--zr-line,1.6)!important;letter-spacing:var(--zr-letter,0em)!important;word-spacing:var(--zr-word,normal)!important;max-width:var(--zr-measure,64ch);}',
+      'html body .ai-text,html body #thread .msg.ai .ai-text,html body .msg.ai.visual-answer .ai-text,html body #thread .msg.ai.visual-answer .ai-text{font-family:var(--zr-font,var(--font-ui,sans-serif))!important;font-size:var(--zr-size,16.5px)!important;line-height:var(--zr-line,1.6)!important;letter-spacing:var(--zr-letter,0em)!important;word-spacing:var(--zr-word,normal)!important;max-width:var(--zr-measure,64ch);}',
       '.ai-text p,.ai-text li,.ai-text blockquote{line-height:inherit!important;letter-spacing:inherit!important;word-spacing:inherit!important;}',
       '.msg .bubble,.msg.user .bubble,.msg.user:not(.live-msg) .bubble,.msg.user .live-bubble{font-family:var(--zr-font,var(--font-ui,sans-serif))!important;font-size:calc(var(--zr-size,16.5px) * .97)!important;line-height:var(--zr-line,1.6)!important;letter-spacing:var(--zr-letter,0em)!important;word-spacing:var(--zr-word,normal)!important;}',
       '.msg.user .bubble,.msg.user .live-bubble{max-width:min(88%,var(--zr-measure,64ch))!important;}',
       '.lb-card,.quiz,.cr-card,.review-card{font-family:var(--zr-font,var(--font-ui,sans-serif));}',
-      '.lb-title,.quiz-question,.review-question,.review-fc-text,.lb-fc-text,.lb-step-title,.lb-term-row dt{font-family:var(--zr-font,var(--font-ui,sans-serif))!important;line-height:var(--zr-line,1.6)!important;letter-spacing:var(--zr-letter,0em)!important;word-spacing:var(--zr-word,normal)!important;}',
-      '.lb-title{font-size:calc(var(--zr-size,16.5px) * 1.03)!important;}',
-      '.quiz-question,.review-question{font-size:calc(var(--zr-size,16.5px) * 1.12)!important;}',
-      '.lb-fc-text{font-size:var(--zr-size,16.5px)!important;}',
-      '.review-fc-text{font-size:calc(var(--zr-size,16.5px) * 1.2)!important;}',
-      '.lb-detail,.lb-term-row dd,.lb-table,.lb-example,.lb-tip,.quiz-option,.quiz-feedback,.review-option,.review-feedback,.cr-prompt,.cr-hint,.cr-result,.cr-sol-text,.pr-explanation,.wc-text,.wc-why,.wc-clean-note,.wc-tips li,.review-recent-prompt,.rv-due-prompt,.lib-preview,.src-preview,.pp-memory-text{font-family:var(--zr-font,var(--font-ui,sans-serif))!important;line-height:var(--zr-line,1.6)!important;letter-spacing:var(--zr-letter,0em)!important;word-spacing:var(--zr-word,normal)!important;font-size:calc(var(--zr-size,16.5px) * .88)!important;}',
+      'html body .lb-title,html body .quiz-question,html body #reviewOverlay .review-question,html body #reviewOverlay .review-fc-text,html body .lb-fc-text,html body .lb-step-title,html body .lb-term-row dt{font-family:var(--zr-font,var(--font-ui,sans-serif))!important;line-height:var(--zr-line,1.6)!important;letter-spacing:var(--zr-letter,0em)!important;word-spacing:var(--zr-word,normal)!important;}',
+      'html body .lb-title{font-size:calc(var(--zr-size,16.5px) * 1.03)!important;}',
+      'html body .quiz .quiz-question,html body #reviewOverlay .review-question{font-size:calc(var(--zr-size,16.5px) * 1.12)!important;}',
+      'html body .lb-fc-text{font-size:var(--zr-size,16.5px)!important;}',
+      'html body #reviewOverlay .review-fc-text{font-size:calc(var(--zr-size,16.5px) * 1.2)!important;}',
+      'html body .lb-detail,html body .lb-term-row dd,html body .lb-table,html body .lb-example,html body .lb-tip,html body .quiz .quiz-option,html body .quiz .quiz-feedback,html body #reviewOverlay .review-option,html body #reviewOverlay .review-feedback,html body .cr-prompt,html body .cr-hint,html body .cr-result,html body .cr-sol-text,html body .pr-explanation,html body .wc-text,html body .wc-why,html body .wc-clean-note,html body .wc-tips li,html body .review-recent-prompt,html body .rv-due-prompt,html body .lib-preview,html body .src-preview,html body .pp-memory-text{font-family:var(--zr-font,var(--font-ui,sans-serif))!important;line-height:var(--zr-line,1.6)!important;letter-spacing:var(--zr-letter,0em)!important;word-spacing:var(--zr-word,normal)!important;font-size:calc(var(--zr-size,16.5px) * .88)!important;}',
       '.lb-step-title,.lb-tl-title,.lb-term-row dt,.pr-prompt,.pr-item-text,.wc-overall-text,.lib-title,.sp-turn-preview{font-family:var(--zr-font,var(--font-ui,sans-serif))!important;line-height:var(--zr-line,1.6)!important;letter-spacing:var(--zr-letter,0em)!important;word-spacing:var(--zr-word,normal)!important;font-size:calc(var(--zr-size,16.5px) * .97)!important;}',
       '.lb-table thead th,.lb-table tbody th,.lb-table td{font-family:var(--zr-font,var(--font-ui,sans-serif))!important;line-height:var(--zr-line,1.6)!important;letter-spacing:var(--zr-letter,0em)!important;word-spacing:var(--zr-word,normal)!important;font-size:calc(var(--zr-size,16.5px) * .82)!important;}',
       '.review-option-text,.quiz-option-text{font-size:inherit!important;line-height:inherit!important;letter-spacing:inherit!important;word-spacing:inherit!important;}',

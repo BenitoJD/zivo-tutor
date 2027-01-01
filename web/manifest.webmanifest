@@ -53,6 +53,12 @@
       "description": "Standalone exam practice with instant answer notes and no repeats"
     },
     {
+      "name": "Zivo File share",
+      "short_name": "File share",
+      "url": "/file-share/",
+      "description": "Send files anonymously up to 1 GB with a 2-hour link"
+    },
+    {
       "name": "Study library",
       "short_name": "Library",
       "url": "/?page=library",

@@ -43,7 +43,7 @@ QUIZ_PROMPT = 'Quiz me on one topic I am studying'
 EXPLAIN_PATH = '/?q=' + EXPLAIN_PROMPT.replace(' ', '%20')
 QUIZ_PATH = '/?q=' + QUIZ_PROMPT.replace(' ', '%20')
 HELP_PATH = '/?page=help'
-ALLOWED_APP_PATHS = (EXPLAIN_PATH, QUIZ_PATH, HELP_PATH, '/mcq/', '/notes/')
+ALLOWED_APP_PATHS = (EXPLAIN_PATH, QUIZ_PATH, HELP_PATH, '/mcq/', '/notes/', '/file-share/')
 
 
 class _PageParser(HTMLParser):
@@ -366,7 +366,7 @@ class PublicSiteSourceTests(unittest.TestCase):
         home_faq = _node_for(home_nodes, 'FAQPage')
         self.assertIsNotNone(home_faq)
         self.assertEqual(home_faq['@id'], '{{SITE_BASE}}/#faq')
-        self.assertEqual(len(home_faq['mainEntity']), 8)
+        self.assertEqual(len(home_faq['mainEntity']), 9)
         home_visible = re.sub(r'\s+', ' ', home.text)
         for q in home_faq['mainEntity']:
             self.assertEqual(q['@type'], 'Question')
@@ -611,7 +611,7 @@ class PublicSiteSourceTests(unittest.TestCase):
         dark = css.split('@media (prefers-color-scheme:dark)', 1)[1]
         for token in ('--bg: #111310', '--bg-alt: #171a15', '--surface: #1a1d18', '--ink: #f2f1ea', '--muted: #a6a79d', '--granite: #151713'):
             self.assertIn(token, dark)
-        for token in ('--bg: #f6f5f0', '--granite: #172317', '--clay: #c75f38'):
+        for token in ('--bg: #f6f5f0', '--granite: #172317', '--clay: #9e4422'):
             self.assertIn(token, css)
         self.assertIn('.zv-tile:hover', css)
         self.assertNotIn('#1944bd', css)
@@ -680,6 +680,7 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertIn('Disallow: /share/', robots)
         self.assertIn('Disallow: /calendar.ics', robots)
         self.assertIn('Disallow: /vendor/neutts/models/', robots)
+        self.assertNotIn('Disallow: /file-share/', robots)
         # Every explicitly named crawler group carries the crawl-hygiene rules too.
         for bot in ('Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ClaudeBot', 'PerplexityBot'):
             block = robots.split('User-agent: ' + bot + '\n', 1)[1].split('\nUser-agent:', 1)[0]
@@ -693,7 +694,11 @@ class PublicSiteSourceTests(unittest.TestCase):
         category_locs = ['{{SITE_BASE}}' + cat['path'] for cat in manifest['categories'] if cat.get('post_count')]
         blog_locs = ['{{SITE_BASE}}/blog/'] + category_locs + ['{{SITE_BASE}}' + post['path'] for post in manifest['posts']]
         mcq_locs = ['{{SITE_BASE}}' + path for path in mcq_site.public_paths()]
-        self.assertEqual(locs, ['{{SITE_BASE}}' + route for route in PAGES.values()] + blog_locs + mcq_locs)
+        self.assertEqual(
+            locs,
+            ['{{SITE_BASE}}' + route for route in PAGES.values()]
+            + ['{{APP_BASE}}/file-share/'] + blog_locs + mcq_locs,
+        )
         self.assertIn('Disallow: /admin', robots)
         self.assertIn('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"', sitemap)
         self.assertIn('<image:loc>{{SITE_BASE}}/blog/', sitemap)
@@ -723,6 +728,8 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertIn('{{SITE_BASE}}/mcq/article-14-equality-before-law/', llms)
         self.assertIn('{{APP_BASE}}/mcq/', llms)
         self.assertIn('Zivo MCQ practice desk', llms)
+        self.assertIn('Zivo File share', llms)
+        self.assertIn('{{APP_BASE}}/file-share/', llms)
         self.assertNotIn('self-host', llms.lower())
         full = (SITE / 'llms-full.txt').read_text(encoding='utf-8')
         self.assertIn('# Zivo - full plain-text guide', full)
@@ -732,6 +739,7 @@ class PublicSiteSourceTests(unittest.TestCase):
         self.assertIn('Canonical URL: {{SITE_BASE}}/mcq/article-14-equality-before-law/', full)
         self.assertIn('Article 14 guarantees equality before the law', full)
         self.assertIn('Canonical URL: {{SITE_BASE}}/mcq/topic/fundamental-rights/', full)
+        self.assertIn('Canonical URL: {{APP_BASE}}/file-share/', full)
         self.assertNotIn('On this page', full)
         self.assertNotIn('Try it in Zivo', full)
         self.assertNotIn('<script', full)

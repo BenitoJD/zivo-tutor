@@ -300,7 +300,7 @@
       }
       if (state.audioChapter == null || !chapterByIdx(book, state.audioChapter) || chapterByIdx(book, state.audioChapter).status !== 'ready') {
         var first = firstReadyIndex(book);
-        if (first != null && state.audioPreparedBook !== book.id + ':' + first) {
+        if (first != null && (state.audioPreparedBook !== book.id || Number(state.audioPreparedIndex) !== Number(first))) {
           state.audioChapter = first;
           state.audioTime = 0;
           state.audioDuration = Number((chapterByIdx(book, first) || {}).duration_sec) || 0;
@@ -310,7 +310,7 @@
             return;
           }
         }
-      } else if (state.audioChapter != null && state.audioPreparedBook !== book.id + ':' + state.audioChapter) {
+      } else if (state.audioChapter != null && (state.audioPreparedBook !== book.id || Number(state.audioPreparedIndex) !== Number(state.audioChapter))) {
         var cur = chapterByIdx(book, state.audioChapter);
         if (cur && cur.status === 'ready' && cur.audio_url && state.view === 'player') {
           prepareChapterAudio(state.audioChapter, state.audioTime, false);

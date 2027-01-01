@@ -1000,7 +1000,6 @@ html[data-theme="dark"] #sendBtn.send:disabled { background: #363636 !important;
 
 /* Review room simplification: review cards only. */
 #reviewOverlay .review-kicker { display: none !important; }
-#reviewOverlay #reviewTabMap { display: none !important; }
 #reviewOverlay .review-tabs { border-bottom: 0 !important; padding-top: 0 !important; }
 #reviewOverlay .ov-head-art { display: none !important; }
 #reviewOverlay .review-panel {
@@ -2885,7 +2884,7 @@ html[data-theme="dark"] .composer.zs-is-listening #zsMicBtn { background: rgba(2
 .zs-guest-copy b { display: block; margin-bottom: 2px; color: var(--ink, #172317); font-size: 14px; }
 .zs-guest-link {
   flex: 0 0 auto;
-  color: var(--blue, #2463eb) !important;
+  color: var(--blue-ink, #7f3418) !important;
   font-weight: 650;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -3066,12 +3065,20 @@ html body .composer-wrap {
   body[data-page="tutor"] #zsMobileTabBar#zsMobileTabBar { display: grid !important; }
   body.voice-open #zsMobileTabBar#zsMobileTabBar,
   body.sidebar-drawer-open #zsMobileTabBar#zsMobileTabBar { display: none !important; }
-  html body .composer-wrap { bottom: 84px !important; }
+  html body .composer-wrap {
+    bottom: calc(84px + env(safe-area-inset-bottom) + var(--kb-offset, 0px)) !important;
+    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  }
+  body[data-page="tutor"] .composer-wrap,
+  body.voice-open .composer-wrap,
+  body.sidebar-drawer-open .composer-wrap {
+    bottom: calc(var(--kb-offset, 0px)) !important;
+  }
   html body .composer-wrap.zs-in-welcome { bottom: auto !important; }
   body[data-page="tutor"] .thread { padding-bottom: calc(var(--composer-wrap-h, 118px) + 128px) !important; }
   body[data-page="tutor"] #welcome { padding-bottom: 96px !important; }
   body.zs-first-run .composer-wrap { bottom: auto !important; }
-  .listen-bar { bottom: calc(var(--composer-wrap-h, 118px) + 94px) !important; }
+  .listen-bar { bottom: calc(var(--composer-wrap-h, 118px) + var(--kb-offset, 0px) + 94px) !important; }
 }
 
 /* Settings: quick text size row inside Appearance. */

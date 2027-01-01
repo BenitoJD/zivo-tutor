@@ -276,6 +276,7 @@
             <li><strong>PostgreSQL:</strong> conversations, quiz answers, code-review state, study blocks, dictation stats, profile, memories, review items and attempts. On zivo.fyi each Google account has its own tenant schema (the owner account uses <code>public</code>; other accounts use <code>u_&lt;hash&gt;</code>).</li>
             <li><strong>Pi session files:</strong> JSONL transcripts for conversation continuity, written with a per-tenant prefix and pruned after 24 hours by default.</li>
             <li><strong>Uploaded files:</strong> extracted text joins your Source shelf in PostgreSQL; uploads are processed on the Zivo server and are not sent to a cloud storage bucket by Zivo.</li>
+            <li><strong>Zivo File share:</strong> anonymous shares do not create a PostgreSQL row or require an account. Uploaded files and metadata live temporarily in object storage under hashed share tokens and are deleted automatically when the 2-hour link expires; recipient pages send noindex headers and downloads are served as attachments.</li>
             <li><strong>Backups:</strong> verified compressed archives are written under <code>ZIVO_BACKUP_DIR</code>, with a per-tenant subfolder for non-owner accounts.</li>
             <li><strong>Speech:</strong> speech recognition runs on-device in your browser with Telegram TinyASR WebAssembly models downloaded from the Zivo server, so microphone audio never leaves your device and is not sent to an ASR provider. Uploaded audio lessons are processed locally on the Zivo server's TinyASR runtime without an ASR API. Live speech synthesis runs on-device in your browser with Neuphonic NeuTTS Mini 1 WebAssembly, so live reply text stays in your browser; the model weights are fetched once from the Zivo server and cached by the browser. Background audiobook and audio lesson narration is synthesized on the Zivo server with the local NeuTTS engine. No speech API is used.</li>
           </ul>
@@ -349,6 +350,7 @@
         <a href="../compare/">Compare</a>
         <a href="../blog/">Blog</a>
         <a href="../mcq/">MCQ explainers</a>
+        <a href="{{APP_BASE}}/file-share/">File share</a>
         <a href="../pricing/">Pricing</a>
         <a href="../faq/">FAQ</a>
       </div>

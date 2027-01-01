@@ -44,12 +44,12 @@
   --line-strong: rgba(23, 35, 23, 0.16);
   --rule: rgba(23, 35, 23, 0.09);
   --rule-strong: rgba(23, 35, 23, 0.16);
-  --clay: #c75f38;
-  --clay-deep: #a8542c;
+  --clay: #9e4422;
+  --clay-deep: #7f3418;
   --clay-soft: #fbe3d9;
-  --clay-ink: #8d3f1f;
-  --summit: #c75f38;
-  --summit-text: #943d1d;
+  --clay-ink: #7f3418;
+  --summit: #9e4422;
+  --summit-text: #7f3418;
   --summit-ink: #ffffff;
   --olive: #506338;
   --green: #4a7a35;
@@ -99,7 +99,7 @@
     --ink-strong: #f6f5ef;
     --text: #d6d6cd;
     --muted: #a6a79d;
-    --faint: #84867c;
+    --faint: #9a9c91;
     --line: rgba(255, 255, 255, 0.10);
     --line-strong: rgba(255, 255, 255, 0.20);
     --rule: rgba(255, 255, 255, 0.10);
@@ -228,7 +228,7 @@ h1 em, h2 em {
   font-weight: 400;
   font-size: 1.09em;
   letter-spacing: -0.015em;
-  color: var(--clay);
+  color: var(--clay-ink);
 }
 h3 { font-weight: 580; letter-spacing: -0.02em; }
 .kicker {
@@ -405,7 +405,7 @@ html[data-theme="dark"] .site-head .wrap {
   border: 0;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12);
 }
-.brand > span { color: var(--clay); margin-left: 0; }
+.brand > span { color: var(--clay-ink); margin-left: 0; }
 .brand-group { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
 .brand-tag {
   padding-inline-start: 12px;
@@ -551,7 +551,34 @@ main > section:nth-of-type(even) { background: transparent; }
 .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
 .card.feature { border-top: 0; background: #172317; color: #f3f2eb; }
 .card.feature h3, .card.feature p { color: #f3f2eb; }
-.card.feature p { opacity: 0.84; }
+.card.feature p { opacity: 0.88; }
+.card.feature strong, .card.feature li, .card.feature .check-list li, .card.feature .clean-list li { color: #f6f5ef; }
+.card.feature a:not(.btn) { color: #ffd5bf; text-decoration: underline; }
+.card.feature .btn-primary, .card.feature .btn-blue {
+  background: #f3f2eb;
+  border-color: #f3f2eb;
+  color: #172317 !important;
+}
+.card.feature .btn-primary:hover, .card.feature .btn-blue:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #172317 !important;
+}
+.card.feature .btn-light, .card.feature .btn-white {
+  background: transparent;
+  border-color: rgba(243, 242, 235, 0.55);
+  color: #f3f2eb !important;
+}
+.card.feature .btn-light:hover, .card.feature .btn-white:hover {
+  background: rgba(243, 242, 235, 0.12);
+  border-color: #f3f2eb;
+  color: #ffffff !important;
+}
+.card.feature .check-list li::before, .card.feature .clean-list li::before {
+  background: rgba(243, 242, 235, 0.16);
+  border-color: rgba(243, 242, 235, 0.35);
+  color: #f3f2eb;
+}
 .card-kicker {
   border-radius: 999px;
   width: auto;

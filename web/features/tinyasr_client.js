@@ -612,6 +612,13 @@
 
   function autoWarm() {
     var lang = 'en';
+    try {
+      if (typeof navigator !== 'undefined') {
+        if (navigator.onLine === false) return Promise.resolve();
+        var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (conn && (conn.saveData || /(^|-)2g$/.test(String(conn.effectiveType || '')))) return Promise.resolve();
+      }
+    } catch (e) {}
     try { if (typeof window.tinyVoiceLang === 'function') lang = window.tinyVoiceLang(); } catch (e) {}
     return apiPreload(lang).catch(function () {});
   }

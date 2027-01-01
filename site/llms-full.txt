@@ -8377,3 +8377,163 @@ Source: NCERT Indian Economy, Monetary Policy. Scope: RBI, repo rate, CRR and mo
 Cite this explainer: Zivo Learning Team, "Who decides the repo rate in India?" (MCQ explainer, updated 30 December 2026), {{SITE_BASE}}/mcq/who-decides-repo-rate-india/
 
 Browse all Monetary Policy MCQs or every MCQ explainer. Prefer reading? The Zivo Blog covers study methods and learning science.
+---
+
+Canonical URL: {{APP_BASE}}/file-share/
+
+Zivo File share · anonymous file sharing
+
+# Share files with a link that cleans up after itself.
+
+Drop any files, up to 1 GB total. No sign-in, no email, no account. You get one unguessable link that works for 2 hours, then the files and their metadata are deleted automatically.
+
+Create a share link → See how it works
+
+Free to use · No account needed · Files delete after 2 hours
+
+- 1 GB total Any file type, any number of files in one share
+
+- 2-hour link Expires and deletes automatically when time is up
+
+- No sign-in No account, email or name required
+
+SHARE READY 1 GB TOTAL 1:59:42 LEFT
+
+Project files
+
+Anything with the link can download until it expires.
+
+- lecture-notes.pdf2.4 MB
+
+- photos.zip18.6 MB
+
+- demo-clip.mp484.0 MB
+
+zivo.fyi/file-share/ 7Hq2...k9WpCopy link
+
+Files delete automatically in 2 hours
+
+No sign-in Open the link, no account
+
+Auto-delete Files and metadata removed
+
+One link for any files
+
+## Simple transfer, nothing left behind.
+
+Send a single document or a whole folder of files in one share. Every file sits behind the same link and disappears together when the 2 hours end.
+
+01
+
+### Any file type
+
+PDFs, images, videos, archives, slides, spreadsheets and documents. Add as many files as you need in one share.
+
+- Drag and drop or browse
+
+- Multiple files per link
+
+- Streamed attachment downloads
+
+02
+
+### Up to 1 GB total
+
+Each share holds up to 1 GB of combined files. A live meter shows how much room is left while you add files.
+
+- 1 GB cap per share
+
+- Upload progress for every file
+
+- Clear message when a file is too large
+
+03
+
+### 2-hour link
+
+One long, unguessable link works for 2 hours. After that the link expires and the files and metadata are deleted automatically.
+
+- Countdown on the recipient page
+
+- Expired links stop working
+
+- Periodic cleanup sweeps the rest
+
+How it works
+
+## Files to link to gone in four steps.
+
+1
+
+### Add files
+
+Open File share and drop files into the upload area, or browse to pick them. No sign-in or account is needed.
+
+2
+
+### Create the link
+
+Zivo creates one share and uploads the files with progress. The share starts its 2-hour window as soon as it is created.
+
+3
+
+### Send the link
+
+Copy the link and send it to anyone. They see the file list and download each file until the link expires.
+
+4
+
+### It cleans up
+
+After 2 hours the link stops working and every file and metadata object is deleted automatically.
+
+Private by default
+
+## Anonymous, not careless.
+
+File share keeps the flow short and the data minimal. There is no account, no database row and no long-term copy. The link is the key, so share it only with people you trust.
+
+- No account, email or name. Nothing asks you to sign in to send or open a share.
+
+- Only the link grants access. Tokens are long and unguessable, and only hashed tokens appear in storage keys.
+
+- Recipient pages stay out of search. Share pages and downloads send noindex headers and serve files as attachments.
+
+- Deleted after 2 hours. Expired shares are removed on access and by a periodic cleanup sweep.
+
+- Plain temporary transfer. File share is not encrypted messaging. Only send links to people you trust.
+
+Share files now → Read the FAQ
+
+1 Upload stored temporarilyObject storage under a hashed share token
+
+2 Recipient opens the linkFile list and streamed attachment downloads
+
+3 2-hour window endsLink returns expired and files are deleted
+
+Share lifetime 02:00:00
+
+Questions, answered
+
+## Zivo File share FAQ.
+
+Is Zivo File share free?
+Yes. Zivo File share is free to use. There is no account, card or subscription, and no sign-in is needed to create or open a share.
+Do I need an account to send files?
+No. No account, sign-in, email or name is required. Add files, create one link and send it to the person who needs them.
+How much can I send?
+Up to 1 GB total per share. You can add any file type and any number of files, as long as their combined size stays within the 1 GB limit.
+How long does a link last?
+Each link works for 2 hours from the moment the share is created. After that the link expires and every file and its metadata is deleted automatically.
+Who can download my files?
+Anyone who has the link can download the files until the link expires. Links are long and unguessable, recipient pages are not indexed by search engines, and downloads are served as attachments.
+Is File share part of Zivo?
+Yes. File share is a standalone tool from Zivo, alongside Zivo Notes and Zivo MCQ. It works without a Zivo account or the study workspace.
+
+Your next transfer
+
+## Send files. Share one link. Then it is gone.
+
+Open the standalone uploader, add your files and copy the 2-hour link. No account needed.
+
+Create a share link → Explore Zivo Notes

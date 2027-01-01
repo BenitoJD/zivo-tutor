@@ -763,6 +763,7 @@ def _site_footer(prefix: str) -> str:
         <a href="%scompare/">Compare</a>
         <a href="%sblog/">Blog</a>
         <a href="%smcq/">MCQ explainers</a>
+        <a href="{{APP_BASE}}/file-share/">File share</a>
         <a href="%spricing/">Pricing</a>
         <a href="%sfaq/">FAQ</a>
       </div>

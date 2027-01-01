@@ -932,14 +932,12 @@
       var st = state.result.state || {};
       var oracle = state.result.oracle || {};
       var fb = el("div", { class: "zav-feedback" }, [
-        el("strong", { text: st.status === "solved" ? "Verified correct. " : ("Not quite (" + (st.reason || "wrong") + "). ") }),
-        el("span", { class: "zav-badge", text: "oracle: " + (oracle.method || "static") }),
-        oracle.reason ? el("p", { class: "zav-muted", text: oracle.reason }) : null,
+        el("strong", { text: st.status === "solved" ? "Verified correct. " : ("Not quite (" + friendlyReason(st.reason) + "). ") }),
         state.result.card && state.result.card.explanation ? el("p", { text: state.result.card.explanation }) : null
       ]);
       if (state.result.signed_proof) {
         var proofLine = el("p", { class: "zav-muted" }, [
-          "Signed proof minted (" + state.result.signed_proof.signing_kid + "). "
+          "Saved as a verifiable proof. "
         ]);
         proofLine.appendChild(el("button", {
           type: "button",
@@ -1031,15 +1029,32 @@
     render();
   }
 
+  function friendlyReason(reason) {
+    var r = String(reason || "").toLowerCase();
+    if (!r) return "needs another look";
+    var map = {
+      wrong_verdict: "check the verdict again",
+      missed_flaw: "a flaw was missed",
+      false_positive: "that part is actually sound",
+      incomplete_marks: "mark every flawed part",
+      wrong_marks: "recheck the marked parts",
+      wrong_answer: "recheck your explanation",
+      low_effort: "add a little more reasoning"
+    };
+    return map[r] || "needs another look";
+  }
+
   function renderProofsTab(panel) {
     if (state.chain) {
       panel.appendChild(el("p", {
         class: "zav-muted",
-        text: "Attempt hash chain: " + (state.chain.ok ? "INTACT" : "BROKEN") + " (" + (state.chain.checked || 0) + " chained attempts)"
+        text: state.chain.ok
+          ? ("Your saved attempts are verified intact (" + (state.chain.checked || 0) + " checks).")
+          : ("Your saved attempts need attention (" + (state.chain.checked || 0) + " checks). You can keep practicing normally.")
       }));
     }
     if (!state.proofs.length) {
-      panel.appendChild(el("p", { class: "zav-muted", text: "No signed proofs yet. Solve a verification check, teach-back, viva, or oral recall to earn one." }));
+      panel.appendChild(el("p", { class: "zav-muted", text: "No verified proofs yet. Solve a verification check, teach-back, viva, or oral recall to earn one." }));
       return;
     }
     state.proofs.forEach(function (p) {
@@ -1055,11 +1070,11 @@
         el("div", { class: "zav-row" }, [
           el("strong", { text: p.title || p.topic }),
           el("span", { class: "zav-badge zav-badge-" + fStatus, text: fStatus.replace("_", " ") }),
-          el("span", { class: "zav-badge", text: p.grader_type || "verified" })
+          el("span", { class: "zav-badge", text: "Verified" })
         ]),
         el("p", {
           class: "zav-muted",
-          text: "Topic: " + (p.topic || "General") + " | Key: " + (p.signing_kid || "none") +
+          text: "Topic: " + (p.topic || "General") +
             (fresh.retrievability !== null && fresh.retrievability !== undefined ? (" | Recall: " + Math.round(fresh.retrievability * 100) + "%") : "")
         }),
         el("div", { class: "zav-row" }, [
@@ -1118,7 +1133,7 @@
     panel.appendChild(domBar);
     panel.appendChild(el("p", {
       class: "zav-muted",
-      text: "Paste any AI output to audit deterministically with zero LLM cost (SymPy, AST, SQLite, citation match, numeric recompute, clause lint, or DAG validator)."
+      text: "Paste any AI output to check it against clear rules in seconds. Nothing is sent to an external model."
     }));
     var srcTa = el("textarea", {
       class: "zav-textarea",
@@ -1137,16 +1152,15 @@
     txtTa.addEventListener("input", function () { state.auditText = txtTa.value; });
     panel.appendChild(txtTa);
     panel.appendChild(el("div", { class: "zav-row" }, [
-      el("button", { type: "button", class: "zav-btn zav-btn-primary", text: "Run deterministic audit", onclick: runAudit })
+      el("button", { type: "button", class: "zav-btn zav-btn-primary", text: "Check output", onclick: runAudit })
     ]));
     if (state.auditResult) {
       var o = state.auditResult.oracle || {};
       var flagged = (state.auditResult.card && state.auditResult.card.target_units) || [];
       panel.appendChild(el("div", { class: "zav-feedback" }, [
-        el("strong", { text: o.ok === true ? "Oracle passed. " : (o.ok === false ? "Issue detected. " : "Inconclusive. ") }),
-        el("span", { class: "zav-badge", text: "oracle: " + (o.method || "static") }),
+        el("strong", { text: o.ok === true ? "Check passed. " : (o.ok === false ? "Issue detected. " : "Inconclusive. ") }),
         o.reason ? el("p", { class: "zav-muted", text: o.reason }) : null,
-        flagged.length ? el("p", { class: "zav-code", text: "Flagged units: " + flagged.join(", ") }) : null
+        flagged.length ? el("p", { class: "zav-code", text: "Parts to check: " + flagged.join(", ") }) : null
       ]));
     }
   }

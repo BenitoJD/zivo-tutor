@@ -7,6 +7,7 @@ import re
 import unittest
 from pathlib import Path
 
+import file_share_surface
 import mcq_surface
 
 ROOT = Path(__file__).resolve().parent
@@ -49,6 +50,7 @@ class AccessibilityAndSeoContractTests(unittest.TestCase):
             ROOT / "web" / "index.html", ROOT / "web" / "login.html",
             ROOT / "web" / "mcq" / "landing.html", ROOT / "web" / "mcq" / "app.html",
             ROOT / "web" / "notes" / "landing.html", ROOT / "web" / "notes" / "app.html",
+            ROOT / "web" / "file-share" / "landing.html", ROOT / "web" / "file-share" / "app.html",
         ]
         for path in files:
             text = path.read_text(encoding="utf-8")
@@ -124,6 +126,8 @@ class AccessibilityAndSeoContractTests(unittest.TestCase):
         self.assertIn("Zivo MCQ practice desk", llms)
         self.assertIn("{{APP_BASE}}/mcq/", llms)
         self.assertIn("{{SITE_BASE}}/mcq/", llms)
+        self.assertIn("Zivo File share", llms)
+        self.assertIn("{{APP_BASE}}/file-share/", llms)
         for path in list(SITE.rglob("*.html")):
             if path.name == "404.html":
                 continue
@@ -180,6 +184,39 @@ class AccessibilityAndSeoContractTests(unittest.TestCase):
         self.assertIn('<main id="main">', notes_landing)
         self.assertEqual(notes_landing.count("<h1"), 1)
         self.assertNotIn("<aside", notes_landing)
+        file_share_landing = (ROOT / "web" / "file-share" / "landing.html").read_text(encoding="utf-8")
+        self.assertIn('<a class="fh-skip" href="#main">Skip to content</a>', file_share_landing)
+        self.assertIn('<main id="main">', file_share_landing)
+        self.assertEqual(file_share_landing.count("<h1"), 1)
+        self.assertNotIn("<aside", file_share_landing)
+        file_share_app = (ROOT / "web" / "file-share" / "app.html").read_text(encoding="utf-8")
+        self.assertIn('<a class="fs-skip" href="#main">Skip to content</a>', file_share_app)
+        self.assertIn('<main class="fs-main" id="main">', file_share_app)
+        self.assertIn('data-surface="file-share"', file_share_app)
+        self.assertNotIn("historySidebar", file_share_app)
+        self.assertNotIn("composer-wrap", file_share_app)
+        self.assertNotIn("<aside", file_share_app)
+        # File share landing carries the same accessible SEO/GEO head and entity graph.
+        fs_html = file_share_surface.render_landing(
+            app_base="https://zivo.fyi", site_base="https://zivo.fyi/site")
+        self.assertNotIn("<aside", fs_html)
+        self.assertIn('<meta property="og:image:width" content="1200">', fs_html)
+        self.assertIn('<meta property="og:image:height" content="630">', fs_html)
+        self.assertIn('<meta property="og:image:alt"', fs_html)
+        self.assertIn('<meta name="twitter:image:alt"', fs_html)
+        self.assertIn('<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="https://zivo.fyi/site/llms.txt">', fs_html)
+        fs_nodes = jsonld_nodes(fs_html)
+        fs_types = [n.get("@type") for n in fs_nodes]
+        for expected in ("Organization", "Person", "WebSite", "WebApplication", "WebPage", "BreadcrumbList", "FAQPage"):
+            self.assertIn(expected, fs_types)
+        fs_app = next(n for n in fs_nodes if n.get("@type") == "WebApplication")
+        self.assertEqual(fs_app["url"], "https://zivo.fyi/file-share/")
+        self.assertTrue(fs_app.get("featureList"))
+        self.assertEqual(fs_app["offers"]["price"], "0")
+        fs_page = next(n for n in fs_nodes if n.get("@type") == "WebPage")
+        self.assertEqual(fs_page.get("inLanguage"), "en")
+        self.assertIn("speakable", fs_page)
+        self.assertEqual(fs_page["mainEntity"], {"@id": "https://zivo.fyi/file-share/#faq"})
         prep = (ROOT / "web" / "features" / "prep.js").read_text(encoding="utf-8")
         self.assertNotIn("mk('aside', 'prep-shelf-card')", prep)
         self.assertIn("prep-shelf-card", prep)

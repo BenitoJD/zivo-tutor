@@ -105,6 +105,8 @@
   "shell.toolNotesSub": "पाठ या फ़ाइल को नोट्स में बदलें",
   "shell.toolDiagramsSub": "विचार का चित्र बनाएं",
   "shell.toolPracticeSub": "कुछ सवाल हल करें",
+  "shell.toolFileShare": "फ़ाइल शेयर",
+  "shell.toolFileShareSub": "2 घंटे के लिंक से फ़ाइलें भेजें",
   "shell.moreTools": "और टूल्स",
   "shell.fewerTools": "कम टूल्स",
   "shell.moreWays": "सीखने के और तरीके",

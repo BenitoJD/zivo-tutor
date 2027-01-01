@@ -29,10 +29,10 @@ body.n-land {
   --muted: #5f5f59;
   --rule: rgba(17, 17, 17, .09);
   --rule-strong: rgba(17, 17, 17, .17);
-  --clay: #c75f38;
-  --clay-deep: #a8542c;
+  --clay: #9e4422;
+  --clay-deep: #7f3418;
   --clay-soft: #fbe3d9;
-  --clay-ink: #8d3f1f;
+  --clay-ink: #7f3418;
   --green: #4a7a35;
   --green-soft: #eaf1e4;
   --green-ink: #2c5627;
@@ -64,8 +64,8 @@ html[data-theme="dark"] body.n-land {
   --muted: #a5a69c;
   --rule: rgba(255, 255, 255, .1);
   --rule-strong: rgba(255, 255, 255, .22);
-  --clay: #e07a4f;
-  --clay-deep: #c75f38;
+  --clay: #b4532b;
+  --clay-deep: #9e4422;
   --clay-soft: rgba(224, 122, 79, .16);
   --clay-ink: #f3b493;
   --green: #8ab86a;
@@ -103,7 +103,7 @@ html[data-theme="dark"] .n-top { background: rgba(17, 19, 16, .9); }
 .n-brand-mark { display: inline-flex; width: 24px; height: 24px; }
 .n-brand-mark img { width: 100%; height: 100%; display: block; border-radius: 6px; }
 .n-brand-zivo { font-size: 18px; font-weight: 600; letter-spacing: -.04em; line-height: 1; }
-.n-brand-zivo i { font-style: normal; color: var(--clay); }
+.n-brand-zivo i { font-style: normal; color: var(--clay-ink); }
 .n-brand-prod {
   font-size: 9px; font-weight: 650; letter-spacing: .12em; line-height: 1;
   padding: 3px 6px 2px; border: 1px solid var(--rule-strong); border-radius: 999px; color: var(--muted);
@@ -188,7 +188,7 @@ html[data-theme="dark"] .n-btn.is-primary:hover { background: var(--clay-deep); 
 }
 .n-hero h1 em {
   display: inline-block; font-family: 'Instrument Serif', Georgia, serif; font-style: italic;
-  font-weight: 400; font-size: 1.05em; letter-spacing: -.02em; color: var(--clay);
+  font-weight: 400; font-size: 1.05em; letter-spacing: -.02em; color: var(--clay-ink);
 }
 .n-lede { margin: 22px 0 0; max-width: 54ch; font-size: clamp(15px, 1.3vw, 17.5px); line-height: 1.6; color: var(--muted); }
 .n-hero-cta { margin-top: 26px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -249,14 +249,14 @@ html[data-theme="dark"] .n-btn.is-primary:hover { background: var(--clay-deep); 
 .n-sec-head { max-width: 720px; margin-bottom: clamp(24px, 3vw, 38px); }
 .n-kicker {
   display: inline-flex; align-items: center; gap: 7px; margin-bottom: 10px;
-  font-size: 10.5px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--clay);
+  font-size: 10.5px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; color: var(--clay-ink);
 }
 .n-sec-head h2, .n-pdf-copy h2, .n-final h2 {
   margin: 0; font-size: clamp(28px, 3.4vw, 44px); font-weight: 600; line-height: 1.06;
   letter-spacing: -.04em; color: var(--ink); text-wrap: balance;
 }
 .n-sec-head h2 em, .n-pdf-copy h2 em {
-  font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; color: var(--clay); letter-spacing: -.02em;
+  font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; color: var(--clay-ink); letter-spacing: -.02em;
 }
 .n-sec-head p { margin: 13px 0 0; max-width: 62ch; font-size: 14.5px; line-height: 1.6; color: var(--muted); }
 
@@ -308,7 +308,7 @@ html[data-theme="dark"] .n-btn.is-primary:hover { background: var(--clay-deep); 
   display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 16px 14px;
   border: 1px solid var(--rule); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-sm);
 }
-.n-style-aa { font-size: 42px; line-height: 1.05; color: var(--clay); margin-bottom: 8px; }
+.n-style-aa { font-size: 42px; line-height: 1.05; color: var(--clay-ink); margin-bottom: 8px; }
 .hand-student { font-family: 'Bradley Hand', 'Segoe Print', 'Chalkboard SE', cursive; }
 .hand-formal { font-family: 'Snell Roundhand', 'Apple Chancery', 'Segoe Script', cursive; }
 .hand-type { font-family: 'American Typewriter', 'Courier New', monospace; }
@@ -327,7 +327,7 @@ html[data-theme="dark"] .n-btn.is-primary:hover { background: var(--clay-deep); 
 .n-faq summary::-webkit-details-marker { display: none; }
 .n-faq summary::after {
   content: '+'; position: absolute; right: 0; top: 50%; transform: translateY(-50%);
-  font-size: 18px; font-weight: 500; line-height: 1; color: var(--clay);
+  font-size: 18px; font-weight: 500; line-height: 1; color: var(--clay-ink);
 }
 .n-faq details[open] summary::after { content: '-'; }
 .n-faq details p { margin: 0; padding: 0 0 15px; font-size: 12.5px; line-height: 1.58; color: var(--muted); }
@@ -350,7 +350,7 @@ html[data-theme="dark"] .n-btn.is-primary:hover { background: var(--clay-deep); 
 .n-foot-lockup { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 650; letter-spacing: .02em; color: var(--ink); }
 .n-foot-lockup img { border-radius: 5px; }
 .n-foot-lockup span { font-size: 16px; font-weight: 600; letter-spacing: -.04em; }
-.n-foot-lockup i { font-style: normal; color: var(--clay); }
+.n-foot-lockup i { font-style: normal; color: var(--clay-ink); }
 .n-foot-lockup b { color: var(--muted); font-weight: 500; }
 .n-foot-brand p { margin: 3px 0 0; font-size: 11.5px; color: var(--muted); }
 .n-foot-links { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

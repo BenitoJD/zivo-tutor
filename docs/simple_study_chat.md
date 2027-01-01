@@ -76,7 +76,7 @@ Settings is now a calm single-column card workspace (`max-width 1080px`) with a 
 
 ## Tools area
 
-The existing Tools gallery remains the single place for every capability: Notes studio, Diagrams studio, Audiobooks, Number memory, Practice hub, Library, Sources, Plan, Vocabulary, Jobs, Writing coach, Speaking lab, Progress, Profile, Account, Settings, Help, Shortcuts, File share, and an added Quick access section for **Saved excerpts**, **Files & uploads**, **Check the AI**, **Signed proofs** and the **Dictation speed log**. Tool pages keep their own UI; they are not embedded in chat. The AI verification/proof backend is untouched and remains available through the Proofs API/MCP.
+The existing Tools gallery remains the single place for every capability: Notes studio, Diagrams studio, Audiobooks, Number memory, Practice hub, Library, Sources, Plan, Vocabulary, Jobs, Writing coach, Speaking lab, Progress, Profile, Account, Settings, Help, Shortcuts and File share, plus the primary Tools tiles (Review, Notes, Diagrams, Practice and File share) and Quick access section for **Saved excerpts**, **Files & uploads**, **Check the AI**, **Signed proofs** and the **Dictation speed log**. Tool pages keep their own UI; they are not embedded in chat. The AI verification/proof backend is untouched and remains available through the Proofs API/MCP.
 
 ## First paint and loading
 

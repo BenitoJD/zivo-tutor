@@ -13,6 +13,7 @@ from unittest import mock
 
 import feature_file_share
 import file_share
+import file_share_surface
 import object_store
 from eta.workflows import file_share_upload
 
@@ -259,7 +260,7 @@ class FileShareTests(unittest.TestCase):
         self.assertEqual(hd.out_headers["Content-Type"], "text/plain")
         self.assertIn("notes.txt", hd.out_headers["Content-Disposition"])
         self.assertEqual(hd.out_headers["Cache-Control"], "no-store")
-        self.assertEqual(hd.out_headers["X-Robots-Tag"], file_share.X_ROBOTS_TAG)
+        self.assertEqual(hd.out_headers["X-Robots-Tag"], file_share_surface.X_ROBOTS_TAG)
 
     def test_upload_status_route_states_and_share_ownership(self):
         share_a = self._create()
@@ -482,17 +483,55 @@ class FileShareTests(unittest.TestCase):
         self.assertEqual(kept["files"][0]["name"], "new.txt")
 
     def test_public_pages_headers_escaping_and_links(self):
-        h = _FakeHandler("/file-share")
-        self.assertTrue(feature_file_share.handle_pre_auth_get(h, "/file-share"))
-        self.assertEqual(h.web["ctype"], "text/html; charset=utf-8")
-        up = h.web["raw"].decode("utf-8")
+        # /file-share redirects to the canonical landing at /file-share/.
+        h_root = _FakeHandler("/file-share")
+        self.assertTrue(feature_file_share.handle_pre_auth_get(h_root, "/file-share"))
+        self.assertEqual(h_root.status, 302)
+        self.assertEqual(h_root.out_headers["Location"], "/file-share/")
+
+        # The public landing is indexable: no noindex header or CSP lockout.
+        h_land = _FakeHandler("/file-share/")
+        self.assertTrue(feature_file_share.handle_pre_auth_get(h_land, "/file-share/"))
+        self.assertEqual(h_land.web["ctype"], "text/html; charset=utf-8")
+        land = h_land.web["raw"].decode("utf-8")
+        self.assertIn('<link rel="canonical"', land)
+        self.assertIn("<title>Zivo File share | Send files with a link that expires</title>", land)
+        self.assertIn("1 GB", land)
+        self.assertIn("2 hours", land)
+        self.assertIn("/file-share/app/", land)
+        self.assertNotIn('content="noindex', land)
+        self.assertNotIn("X-Robots-Tag", h_land.web["headers"])
+        self.assertNotIn("Content-Security-Policy", h_land.web["headers"])
+
+        # The standalone uploader app shell carries the upload widget and privacy headers.
+        h_app = _FakeHandler("/file-share/app/")
+        self.assertTrue(feature_file_share.handle_pre_auth_get(h_app, "/file-share/app/"))
+        self.assertEqual(h_app.web["ctype"], "text/html; charset=utf-8")
+        up = h_app.web["raw"].decode("utf-8")
         self.assertIn('data-zivo-file-share="upload"', up)
         self.assertIn('data-max-total-bytes="1073741824"', up)
         self.assertIn("/features/file_share.js", up)
         self.assertIn("/features/file_share.css", up)
-        self.assertIn("noindex, nofollow, noarchive", h.web["headers"]["X-Robots-Tag"])
-        self.assertIn("script-src 'self'", h.web["headers"]["Content-Security-Policy"])
-        self.assertIn("frame-ancestors 'none'", h.web["headers"]["Content-Security-Policy"])
+        self.assertIn("noindex, nofollow, noarchive", h_app.web["headers"]["X-Robots-Tag"])
+        self.assertIn("script-src 'self'", h_app.web["headers"]["Content-Security-Policy"])
+        self.assertIn("frame-ancestors 'none'", h_app.web["headers"]["Content-Security-Policy"])
+
+        # /file-share/app without a slash redirects to the canonical app shell.
+        h_app_noslash = _FakeHandler("/file-share/app")
+        self.assertTrue(feature_file_share.handle_pre_auth_get(h_app_noslash, "/file-share/app"))
+        self.assertEqual(h_app_noslash.status, 302)
+        self.assertEqual(h_app_noslash.out_headers["Location"], "/file-share/app/")
+
+        # Static product assets resolve, and traversal is rejected.
+        for asset_path, (_, ctype) in file_share_surface.FILE_SHARE_ASSETS.items():
+            ha = _FakeHandler(asset_path)
+            self.assertTrue(feature_file_share.handle_pre_auth_get(ha, asset_path))
+            self.assertIsNotNone(ha.web, asset_path)
+            self.assertEqual(ha.web["ctype"], ctype, asset_path)
+            self.assertTrue(ha.web["raw"], asset_path)
+        h_trav = _FakeHandler("/file-share/assets/../app.html")
+        self.assertTrue(feature_file_share.handle_pre_auth_get(h_trav, "/file-share/assets/../app.html"))
+        self.assertEqual(h_trav.sent["code"], 404)
 
         share = self._create()
         token = share["token"]
@@ -504,7 +543,7 @@ class FileShareTests(unittest.TestCase):
         self.assertEqual(result["file"]["name"], evil_name)
         hp = _FakeHandler(f"/file-share/{token}")
         self.assertTrue(feature_file_share.handle_pre_auth_get(hp, f"/file-share/{token}"))
-        self.assertEqual(hp.web["headers"]["Content-Security-Policy"], file_share.PUBLIC_PAGE_CSP)
+        self.assertEqual(hp.web["headers"]["Content-Security-Policy"], file_share_surface.PUBLIC_PAGE_CSP)
         page = hp.web["raw"].decode("utf-8")
         self.assertIn("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;.html", page)
         self.assertNotIn(evil_name, page)
@@ -566,14 +605,20 @@ class FileShareTests(unittest.TestCase):
     def test_tool_gallery_and_eta_static_wiring(self):
         root = Path(__file__).resolve().parent
         html = (root / "web" / "index.html").read_text(encoding="utf-8")
-        self.assertIn('data-page-link="fileshare" data-href="/file-share"', html)
+        self.assertIn('data-page-link="fileshare" data-href="/file-share/"', html)
+        self.assertIn("action-file-share", html)
         self.assertIn("{ id: 'account', label: 'Utilities & account', pages: ['fileshare', 'jobs', 'profile', 'account', 'settings', 'help', 'shortcuts'] }", html)
         self.assertIn("fileshare: 'Anonymous file sharing, 1 GB, 2-hour links'", html)
         self.assertIn("fileshare: '/site/assets/tools/fileshare.svg'", html)
         self.assertIn("title: 'File share'", html)
         for rel in ("web/features/file_share.js", "web/features/file_share.css",
+                    "web/file-share/landing.html", "web/file-share/app.html",
+                    "web/file-share/assets/file-share-landing.css",
+                    "web/file-share/assets/file-share-app.css",
+                    "web/file-share/assets/file-share-surface.js",
                     "site/assets/tools/fileshare.svg", "file_share.py",
-                    "feature_file_share.py", "eta/workflows/file_share_upload.py"):
+                    "feature_file_share.py", "file_share_surface.py",
+                    "eta/workflows/file_share_upload.py"):
             self.assertTrue((root / rel).is_file(), rel)
         fx = (root / "web" / "features" / "file_share.js").read_text(encoding="utf-8")
         self.assertIn("data-zivo-file-share", fx)

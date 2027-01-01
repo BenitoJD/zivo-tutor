@@ -240,6 +240,14 @@ try {
             "@type": "Answer",
             "text": "An answer is only the start. Zivo stays with you: it checks what stuck, makes cards and notes, draws a picture when that helps, and reminds you to review."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "Is Zivo File share free and anonymous?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Zivo File share is a standalone tool for sending up to 1 GB of files with one link. No account, sign-in, email or name is needed, and the files delete automatically after 2 hours."
+          }
         }
       ]
     }
@@ -265,9 +273,10 @@ try {
           </summary>
           <div class="zv-mob-panel" aria-label="Mobile navigation">
             <p class="zv-mob-tagline">Learn anything, out loud.</p>
-            <a href="#how-it-works">How it works <span>↗</span></a>
+            <a href="#sample">How it works <span>↗</span></a>
             <a href="#sample">Sample lesson <span>↗</span></a>
             <a href="./mcq/">MCQ Library <span>↗</span></a>
+            <a href="{{APP_BASE}}/file-share/">File share <span>↗</span></a>
             <a href="./blog/">Blog <span>↗</span></a>
             <a href="./pricing/">Pricing <span>↗</span></a>
             <a href="./faq/">FAQs <span>↗</span></a>
@@ -283,6 +292,7 @@ try {
         <a href="#sample">Lesson</a>
         <a href="./mcq/">MCQ Library</a>
         <a href="./blog/">Blog</a>
+        <a href="{{APP_BASE}}/file-share/">File share</a>
         <a href="./pricing/">Pricing</a>
       </nav>
       <div class="zv-nav-right">
@@ -431,7 +441,7 @@ try {
           <p class="zv-sec-kicker">Pricing</p>
           <h2 id="pricing-title">Free while in <em>early access.</em></h2>
         </div>
-        <p class="zv-sec-sub">No card, no subscription, no surprises. Pick the tutor workspace or jump straight into exam MCQ practice.</p>
+        <p class="zv-sec-sub">No card, no subscription, no surprises. Pick the tutor workspace, jump straight into exam MCQ practice, or send files anonymously with File share.</p>
       </header>
       <div class="zv-plans-row">
         <article class="zv-plan-card zv-plan-card--clay">
@@ -469,6 +479,24 @@ try {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
           </a>
         </article>
+
+        <article class="zv-plan-card zv-plan-card--ochre">
+          <div>
+            <span class="zv-plan-badge">Zivo File share</span>
+            <h3>Anonymous temporary file links</h3>
+            <p class="zv-plan-price">Free, no sign-in</p>
+            <ul>
+              <li>Add any file type, up to 1 GB total per share</li>
+              <li>One unguessable link that works for 2 hours</li>
+              <li>No account, email or name needed</li>
+              <li>Files and metadata delete automatically</li>
+            </ul>
+            <p class="zv-plan-note">No sign-in needed · <a href="{{APP_BASE}}/file-share/">Open File share</a></p>
+          </div>
+          <a class="zv-plan-go" href="{{APP_BASE}}/file-share/" aria-label="Open Zivo File share">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+          </a>
+        </article>
       </div>
     </section>
 
@@ -482,6 +510,7 @@ try {
             <a href="./faq/">All questions and answers →</a>
             <a href="./compare/">See how Zivo compares →</a>
             <a href="./mcq/">Browse MCQ explainers →</a>
+            <a href="{{APP_BASE}}/file-share/">Try File share →</a>
           </p>
         </div>
         <div class="zv-faq-list">
@@ -516,6 +545,10 @@ try {
           <details>
             <summary>How is Zivo different from just asking for an answer?</summary>
             <div class="zv-faq-a">An answer is only the start. Zivo stays with you: it checks what stuck, makes cards and notes, draws a picture when that helps, and reminds you to review.</div>
+          </details>
+          <details>
+            <summary>Is Zivo File share free and anonymous?</summary>
+            <div class="zv-faq-a">Yes. Zivo File share is a standalone tool for sending up to 1 GB of files with one link. No account, sign-in, email or name is needed, and the files delete automatically after 2 hours.</div>
           </details>
         </div>
       </div>
@@ -559,6 +592,7 @@ try {
           <li><a href="./blog/">Blog</a></li>
           <li><a href="./mcq/">MCQ explainers</a></li>
           <li><a href="{{APP_BASE}}/notes/">Notes studio</a></li>
+          <li><a href="{{APP_BASE}}/file-share/">File share</a></li>
           <li><a href="./pricing/">Pricing</a></li>
           <li><a href="./faq/">FAQs</a></li>
         </ul>

@@ -2612,19 +2612,22 @@
       review: '/site/assets/tools/review.webp',
       notes: '/site/assets/tools/notes.svg',
       diagrams: '/site/assets/tools/diagrams.webp',
-      practice: '/site/assets/tools/practice.webp'
+      practice: '/site/assets/tools/practice.webp',
+      fileshare: '/site/assets/tools/fileshare.svg'
     };
     [
       ['review', tr('shell.toolReview', 'Review'), tr('shell.toolReviewSub', 'Cards that are due now'), 'review'],
       ['notes', tr('shell.toolNotes', 'Notes'), tr('shell.toolNotesSub', 'Turn a lesson or file into notes'), 'notes'],
       ['diagrams', tr('shell.toolDiagrams', 'Diagrams'), tr('shell.toolDiagramsSub', 'Draw an idea'), 'diagrams'],
-      ['practice', tr('shell.toolPractice', 'Practice'), tr('shell.toolPracticeSub', 'Answer a few questions'), 'practice']
+      ['practice', tr('shell.toolPractice', 'Practice'), tr('shell.toolPracticeSub', 'Answer a few questions'), 'practice'],
+      ['fileshare', tr('shell.toolFileShare', 'File share'), tr('shell.toolFileShareSub', 'Send files with a 2-hour link'), '/file-share/']
     ].forEach(function (item) {
       var artSrc = toolArt[item[0]] || tileArtFallback[item[0]];
       var b = el('button', {
         type: 'button', class: 'zs-tool-tile', 'data-zs-tool': item[0],
         onclick: function () {
           if (item[3] === 'review') openReviewRoom();
+          else if (item[3] === '/file-share/') window.location.href = '/file-share/';
           else { closeSidebarOverlays(); goPage(item[3]); }
         }
       }, [
@@ -2999,9 +3002,9 @@
     var sub = $('reviewSub');
     if (sub) sub.textContent = 'Quick checks and flashcards from your chats, one card at a time.';
     var mapTab = $('reviewTabMap');
-    if (mapTab) mapTab.hidden = true;
+    if (mapTab) mapTab.hidden = false;
     qsa('#reviewOverlay button').forEach(function (b) {
-      if (/open learning map/i.test(String(b.textContent || ''))) b.hidden = true;
+      if (/open learning map/i.test(String(b.textContent || '')) && !b.getAttribute('data-review-tab')) b.hidden = true;
     });
     var title = $('reviewTitle');
     if (title) title.textContent = 'Review';

@@ -219,7 +219,7 @@ class McqSurfaceRenderTests(unittest.TestCase):
                     self.assertIn("#f6f5f0", text, name)
                 self.assertIn("border-radius", text, name)
                 self.assertIn("Inter", text, name)
-                self.assertIn("#c75f38", text, name)
+                self.assertIn("#9e4422", text, name)
                 self.assertNotIn("url(http", text, name)
                 self.assertNotIn("height: 3px", text, name)
 

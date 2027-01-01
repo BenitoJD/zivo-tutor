@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
+<title>Zivo File share | Send files with a link that expires</title>
+<meta name="description" content="Share files anonymously with one link. Add up to 1 GB of any file type, no account or email, and the link and files delete automatically after 2 hours.">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
+<meta name="application-name" content="Zivo">
+<meta name="author" content="Zivo Learning Team">
+<link rel="canonical" href="{{APP_BASE}}/file-share/">
+<link rel="alternate" type="text/plain" title="Zivo llms.txt" href="{{SITE_BASE}}/llms.txt">
+<link rel="icon" href="/site/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/site/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/site/assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zivo">
+<meta property="og:title" content="Zivo File share | Send files with a link that expires">
+<meta property="og:description" content="Anonymous file sharing by Zivo. Add up to 1 GB of any file type, share one link, and let the files delete automatically after 2 hours.">
+<meta property="og:url" content="{{APP_BASE}}/file-share/">
+<meta property="og:image" content="{{APP_BASE}}/site/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Zivo File share - send files with a link that expires in 2 hours">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Zivo File share | Send files with a link that expires">
+<meta name="twitter:description" content="Send any files up to 1 GB with one anonymous link. The link and files delete automatically after 2 hours.">
+<meta name="twitter:image" content="{{APP_BASE}}/site/assets/og-image.png">
+<meta name="twitter:image:alt" content="Zivo File share - anonymous 1 GB file links that expire in 2 hours">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "{{APP_BASE}}/#organization",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "Zivo is a voice-first, documents-first AI tutor hosted at zivo.fyi.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "{{APP_BASE}}/logo-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": ["https://github.com/BenitoJD/zivo-tutor"],
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "customer support",
+        "url": "https://github.com/BenitoJD/zivo-tutor/issues",
+        "availableLanguage": ["en"]
+      },
+      "founder": {
+        "@type": "Person",
+        "@id": "{{APP_BASE}}/#author",
+        "name": "BenitoJD",
+        "url": "https://github.com/BenitoJD"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{APP_BASE}}/#author",
+      "name": "BenitoJD",
+      "url": "https://github.com/BenitoJD"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "{{APP_BASE}}/#website",
+      "name": "Zivo",
+      "alternateName": "Zivo Tutor",
+      "url": "{{APP_BASE}}/",
+      "description": "A calm tutor you can type to or talk with at zivo.fyi.",
+      "inLanguage": "en",
+      "publisher": { "@id": "{{APP_BASE}}/#organization" }
+    },
+    {
+      "@type": "WebApplication",
+      "@id": "{{APP_BASE}}/file-share/#app",
+      "name": "Zivo File share",
+      "alternateName": "Zivo File share",
+      "url": "{{APP_BASE}}/file-share/",
+      "description": "Anonymous file sharing that sends up to 1 GB of files with one link that expires and deletes itself after 2 hours.",
+      "applicationCategory": "UtilitiesApplication",
+      "applicationSubCategory": "File sharing",
+      "operatingSystem": "Modern web browser",
+      "browserRequirements": "Requires a modern web browser such as Google Chrome",
+      "inLanguage": "en",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "description": "Free to use with no account, no card and no subscription."
+      },
+      "featureList": [
+        "Anonymous file sharing with no account or email",
+        "Any file type, up to 1 GB total per share",
+        "Any number of files in one share",
+        "One unguessable link per share for 2 hours",
+        "Files and metadata deleted automatically when the link expires",
+        "Streamed attachment downloads"
+      ],
+      "isPartOf": { "@id": "{{APP_BASE}}/#website" },
+      "publisher": { "@id": "{{APP_BASE}}/#organization" }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "{{APP_BASE}}/file-share/#page",
+      "name": "Zivo File share | Send files with a link that expires",
+      "url": "{{APP_BASE}}/file-share/",
+      "description": "Share files anonymously with one link. Add up to 1 GB of any file type, no account or email, and the link and files delete automatically after 2 hours.",
+      "inLanguage": "en",
+      "dateModified": "2027-01-01",
+      "isPartOf": { "@id": "{{APP_BASE}}/#website" },
+      "about": { "@id": "{{APP_BASE}}/file-share/#app" },
+      "publisher": { "@id": "{{APP_BASE}}/#organization" },
+      "breadcrumb": { "@id": "{{APP_BASE}}/file-share/#breadcrumb" },
+      "mainEntity": { "@id": "{{APP_BASE}}/file-share/#faq" },
+      "speakable": {
+        "@type": "SpeakableSpecification",
+        "cssSelector": ["h1", ".fh-lede"]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": "{{APP_BASE}}/file-share/#breadcrumb",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Zivo", "item": "{{APP_BASE}}/" },
+        { "@type": "ListItem", "position": 2, "name": "Zivo File share", "item": "{{APP_BASE}}/file-share/" }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "{{APP_BASE}}/file-share/#faq",
+      "isPartOf": { "@id": "{{APP_BASE}}/file-share/#page" },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is Zivo File share free?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Zivo File share is free to use. There is no account, card or subscription, and no sign-in is needed to create or open a share." }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need an account to send files?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. No account, sign-in, email or name is required. Add files, create one link and send it to the person who needs them." }
+        },
+        {
+          "@type": "Question",
+          "name": "How much can I send?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Up to 1 GB total per share. You can add any file type and any number of files, as long as their combined size stays within the 1 GB limit." }
+        },
+        {
+          "@type": "Question",
+          "name": "How long does a link last?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Each link works for 2 hours from the moment the share is created. After that the link expires and every file and its metadata is deleted automatically." }
+        },
+        {
+          "@type": "Question",
+          "name": "Who can download my files?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Anyone who has the link can download the files until the link expires. Links are long and unguessable, recipient pages are not indexed by search engines, and downloads are served as attachments." }
+        },
+        {
+          "@type": "Question",
+          "name": "Is File share part of Zivo?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. File share is a standalone tool from Zivo, alongside Zivo Notes and Zivo MCQ. It works without a Zivo account or the study workspace." }
+        }
+      ]
+    }
+  ]
+}
+</script>
+<link rel="stylesheet" href="/file-share/assets/file-share-landing.css">
+<script src="/file-share/assets/file-share-surface.js"></script>
+</head>
+<body class="fh-land">
+<a class="fh-skip" href="#main">Skip to content</a>
+<header class="fh-top">
+  <div class="fh-wrap fh-top-in">
+    <button class="fh-menu-btn" type="button" data-file-share-menu-toggle aria-label="Open menu" aria-expanded="false" aria-controls="fhMenu">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 8.5h14M5 12h14M5 15.5h9"/></svg>
+    </button>
+    <a class="fh-brand" href="/file-share/" aria-label="Zivo File share home">
+      <span class="fh-brand-mark" aria-hidden="true"><img src="/site/assets/favicon.svg" alt="" width="24" height="24"></span>
+      <span class="fh-brand-zivo">zivo<i>.</i></span>
+      <span class="fh-brand-prod">FILE SHARE</span>
+    </a>
+    <nav class="fh-nav" id="fhMenu" aria-label="Zivo File share">
+      <a href="#send">What you can send</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+      <a href="/notes/">Zivo Notes</a>
+      <a href="/mcq/">Zivo MCQ</a>
+      <a href="{{SITE_BASE}}/">Zivo</a>
+      <div class="fh-nav-extra">
+        <a class="fh-nav-cta" href="/file-share/app/">Create a share link</a>
+        <button class="fh-nav-theme" type="button" data-file-share-theme-toggle aria-label="Appearance: Auto">Appearance: <span data-file-share-theme-label>Auto</span></button>
+      </div>
+    </nav>
+    <div class="fh-top-actions">
+      <button class="fh-iconbtn" type="button" data-file-share-theme-toggle aria-label="Appearance: Auto" title="Appearance: Auto">
+        <svg class="fh-glyph fh-glyph-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/></svg>
+        <svg class="fh-glyph fh-glyph-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.2 14.4A7.6 7.6 0 0 1 9.6 4.8a7.8 7.8 0 1 0 9.6 9.6Z"/></svg>
+        <span class="fh-theme-label" data-file-share-theme-label>Auto</span>
+      </button>
+      <a class="fh-btn is-primary fh-top-cta" href="/file-share/app/">Create a share link <span class="fh-btn-chip" aria-hidden="true">&rarr;</span></a>
+    </div>
+  </div>
+</header>
+<main id="main">
+  <section class="fh-hero" aria-labelledby="file-share-hero-title">
+    <div class="fh-wrap fh-hero-grid">
+      <div class="fh-hero-copy">
+        <p class="fh-eyebrow"><span class="fh-eyebrow-dot" aria-hidden="true"></span> Zivo File share <span class="fh-sep">&middot;</span> anonymous file sharing</p>
+        <h1 id="file-share-hero-title">Share files with a link that <em>cleans up after itself.</em></h1>
+        <p class="fh-lede">Drop any files, up to 1 GB total. No sign-in, no email, no account. You get one unguessable link that works for 2 hours, then the files and their metadata are deleted automatically.</p>
+        <div class="fh-hero-cta">
+          <a class="fh-btn is-primary is-big" href="/file-share/app/">Create a share link <span class="fh-btn-chip" aria-hidden="true">&rarr;</span></a>
+          <a class="fh-btn is-ghost is-big" href="#how-it-works">See how it works</a>
+        </div>
+        <p class="fh-hero-note">Free to use <span>&middot;</span> No account needed <span>&middot;</span> Files delete after 2 hours</p>
+        <ul class="fh-hero-points">
+          <li><b>1 GB total</b><span>Any file type, any number of files in one share</span></li>
+          <li><b>2-hour link</b><span>Expires and deletes automatically when time is up</span></li>
+          <li><b>No sign-in</b><span>No account, email or name required</span></li>
+        </ul>
+      </div>
+      <div class="fh-hero-art">
+        <div class="fh-share-wrap">
+          <div class="fh-share" aria-hidden="true">
+            <div class="fh-share-meta"><span class="fh-share-pill">SHARE READY</span><span>1 GB TOTAL</span><span class="fh-share-timer">1:59:42 LEFT</span></div>
+            <div class="fh-share-title">Project files</div>
+            <div class="fh-share-sub">Anything with the link can download until it expires.</div>
+            <ul class="fh-share-list">
+              <li><span class="fh-share-doc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5h8l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1-1.5Z"/><path d="M14 4.5V9h4"/></svg></span><span><b>lecture-notes.pdf</b><small>2.4 MB</small></span></li>
+              <li><span class="fh-share-doc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5h8l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1-1.5Z"/><path d="M14 4.5V9h4"/></svg></span><span><b>photos.zip</b><small>18.6 MB</small></span></li>
+              <li><span class="fh-share-doc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.5h8l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1-1.5Z"/><path d="M14 4.5V9h4"/></svg></span><span><b>demo-clip.mp4</b><small>84.0 MB</small></span></li>
+            </ul>
+            <div class="fh-share-link"><span>zivo.fyi/file-share/</span><b>7Hq2...k9Wp</b><i>Copy link</i></div>
+            <div class="fh-share-delete">Files delete automatically in 2 hours</div>
+          </div>
+          <div class="fh-share-badge fh-share-badge-a"><b>No sign-in</b><span>Open the link, no account</span></div>
+          <div class="fh-share-badge fh-share-badge-b"><b>Auto-delete</b><span>Files and metadata removed</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="fh-section" id="send" aria-labelledby="file-share-send-title">
+    <div class="fh-wrap">
+      <div class="fh-sec-head">
+        <span class="fh-kicker">One link for any files</span>
+        <h2 id="file-share-send-title">Simple transfer, <em>nothing left behind.</em></h2>
+        <p>Send a single document or a whole folder of files in one share. Every file sits behind the same link and disappears together when the 2 hours end.</p>
+      </div>
+      <div class="fh-cards">
+        <article class="fh-card tone-clay">
+          <span class="fh-card-no">01</span>
+          <h3>Any file type</h3>
+          <p>PDFs, images, videos, archives, slides, spreadsheets and documents. Add as many files as you need in one share.</p>
+          <ul>
+            <li>Drag and drop or browse</li>
+            <li>Multiple files per link</li>
+            <li>Streamed attachment downloads</li>
+          </ul>
+        </article>
+        <article class="fh-card tone-green">
+          <span class="fh-card-no">02</span>
+          <h3>Up to 1 GB total</h3>
+          <p>Each share holds up to 1 GB of combined files. A live meter shows how much room is left while you add files.</p>
+          <ul>
+            <li>1 GB cap per share</li>
+            <li>Upload progress for every file</li>
+            <li>Clear message when a file is too large</li>
+          </ul>
+        </article>
+        <article class="fh-card tone-ochre">
+          <span class="fh-card-no">03</span>
+          <h3>2-hour link</h3>
+          <p>One long, unguessable link works for 2 hours. After that the link expires and the files and metadata are deleted automatically.</p>
+          <ul>
+            <li>Countdown on the recipient page</li>
+            <li>Expired links stop working</li>
+            <li>Periodic cleanup sweeps the rest</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="fh-section fh-band" id="how-it-works" aria-labelledby="file-share-how-title">
+    <div class="fh-wrap">
+      <div class="fh-sec-head">
+        <span class="fh-kicker">How it works</span>
+        <h2 id="file-share-how-title">Files to link to gone in <em>four steps.</em></h2>
+      </div>
+      <div class="fh-steps">
+        <article class="fh-step">
+          <span class="fh-step-no">1</span>
+          <h3>Add files</h3>
+          <p>Open File share and drop files into the upload area, or browse to pick them. No sign-in or account is needed.</p>
+        </article>
+        <article class="fh-step">
+          <span class="fh-step-no">2</span>
+          <h3>Create the link</h3>
+          <p>Zivo creates one share and uploads the files with progress. The share starts its 2-hour window as soon as it is created.</p>
+        </article>
+        <article class="fh-step">
+          <span class="fh-step-no">3</span>
+          <h3>Send the link</h3>
+          <p>Copy the link and send it to anyone. They see the file list and download each file until the link expires.</p>
+        </article>
+        <article class="fh-step">
+          <span class="fh-step-no">4</span>
+          <h3>It cleans up</h3>
+          <p>After 2 hours the link stops working and every file and metadata object is deleted automatically.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="fh-section" id="privacy" aria-labelledby="file-share-privacy-title">
+    <div class="fh-wrap fh-privacy-grid">
+      <div class="fh-privacy-copy">
+        <span class="fh-kicker">Private by default</span>
+        <h2 id="file-share-privacy-title">Anonymous, <em>not careless.</em></h2>
+        <p>File share keeps the flow short and the data minimal. There is no account, no database row and no long-term copy. The link is the key, so share it only with people you trust.</p>
+        <ul class="fh-check-list">
+          <li><b>No account, email or name.</b> Nothing asks you to sign in to send or open a share.</li>
+          <li><b>Only the link grants access.</b> Tokens are long and unguessable, and only hashed tokens appear in storage keys.</li>
+          <li><b>Recipient pages stay out of search.</b> Share pages and downloads send noindex headers and serve files as attachments.</li>
+          <li><b>Deleted after 2 hours.</b> Expired shares are removed on access and by a periodic cleanup sweep.</li>
+          <li><b>Plain temporary transfer.</b> File share is not encrypted messaging. Only send links to people you trust.</li>
+        </ul>
+        <div class="fh-privacy-actions">
+          <a class="fh-btn is-primary" href="/file-share/app/">Share files now <span class="fh-btn-chip" aria-hidden="true">&rarr;</span></a>
+          <a class="fh-btn is-ghost" href="#faq">Read the FAQ</a>
+        </div>
+      </div>
+      <div class="fh-privacy-panel" aria-hidden="true">
+        <div class="fh-panel-row"><span class="fh-panel-icon">1</span><span><b>Upload stored temporarily</b><small>Object storage under a hashed share token</small></span></div>
+        <div class="fh-panel-row"><span class="fh-panel-icon">2</span><span><b>Recipient opens the link</b><small>File list and streamed attachment downloads</small></span></div>
+        <div class="fh-panel-row"><span class="fh-panel-icon">3</span><span><b>2-hour window ends</b><small>Link returns expired and files are deleted</small></span></div>
+        <div class="fh-panel-foot"><span>Share lifetime</span><b>02:00:00</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="fh-section fh-faq" id="faq" aria-labelledby="file-share-faq-title">
+    <div class="fh-wrap">
+      <div class="fh-sec-head">
+        <span class="fh-kicker">Questions, answered</span>
+        <h2 id="file-share-faq-title">Zivo File share <em>FAQ.</em></h2>
+      </div>
+      <div class="fh-faq-grid">
+        <details open>
+          <summary>Is Zivo File share free?</summary>
+          <p>Yes. Zivo File share is free to use. There is no account, card or subscription, and no sign-in is needed to create or open a share.</p>
+        </details>
+        <details>
+          <summary>Do I need an account to send files?</summary>
+          <p>No. No account, sign-in, email or name is required. Add files, create one link and send it to the person who needs them.</p>
+        </details>
+        <details>
+          <summary>How much can I send?</summary>
+          <p>Up to 1 GB total per share. You can add any file type and any number of files, as long as their combined size stays within the 1 GB limit.</p>
+        </details>
+        <details>
+          <summary>How long does a link last?</summary>
+          <p>Each link works for 2 hours from the moment the share is created. After that the link expires and every file and its metadata is deleted automatically.</p>
+        </details>
+        <details>
+          <summary>Who can download my files?</summary>
+          <p>Anyone who has the link can download the files until the link expires. Links are long and unguessable, recipient pages are not indexed by search engines, and downloads are served as attachments.</p>
+        </details>
+        <details>
+          <summary>Is File share part of Zivo?</summary>
+          <p>Yes. File share is a standalone tool from Zivo, alongside Zivo Notes and Zivo MCQ. It works without a Zivo account or the study workspace.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="fh-final" aria-labelledby="file-share-final-title">
+    <div class="fh-wrap fh-final-in">
+      <div>
+        <span class="fh-kicker">Your next transfer</span>
+        <h2 id="file-share-final-title">Send files. Share one link. Then it is gone.</h2>
+        <p>Open the standalone uploader, add your files and copy the 2-hour link. No account needed.</p>
+      </div>
+      <div class="fh-final-actions">
+        <a class="fh-btn is-light is-big" href="/file-share/app/">Create a share link <span class="fh-btn-chip" aria-hidden="true">&rarr;</span></a>
+        <a class="fh-btn is-glass is-big" href="/notes/">Explore Zivo Notes</a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="fh-foot">
+  <div class="fh-wrap fh-foot-in">
+    <div class="fh-foot-brand">
+      <span class="fh-foot-lockup"><img src="/site/assets/favicon.svg" alt="" width="20" height="20"><span>zivo<i>.</i></span> <b>/</b> FILE SHARE</span>
+      <p>Any file. One link. Gone in 2 hours.</p>
+    </div>
+    <nav class="fh-foot-links" aria-label="Zivo File share footer">
+      <a href="/file-share/">File share</a>
+      <a href="/notes/">Zivo Notes</a>
+      <a href="/mcq/">Zivo MCQ</a>
+      <a href="{{SITE_BASE}}/">Zivo</a>
+      <a href="{{SITE_BASE}}/blog/">Blog</a>
+      <a href="{{SITE_BASE}}/privacy/">Privacy</a>
+      <a href="{{SITE_BASE}}/terms/">Terms</a>
+    </nav>
+    <span class="fh-foot-note">A Zivo tool</span>
+  </div>
+</footer>
+</body>
+</html>

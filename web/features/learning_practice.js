@@ -136,6 +136,10 @@
             if (!wrap.querySelector('.zl-practice-twin')) wrap.appendChild(twinWrap);
           }
         }
+      }).catch(function () {
+        b.disabled = false;
+        feedback.textContent = '';
+        feedback.appendChild(el('strong', 'zl-practice-verdict zl-bad', 'Could not reach Zivo to check that step. Press Check step to retry.'));
       });
     });
     actions.appendChild(checkBtn);
@@ -254,7 +258,7 @@
         var fb = el('div', 'zl-card-feedback');
         fb.setAttribute('aria-live', 'polite');
         stage.appendChild(fb);
-        flatInputs(inp);
+        flatInputs(inp, foot);
         foot.appendChild(btn('Check my step', 'zl-btn is-primary is-sm', function (ev, b) {
           var answer = inp.value.trim();
           if (!answer) { inp.focus(); return; }
@@ -271,6 +275,10 @@
                 foot.insertBefore(btn('Back to worked example', 'zl-btn is-sm zl-practice-back', function () { rung = 0; show(); }), foot.firstChild);
               }
             }
+          }).catch(function () {
+            b.disabled = false;
+            fb.textContent = '';
+            fb.appendChild(el('strong', 'zl-practice-verdict zl-bad', 'Could not reach Zivo to check that step. Press Check my step to retry.'));
           });
         }));
         foot.appendChild(btn('Show worked example again', 'zl-btn is-sm', function () { rung = 0; show(); }));
@@ -296,10 +304,14 @@
     }
     show();
   }
-  function flatInputs(inp) {
+  function flatInputs(inp, actionHost) {
     try {
       inp.addEventListener('keydown', function (ev) {
-        if (ev.key === 'Enter') { ev.preventDefault(); var b = inp.parentNode && inp.parentNode.querySelector('.zl-btn.is-primary'); if (b) b.click(); }
+        if (ev.key !== 'Enter' || ev.isComposing) return;
+        ev.preventDefault();
+        var scope = actionHost || inp.parentNode;
+        var b = scope && scope.querySelector ? scope.querySelector('.zl-btn.is-primary') : null;
+        if (b) b.click();
       });
     } catch (e) {}
   }
@@ -340,6 +352,7 @@
         var list = el('div', 'zl-practice-options');
         options.forEach(function (opt, i) {
           var b = btn(String.fromCharCode(65 + i) + '. ' + safe(opt, 200), 'zl-btn zl-practice-opt', function () { submit(i, list); });
+          b.dataset.optionIndex = String(i);
           list.appendChild(b);
         });
         stage.appendChild(list);
@@ -348,21 +361,49 @@
         inp.type = 'text';
         inp.placeholder = 'Your answer...';
         inp.setAttribute('aria-label', 'Answer for the rung ladder');
-        stage.appendChild(inp);
         var send = btn('Submit answer', 'zl-btn is-primary is-sm', function () { var v = inp.value.trim(); if (v) submit(v); });
+        inp.addEventListener('keydown', function (ev) {
+          if (ev.key !== 'Enter' || ev.isComposing) return;
+          ev.preventDefault();
+          var v = inp.value.trim();
+          if (v) submit(v);
+        });
+        stage.appendChild(inp);
         stage.appendChild(send);
       }
+      wrap.onkeydown = function (ev) {
+        if (ev.defaultPrevented || ev.isComposing) return;
+        var tag = (ev.target && ev.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        var nextBtn = stage.querySelector('.zl-practice-next-row .zl-btn.is-primary');
+        if (ev.key === 'Enter' && nextBtn) { ev.preventDefault(); nextBtn.click(); return; }
+        if (!options.length) return;
+        var idx = parseAnswerIndexKey(ev.key);
+        if (idx >= 0 && idx < options.length) {
+          var bs = stage.querySelectorAll('.zl-practice-options .zl-btn');
+          if (bs[idx] && !bs[idx].disabled) { ev.preventDefault(); bs[idx].click(); }
+        }
+      };
+    }
+    function parseAnswerIndexKey(key) {
+      var k = String(key || '').toLowerCase();
+      if (/^[1-4]$/.test(k)) return Number(k) - 1;
+      if (/^[a-d]$/.test(k)) return k.charCodeAt(0) - 97;
+      return -1;
     }
     function submit(answer, optionHost) {
       var q = state.question;
       if (!q) return;
+      var optionButtons = optionHost ? Array.prototype.slice.call(optionHost.querySelectorAll('button')) : [];
       if (optionHost) {
-        var bs = optionHost.querySelectorAll('button');
-        for (var i = 0; i < bs.length; i++) bs[i].disabled = true;
+        for (var i = 0; i < optionButtons.length; i++) optionButtons[i].disabled = true;
       }
+      var reenable = function () {
+        for (var j = 0; j < optionButtons.length; j++) optionButtons[j].disabled = false;
+      };
       api('rung_answer', { index: state.index, answer: answer }).then(function (d) {
         var r = (d && d.result && typeof d.result === 'object') ? d.result : (d || {});
-        if (d && d.ok === false) { toast(safe(d.error || 'Could not check that answer.', 200)); return; }
+        if (d && d.ok === false) { reenable(); toast(safe(d.error || 'Could not check that answer.', 200)); return; }
         state.level = r.level || state.level;
         state.streak = r.streak || 0;
         state.index = r.index !== undefined ? r.index : state.index + 1;
@@ -376,8 +417,8 @@
           if (!ok && r.micro_reteach) fb.appendChild(el('p', 'zl-practice-why', 'Quick re-teach: ' + safe(r.micro_reteach, 240)));
         }
         paint(state.question);
-        var next = stage.querySelector('.zl-practice-next-row');
-        if (next && next.parentNode) next.parentNode.removeChild(next);
+        var oldRow = stage.querySelector('.zl-practice-next-row');
+        if (oldRow && oldRow.parentNode) oldRow.parentNode.removeChild(oldRow);
         var rowEl = el('div', 'zl-actions-row zl-practice-next-row');
         if (r.done || !r.next) {
           rowEl.appendChild(el('p', 'zl-card-text', 'Ladder complete. You held rung ' + state.level + ' with a streak of ' + state.streak + '.'));
@@ -385,7 +426,15 @@
         } else {
           rowEl.appendChild(btn('Next question', 'zl-btn is-primary is-sm', function () { renderQuestion(r.next); }));
         }
-        wrap.appendChild(rowEl);
+        for (var k = 0; k < optionButtons.length; k++) optionButtons[k].disabled = true;
+        stage.appendChild(rowEl);
+      }).catch(function () {
+        reenable();
+        var fb2 = stage.querySelector('.zl-card-feedback');
+        if (fb2) {
+          fb2.textContent = '';
+          fb2.appendChild(el('strong', 'zl-practice-verdict zl-bad', 'Could not reach Zivo to check that answer. Pick an answer again to retry.'));
+        }
       });
     }
     api('rung_start', { topic: '' }).then(function (d) {
@@ -400,6 +449,9 @@
       state.index = r.index || 0;
       state.total = r.total || 0;
       renderQuestion(r.question || r.current);
+    }).catch(function () {
+      stage.textContent = '';
+      stage.appendChild(el('p', 'zl-card-text', 'Could not reach Zivo to start a rung ladder yet. Close and try again in a moment.'));
     });
   }
 

@@ -105,6 +105,8 @@
   "shell.toolNotesSub": "Convierte una lección o archivo en apuntes",
   "shell.toolDiagramsSub": "Dibuja una idea",
   "shell.toolPracticeSub": "Responde algunas preguntas",
+  "shell.toolFileShare": "Compartir archivos",
+  "shell.toolFileShareSub": "Envía archivos con un enlace de 2 horas",
   "shell.moreTools": "Más herramientas",
   "shell.fewerTools": "Menos herramientas",
   "shell.moreWays": "Más formas de estudiar",

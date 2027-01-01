@@ -39,6 +39,8 @@
     cleared: null,
     drawing: false,
     activePointer: null,
+    activePointerType: '',
+    lastPenAt: 0,
     color: PENS[0].color,
     eraser: false,
     busy: false,
@@ -216,34 +218,50 @@
       }
     }
   }
+  function strokeFit(stroke, w, h) {
+    var a = Number(stroke && stroke.aspect) || (w / h);
+    if (!isFinite(a) || a <= 0) a = w / h;
+    var target = w / h;
+    if (target > a) {
+      var dw = h * a;
+      return { ox: (w - dw) / 2, oy: 0, sx: dw, sy: h };
+    }
+    var dh = w / a;
+    return { ox: 0, oy: (h - dh) / 2, sx: w, sy: dh };
+  }
+  function mapPoint(fit, pt) {
+    return [fit.ox + pt[0] * fit.sx, fit.oy + pt[1] * fit.sy];
+  }
   function drawStroke(ctx, stroke, w, h) {
     var pts = stroke.points || [];
     if (!pts.length) return;
-    var minDim = Math.min(w, h);
-    var width = Math.max(1, Number(stroke.size || 0.008) * minDim);
+    var fit = strokeFit(stroke, w, h);
+    var width = Math.max(1, Number(stroke.size || 0.008) * Math.min(fit.sx, fit.sy));
     ctx.save();
     ctx.strokeStyle = stroke.erase ? '#ffffff' : stroke.color;
     ctx.fillStyle = stroke.erase ? '#ffffff' : stroke.color;
     ctx.lineWidth = width;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
+    var first = mapPoint(fit, pts[0]);
     if (pts.length === 1) {
       ctx.beginPath();
-      ctx.arc(pts[0][0] * w, pts[0][1] * h, width / 2, 0, Math.PI * 2);
+      ctx.arc(first[0], first[1], width / 2, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
       return;
     }
     ctx.beginPath();
-    ctx.moveTo(pts[0][0] * w, pts[0][1] * h);
+    ctx.moveTo(first[0], first[1]);
     for (var i = 1; i < pts.length - 1; i++) {
-      var cx = pts[i][0] * w, cy = pts[i][1] * h;
-      var nx = (pts[i][0] + pts[i + 1][0]) * 0.5 * w;
-      var ny = (pts[i][1] + pts[i + 1][1]) * 0.5 * h;
+      var c = mapPoint(fit, pts[i]);
+      var n = mapPoint(fit, pts[i + 1]);
+      var cx = c[0], cy = c[1];
+      var nx = (c[0] + n[0]) * 0.5, ny = (c[1] + n[1]) * 0.5;
       ctx.quadraticCurveTo(cx, cy, nx, ny);
     }
-    var last = pts[pts.length - 1];
-    ctx.lineTo(last[0] * w, last[1] * h);
+    var last = mapPoint(fit, pts[pts.length - 1]);
+    ctx.lineTo(last[0], last[1]);
     ctx.stroke();
     ctx.restore();
   }
@@ -278,23 +296,73 @@
   function strokeWidthPx() {
     return (state.eraser ? ERASER_PX : PEN_PX) / Math.max(1, Math.min(state.cssW || 400, state.cssH || 400));
   }
+  function pointNearSegment(px, py, ax, ay, bx, by) {
+    var dx = bx - ax, dy = by - ay;
+    if (dx === 0 && dy === 0) return Math.hypot(px - ax, py - ay);
+    var t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  }
+  function eraseAt(pt) {
+    if (!state.cssW || !state.cssH) return false;
+    var cx = pt[0] * state.cssW, cy = pt[1] * state.cssH;
+    var radius = ERASER_PX / 2;
+    var before = state.strokes.length;
+    state.strokes = state.strokes.filter(function (stroke) {
+      var pts = stroke.points || [];
+      if (!pts.length) return false;
+      var fit = strokeFit(stroke, state.cssW, state.cssH);
+      if (pts.length === 1) {
+        var p0 = mapPoint(fit, pts[0]);
+        return Math.hypot(cx - p0[0], cy - p0[1]) > radius;
+      }
+      for (var i = 1; i < pts.length; i++) {
+        var a = mapPoint(fit, pts[i - 1]);
+        var b = mapPoint(fit, pts[i]);
+        if (pointNearSegment(cx, cy, a[0], a[1], b[0], b[1]) <= radius) return false;
+      }
+      return true;
+    });
+    if (state.strokes.length !== before) {
+      paint();
+      return true;
+    }
+    return false;
+  }
+  function hasInk() {
+    return state.strokes.some(function (s) { return !s.erase && s.points && s.points.length; });
+  }
   function beginStroke(ev) {
     if (state.busy) return;
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    if (ev.pointerType === 'touch' && Date.now() - (state.lastPenAt || 0) < 800) return;
     if (state.activePointer !== null) return;
     if (ev.preventDefault) ev.preventDefault();
+    if (ev.pointerType === 'pen') state.lastPenAt = Date.now();
     if (state.cssW <= 1 || state.cssH <= 1) paint();
     var pt = pointFromEvent(ev);
+    if (state.eraser) {
+      state.drawing = true;
+      state.activePointer = ev.pointerId == null ? 0 : ev.pointerId;
+      state.activePointerType = ev.pointerType || '';
+      try { refs.canvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      eraseAt(pt);
+      syncControls();
+      return;
+    }
+    var pressureScale = 1;
+    if (ev.pointerType === 'pen' && Number(ev.pressure) > 0) pressureScale = Math.max(0.55, Math.min(1.8, Number(ev.pressure) * 1.5));
     var stroke = {
-      color: state.eraser ? '#ffffff' : state.color,
-      erase: !!state.eraser,
-      size: strokeWidthPx(),
+      color: state.color,
+      erase: false,
+      size: strokeWidthPx() * pressureScale,
+      aspect: state.cssW / state.cssH,
       points: [pt]
     };
     state.cleared = null;
     state.strokes.push(stroke);
     state.drawing = true;
     state.activePointer = ev.pointerId == null ? 0 : ev.pointerId;
+    state.activePointerType = ev.pointerType || '';
     var canvas = refs.canvas;
     try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
     drawStroke(canvas.getContext('2d'), stroke, state.cssW, state.cssH);
@@ -304,23 +372,38 @@
     if (!state.drawing) return;
     if (state.activePointer !== null && ev.pointerId !== state.activePointer) return;
     if (ev.preventDefault) ev.preventDefault();
+    if (state.eraser) {
+      eraseAt(pointFromEvent(ev));
+      return;
+    }
     var stroke = state.strokes[state.strokes.length - 1];
     if (!stroke) return;
-    var pt = pointFromEvent(ev);
-    var last = stroke.points[stroke.points.length - 1];
-    if (last && Math.abs(last[0] - pt[0]) < 0.0005 && Math.abs(last[1] - pt[1]) < 0.0005) return;
-    stroke.points.push(pt);
+    var samples = (typeof ev.getCoalescedEvents === 'function') ? ev.getCoalescedEvents() : null;
+    if (!samples || !samples.length) samples = [ev];
     var ctx = refs.canvas.getContext('2d');
     if (!ctx) return;
+    var fit = strokeFit(stroke, state.cssW, state.cssH);
+    var width = Math.max(1, stroke.size * Math.min(fit.sx, fit.sy));
+    var last = stroke.points[stroke.points.length - 1];
     ctx.save();
-    ctx.strokeStyle = stroke.erase ? '#ffffff' : stroke.color;
-    ctx.lineWidth = Math.max(1, stroke.size * Math.min(state.cssW, state.cssH));
+    ctx.strokeStyle = stroke.color;
+    ctx.lineWidth = width;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(last[0] * state.cssW, last[1] * state.cssH);
-    ctx.lineTo(pt[0] * state.cssW, pt[1] * state.cssH);
-    ctx.stroke();
+    var lastMapped = mapPoint(fit, last);
+    ctx.moveTo(lastMapped[0], lastMapped[1]);
+    var moved = false;
+    for (var s = 0; s < samples.length; s++) {
+      var pt = pointFromEvent(samples[s]);
+      var prev = stroke.points[stroke.points.length - 1];
+      if (prev && Math.abs(prev[0] - pt[0]) < 0.0005 && Math.abs(prev[1] - pt[1]) < 0.0005) continue;
+      stroke.points.push(pt);
+      var m = mapPoint(fit, pt);
+      ctx.lineTo(m[0], m[1]);
+      moved = true;
+    }
+    if (moved) ctx.stroke();
     ctx.restore();
   }
   function endStroke(ev) {
@@ -328,6 +411,7 @@
     if (state.activePointer !== null && ev && ev.pointerId !== state.activePointer) return;
     state.drawing = false;
     state.activePointer = null;
+    state.activePointerType = '';
     try { if (refs.canvas && ev && ev.pointerId != null) refs.canvas.releasePointerCapture(ev.pointerId); } catch (e) {}
     paint();
     syncControls();
@@ -340,8 +424,11 @@
     if (refs.clear) refs.clear.disabled = count === 0;
     if (refs.check) refs.check.disabled = count === 0 || state.busy;
     if (refs.checkLabel) refs.checkLabel.textContent = state.busy ? t('wb.checking', 'Sending...') : t('wb.check', 'Check my work');
-    if (refs.empty) refs.empty.hidden = count > 0;
-    if (refs.canvas) refs.canvas.setAttribute('data-strokes', String(count));
+    if (refs.empty) refs.empty.hidden = count > 0 || state.eraser;
+    if (refs.canvas) {
+      refs.canvas.setAttribute('data-strokes', String(count));
+      refs.canvas.classList.toggle('is-eraser', !!state.eraser);
+    }
     if (refs.penButtons) {
       refs.penButtons.forEach(function (b) {
         var on = !state.eraser && b._wbColor === state.color;
@@ -435,7 +522,7 @@
   }
   function checkWork() {
     if (state.busy) { return; }
-    if (!state.strokes.length) { toast(t('wb.blank', 'Draw or write your working first.')); return; }
+    if (!hasInk() || !state.strokes.length) { toast(t('wb.blank', 'Draw or write your working first.')); return; }
     state.busy = true;
     syncControls();
     var prompt = buildPrompt();
@@ -455,6 +542,11 @@
         return;
       }
       state.suppressAuto += 1;
+      var beforeItems = [];
+      try {
+        var beforeTray = (up && typeof up.getState === 'function') ? up.getState() : null;
+        if (beforeTray && Array.isArray(beforeTray.items)) beforeItems = beforeTray.items.slice();
+      } catch (e) {}
       var pending;
       try { pending = up.addFiles([file]); } catch (e) { pending = Promise.reject(e); }
       Promise.resolve(pending).then(function () {
@@ -462,7 +554,7 @@
         var ready = true;
         if (tray && Array.isArray(tray.items)) {
           ready = tray.items.some(function (it) {
-            return it && it.name === 'whiteboard.png' && it.status === 'ready';
+            return it && it.name === 'whiteboard.png' && it.status === 'ready' && beforeItems.indexOf(it) < 0;
           });
         }
         if (!ready) {

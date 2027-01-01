@@ -807,11 +807,21 @@
     var moonBtn = mkBtn('Moon', 'zl-strip-btn zl-whisper-btn', 'Whisper Class: quiet learning mode', function () { toggleWhisper(); });
     moonBtn.setAttribute('aria-pressed', 'false');
     var endBtn = mkBtn('End', 'zl-strip-btn zl-strip-end', 'End Zivo speech', function () { stripStop(); });
+    var retryMicBtn = mkBtn('Retry mic', 'zl-strip-btn zl-strip-mic-retry', 'Try spoken commands again', function () {
+      if (!Strip.active) return;
+      Strip.recBlocked = false; Strip.recExhausted = false; Strip.recFailures = 0;
+      if (retryMicBtn) retryMicBtn.hidden = true;
+      setStripStatus('Listening for spoken commands again.');
+      startBargeIn(Strip.active, { resetBlocked: true, resetFailures: true });
+      updateBargeNotice();
+    });
+    retryMicBtn.hidden = true;
     stripActions.appendChild(slowerBtn);
     stripActions.appendChild(backBtn);
     stripActions.appendChild(exampleBtn);
     stripActions.appendChild(pauseBtn);
     stripActions.appendChild(moonBtn);
+    stripActions.appendChild(retryMicBtn);
     stripActions.appendChild(endBtn);
     var stripStatus = ce('div', 'zl-strip-status');
     stripStatus.setAttribute('role', 'status');
@@ -868,6 +878,7 @@
     };
     V.el.strip = {
       wrap: stripWrap, now: stripNow, status: stripStatus, pauseBtn: pauseBtn,
+      kicker: stripKicker, dot: stripDot, retryMicBtn: retryMicBtn,
       slowerBtn: slowerBtn, backBtn: backBtn, exampleBtn: exampleBtn,
       moonBtn: moonBtn, endBtn: endBtn
     };
@@ -1421,6 +1432,36 @@
     V.el.strip.now.textContent = sentence ? truncateText(sentence, 92) : 'Use Pause, Example or End.';
   }
 
+  function updateBargeNotice() {
+    var dom = V.el.strip;
+    if (!dom) return;
+    var blocked = !!Strip.recBlocked;
+    var exhausted = !!Strip.recExhausted;
+    if (dom.retryMicBtn) dom.retryMicBtn.hidden = !(blocked || exhausted);
+    if (blocked) {
+      setStripStatus('Mic is blocked, so spoken commands are off. Use Pause, Back, Slower, Example and End. Press Retry mic to try again.');
+    } else if (exhausted) {
+      setStripStatus('Mic stopped after repeated tries. Press Retry mic to turn spoken commands back on.');
+    }
+    syncStripStateKicker();
+  }
+
+  function syncStripStateKicker() {
+    var dom = V.el.strip;
+    if (!dom || !dom.kicker) return;
+    var audio = appAudio();
+    var paused = !Strip.directPlaying && (!audio || audio.paused || audio.ended);
+    var label = 'Speaking';
+    if (Strip.directPlaying) label = 'Replaying';
+    else if (Strip.recBlocked) label = 'Mic off';
+    else if (paused) label = 'Paused';
+    dom.kicker.textContent = label;
+    if (dom.dot) {
+      dom.dot.classList.toggle('is-still', paused || !!Strip.recBlocked);
+      dom.dot.classList.toggle('is-blocked', !!Strip.recBlocked);
+    }
+  }
+
   function syncStripPauseLabel() {
     var dom = V.el.strip;
     if (!dom) return;
@@ -1429,6 +1470,7 @@
     dom.pauseBtn.textContent = paused ? 'Resume' : 'Pause';
     dom.pauseBtn.setAttribute('aria-label', paused ? 'Resume Zivo speech' : 'Pause Zivo speech');
     dom.pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+    syncStripStateKicker();
   }
 
   function updateStripButtons() {
@@ -1594,6 +1636,7 @@
     if (Strip.recFailures >= BARGE_MAX_RESTARTS) {
       Strip.recExhausted = true;
       clearBargeTimer();
+      updateBargeNotice();
       return;
     }
     var delay = bargeRestartDelay(Strip.recFailures);
@@ -1911,6 +1954,7 @@
       rec.lang = evidenceLang();
     } catch (e) {
       Strip.recBlocked = true;
+      updateBargeNotice();
       return;
     }
     Strip.rec = rec;
@@ -1936,6 +1980,7 @@
       if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'network') {
         Strip.recBlocked = true;
         clearBargeTimer();
+        updateBargeNotice();
       }
     };
     rec.onend = function () {
@@ -1951,10 +1996,14 @@
       if (Strip.rec === rec) Strip.rec = null;
       scheduleBargeRestart(item);
     }
+    updateBargeNotice();
   }
 
   function startBargeIn(item, opts) {
-    if (!canRecognize()) return;
+    if (!canRecognize()) {
+      if (V.el.strip) setStripStatus('Spoken commands are not supported in this browser. Use Pause, Back, Slower, Example and End.');
+      return;
+    }
     if (!item || Strip.active !== item) return;
     opts = opts || {};
     if (opts.resetBlocked) Strip.recBlocked = false;
@@ -1962,9 +2011,10 @@
       Strip.recExhausted = false;
       Strip.recFailures = 0;
     }
-    if (Strip.recBlocked || Strip.recExhausted || Strip.directPlaying || item.manualPaused) return;
+    if (Strip.recBlocked || Strip.recExhausted || Strip.directPlaying || item.manualPaused) { updateBargeNotice(); return; }
     Strip.recWanted = true;
     if (!Strip.rec && !Strip.recTimer) stripStartRec();
+    updateBargeNotice();
   }
 
   function stopBargeIn() {

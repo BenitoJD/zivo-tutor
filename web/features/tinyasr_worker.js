@@ -140,33 +140,64 @@ function initWorker() {
     });
   });
 }
+var MODEL_CACHE = 'zivo-tinyasr-assets';
+function cacheStore() {
+  try {
+    if (typeof caches !== 'undefined' && caches && typeof caches.open === 'function') return caches.open(MODEL_CACHE);
+  } catch (e) {}
+  return Promise.resolve(null);
+}
+function readCachedAsset(url, file) {
+  return cacheStore().then(function (cache) {
+    if (!cache) return null;
+    return cache.match(url).then(function (hit) {
+      if (!hit) return null;
+      return hit.arrayBuffer().then(function (buf) {
+        if (!buf.byteLength) return null;
+        postMessage({ type: 'progress', file: file, loaded: buf.byteLength, total: buf.byteLength, cached: true });
+        return buf;
+      });
+    }).catch(function () { return null; });
+  }).catch(function () { return null; });
+}
+function storeAsset(url, res) {
+  return cacheStore().then(function (cache) {
+    if (!cache || !res || typeof res.clone !== 'function') return;
+    try { return cache.put(url, res.clone()).catch(function () {}); } catch (e) {}
+  }).catch(function () {});
+}
 function downloadModelOnce(file) {
-  return fetch(assetUrl(file)).then(function (r) {
-    if (!r.ok) throw new Error(file + ': HTTP ' + r.status);
-    var total = Number(r.headers.get('content-length') || 0);
-    if (r.body && r.body.getReader) {
-      var rd = r.body.getReader(), parts = [], got = 0, last = 0;
-      function pump() {
-        return rd.read().then(function (res) {
-          if (res.done) return;
-          parts.push(res.value); got += res.value.length;
-          if (got - last > 1048576 || (total && got >= total)) {
-            last = got;
-            postMessage({ type: 'progress', file: file, loaded: got, total: total || got });
-          }
-          return pump();
+  var url = assetUrl(file);
+  return readCachedAsset(url, file).then(function (cached) {
+    if (cached) return cached;
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error(file + ': HTTP ' + r.status);
+      storeAsset(url, r);
+      var total = Number(r.headers.get('content-length') || 0);
+      if (r.body && r.body.getReader) {
+        var rd = r.body.getReader(), parts = [], got = 0, last = 0;
+        function pump() {
+          return rd.read().then(function (res) {
+            if (res.done) return;
+            parts.push(res.value); got += res.value.length;
+            if (got - last > 1048576 || (total && got >= total)) {
+              last = got;
+              postMessage({ type: 'progress', file: file, loaded: got, total: total || got });
+            }
+            return pump();
+          });
+        }
+        return pump().then(function () {
+          return new Blob(parts).arrayBuffer();
+        }).then(function (buf) {
+          postMessage({ type: 'progress', file: file, loaded: buf.byteLength, total: total || buf.byteLength });
+          return buf;
         });
       }
-      return pump().then(function () {
-        return new Blob(parts).arrayBuffer();
-      }).then(function (buf) {
+      return r.arrayBuffer().then(function (buf) {
         postMessage({ type: 'progress', file: file, loaded: buf.byteLength, total: total || buf.byteLength });
         return buf;
       });
-    }
-    return r.arrayBuffer().then(function (buf) {
-      postMessage({ type: 'progress', file: file, loaded: buf.byteLength, total: total || buf.byteLength });
-      return buf;
     });
   });
 }

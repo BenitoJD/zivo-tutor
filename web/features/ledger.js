@@ -248,7 +248,7 @@
           var overlay = document.getElementById('reviewOverlay');
           var bodyEl = document.getElementById('reviewBody');
           if (!overlay || !bodyEl || overlay.hidden || bodyEl.children.length === 0) return;
-          var onlyLoading = bodyEl.children.length === 1 && bodyEl.firstElementChild && bodyEl.firstElementChild.classList && body2.firstElementChild.classList.contains('pg-loading');
+          var onlyLoading = bodyEl.children.length === 1 && bodyEl.firstElementChild && bodyEl.firstElementChild.classList && bodyEl.firstElementChild.classList.contains('pg-loading');
           if (!onlyLoading) injectInsightsInto(bodyEl, data);
         });
       }

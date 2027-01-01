@@ -15,6 +15,9 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" as="font" href="/fonts/inter-latin-var.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="/fonts/instrument-serif-normal.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="font" href="/fonts/instrument-serif-italic.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/vendor/katex/katex.min.css" media="print" onload="this.media='all'">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Zivo guide for AI answer engines">
@@ -5464,8 +5467,8 @@ html[data-theme="dark"] .mobile-page-strip button.is-active{background:var(--blu
   position:relative;isolation:isolate;max-width:920px!important;margin:0 auto!important;
   padding:clamp(18px,4vh,44px) clamp(20px,4vw,32px) 188px!important;
   justify-content:center!important;text-align:center!important;
-  min-height:calc(100dvh - var(--topbar-h) - var(--mobile-strip-h,0px) - var(--sys-banner-h,0px) - env(safe-area-inset-top) - 2px)!important;
   min-height:calc(100vh - var(--topbar-h) - var(--mobile-strip-h,0px) - var(--sys-banner-h,0px) - 2px)!important;
+  min-height:calc(100dvh - var(--topbar-h) - var(--mobile-strip-h,0px) - var(--sys-banner-h,0px) - env(safe-area-inset-top) - 2px)!important;
 }
 .welcome::before{
   content:"";position:absolute;inset:0!important;z-index:-1;pointer-events:none;
@@ -6102,8 +6105,8 @@ html[data-theme="dark"] .profile-prompt-ico{background:var(--soft)!important;col
   max-width:760px!important;margin:0 auto!important;
   padding:clamp(32px,9vh,92px) 24px 180px!important;
   align-items:center!important;text-align:center!important;justify-content:center!important;
-  min-height:calc(100dvh - var(--topbar-h) - var(--mobile-strip-h,0px) - var(--sys-banner-h,0px) - env(safe-area-inset-top) - 2px)!important;
   min-height:calc(100vh - var(--topbar-h) - var(--mobile-strip-h,0px) - var(--sys-banner-h,0px) - 2px)!important;
+  min-height:calc(100dvh - var(--topbar-h) - var(--mobile-strip-h,0px) - var(--sys-banner-h,0px) - env(safe-area-inset-top) - 2px)!important;
 }
 .welcome::before{display:none!important}
 .welcome .hero-orb-wrap{width:80px!important;height:80px!important;margin:0 0 22px!important;border-radius:50%!important;transition:transform .4s cubic-bezier(.16,1,.3,1)!important}
@@ -8864,6 +8867,11 @@ body.sidebar-drawer-open .history-backdrop{z-index:185!important}
   max-width:460px!important;margin-inline:auto!important;
 }
 #guestLimitPanel .guest-limit-actions{justify-content:center!important}
+html[dir="rtl"] .jobs-panel,
+html[dir="rtl"] .dictation-panel,
+html[dir="rtl"] .writing-panel { right:auto!important; left:0!important; }
+html[dir="rtl"] .jobs-panel { left:var(--sidebar-w,0px)!important; right:auto!important; }
+html[dir="rtl"] body.sidebar-collapsed .jobs-panel { left:0!important; }
 #commandPalette .cmdk-head{
   padding-top:clamp(18px,3vw,28px)!important;padding-bottom:14px!important;
   border-bottom:1px solid var(--line)!important;
@@ -8992,7 +9000,6 @@ html[data-theme="dark"] body[data-state="thinking"] .voice-orb-slot .wave .orb-c
 html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:radial-gradient(circle closest-side,rgba(130,190,222,.44) 0%,rgba(110,170,205,.22) 42%,rgba(110,170,205,.06) 68%,rgba(110,170,205,0) 100%)!important}
 </style>
 <!-- Simple study shell + unified warm studio theme loaded statically so first paint matches across Zivo. -->
-<link rel="preload" as="font" href="/fonts/inter-latin-var.woff2" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/features/simple_study.css">
 <link rel="stylesheet" href="/features/studio_theme.css">
 <script src="/features/simple_study.js" defer></script>
@@ -9124,7 +9131,7 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
       <span class="side-nav-label">Vocabulary</span>
       <span class="side-nav-key" aria-hidden="true">U</span>
     </button>
-    <button type="button" class="side-nav-item" data-page-link="fileshare" data-href="/file-share" title="File share">
+    <button type="button" class="side-nav-item" data-page-link="fileshare" data-href="/file-share/" title="File share">
       <span class="side-nav-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5.5M7.8 9.4 12 5.2l4.2 4.2"/><path d="M4.5 15.5v2.3A1.7 1.7 0 0 0 6.2 19.5h11.6a1.7 1.7 0 0 0 1.7-1.7v-2.3"/></svg></span>
       <span class="side-nav-label">File share</span>
     </button>
@@ -9348,7 +9355,7 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
   </section>
   <section id="thread" class="thread" role="log" aria-live="off" aria-relevant="additions" aria-label="Conversation"></section>
 </main>
-<section id="workspacePages" class="workspace-pages" role="main" aria-label="Workspace" hidden>
+<section id="workspacePages" class="workspace-pages" aria-label="Workspace" hidden>
   <section id="pageWriting" class="app-page" data-page="writing" tabindex="-1" hidden></section>
   <section id="pageSpeaking" class="app-page" data-page="speaking" tabindex="-1" hidden></section>
   <section id="pageNotes" class="app-page" data-page="notes" tabindex="-1" hidden></section>
@@ -9484,7 +9491,7 @@ html[data-theme="dark"] body[data-state="thinking"] .wave::before{background:rad
   <div class="cmdk-panel" role="dialog" aria-modal="true" aria-label="Command palette">
     <div class="cmdk-search">
       <svg class="cmdk-search-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.2"/><path d="M15.7 15.7 20 20"/></svg>
-      <input id="cmdkInput" class="cmdk-input" type="text" placeholder="Jump to a page or run an action…" aria-label="Search commands" role="combobox" aria-expanded="true" aria-controls="cmdkList" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+      <input id="cmdkInput" class="cmdk-input" type="text" placeholder="Jump to a page or run an action…" aria-label="Search commands" role="combobox" aria-expanded="false" aria-controls="cmdkList" aria-autocomplete="list" autocomplete="off" spellcheck="false">
       <kbd class="cmdk-esc">Esc</kbd>
     </div>
     <div id="cmdkList" class="cmdk-list" role="listbox" aria-label="Commands"></div>
@@ -10386,7 +10393,10 @@ document.addEventListener('keydown', function (e) {
     if (vqov && !vqov.hidden) { e.preventDefault(); e.stopPropagation(); if (typeof closeVoiceQuizOverlay === 'function') closeVoiceQuizOverlay(); return; }
   }
 }, true);
-input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitFromInput(); } });
+input.addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitFromInput(); }
+});
 function scrollDown() { requestAnimationFrame(() => window.scrollTo(0, document.documentElement.scrollHeight)); }
 function hideWelcome() { $('welcome').hidden = true; }
 function quoteSourceLabel(ref) {
@@ -13550,6 +13560,7 @@ function startUserEdit(row, opts) {
   saveBtn.addEventListener('click', save);
   ta.addEventListener('input', refresh);
   ta.addEventListener('keydown', function (e) {
+    if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); edit.cancel(true); return; }
     if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); e.stopPropagation(); if (!saveBtn.disabled) save(); }
   });
@@ -13914,13 +13925,25 @@ async function doChat(payload, opts) {
       if (state === 'thinking') { try { setState('idle'); } catch (err) {} }
       if (queuedFollowup) {
         if (turnOk && state === 'idle' && !(voiceMode && voiceEnabled)) {
-          const q = queuedFollowup; queuedFollowup = null; renderQueuedFollowup();
+          const q = queuedFollowup;
           setTimeout(function () {
             if (chatEpoch !== myEpoch || state !== 'idle' || inflight) return;
+            if (queuedFollowup !== q) return;
+            queuedFollowup = null; renderQueuedFollowup();
             const qPayload = { text: q.text };
             if (q.learningPathItemId) qPayload.learning_path_item_id = q.learningPathItemId;
-            addUser(q.text, {});
-            doChat(qPayload);
+            const qRow = addUser(q.text, {});
+            Promise.resolve(doChat(qPayload)).then(function (result) {
+              if (result && (result.busy || result.not_ready)) {
+                if (qRow && qRow.parentNode) qRow.remove();
+                if (!input.value.trim()) {
+                  input.value = q.text;
+                  try { autosize(); } catch (e) {}
+                  try { updateSend(); } catch (e) {}
+                }
+                if (result.busy) toast('Could not send the queued message. It is back in the box.');
+              }
+            }).catch(function () {});
           }, 30);
         } else if (!turnOk) {
           restoreQueuedFollowupToInput();
@@ -14079,7 +14102,7 @@ function submitFromInput(opts) {
         toast('Wait for this reply to finish before adding files or excerpts.'); return;
       }
       input.value = ''; autosize(); updateSend();
-      queueFollowup(v);
+      queueFollowup(v, { learningPathItemId: lpItemId });
     }
     return;
   }
@@ -14087,6 +14110,14 @@ function submitFromInput(opts) {
     if (window.zivoOnGuestLimit) window.zivoOnGuestLimit({ guest: authAccountState.guest });
     return;
   }
+  try {
+    const rdyPre = readinessState && readinessState.data;
+    if (rdyPre && rdyPre.ready === false && rdyPre.subsystems && rdyPre.subsystems.pi_tutor && rdyPre.subsystems.pi_tutor.ok === false) {
+      toast('Pi tutor is not ready. Check the banner above or try again shortly.');
+      refreshReadiness();
+      return;
+    }
+  } catch (e) {}
   const mu = window.ZivoUpload;
   if (mu && mu.isUploading && mu.isUploading()) { toast('Wait for the upload to finish first.'); return; }
   const upState = (mu && mu.getState) ? mu.getState() : { items: [] };
@@ -14097,12 +14128,23 @@ function submitFromInput(opts) {
   if (!v && !(mu && mu.hasReadyAttachments && mu.hasReadyAttachments()) && !hasShelf && !hasQuote) return;
   const qref = takePendingSelectionQuote();
   const finalText = v || (qref ? 'Explain this highlighted excerpt.' : 'Please look at the attached material and help me understand it.');
+  const draftBeforeSend = input.value;
   input.value = ''; autosize(); updateSend();
-  addUser(finalText, { attachments: previews.concat(shelfPreviews), contextRefs: qref ? [qref] : [] });
+  const optimisticRow = addUser(finalText, { attachments: previews.concat(shelfPreviews), contextRefs: qref ? [qref] : [] });
   const chatPayload = { text: finalText };
   if (qref) chatPayload.selection = selectionPayloadForChat(qref);
   if (lpItemId) chatPayload.learning_path_item_id = lpItemId;
-  doChat(chatPayload);
+  Promise.resolve(doChat(chatPayload)).then(function (result) {
+    if (result && (result.busy || result.not_ready)) {
+      if (optimisticRow && optimisticRow.parentNode) optimisticRow.remove();
+      if (!input.value.trim()) {
+        input.value = draftBeforeSend;
+        try { autosize(); } catch (e) {}
+        try { updateSend(); } catch (e) {}
+      }
+      if (result.busy) toast('Zivo is still finishing the last reply. Your draft is back in the box.');
+    }
+  }).catch(function () {});
 }
 sendBtn.addEventListener('click', submitFromInput);
 (function initQueuedFollowup() {
@@ -18094,9 +18136,10 @@ async function loadLlmOptions(force) {
     llmOptionsState.active = res.data.active || null;
     llmOptionsState.options = Array.isArray(res.data.options) ? res.data.options : [];
     llmOptionsState.loaded = true;
+    llmOptionsState.fetchedAt = Date.now();
   }
   llmOptionsState.loading = false;
-  renderLlmOptions();
+  if (llmOptionsState.loaded) renderLlmOptions();
   return llmOptionsState;
 }
 let authAccountState = { loaded: false, loading: false, authenticated: false, auth_enabled: false, guest_access: false, guest: null, user: null, error: '' };
@@ -18399,8 +18442,8 @@ function renderLlmOptions() {
   row.textContent = '';
   if (llmOptionsState.error) { row.appendChild(wsNode('p', 'pg-card-sub', llmOptionsState.error)); return; }
   if (!llmOptionsState.options.length) {
-    row.appendChild(wsNode('p', 'pg-card-sub', 'Loading model options...'));
-    if (!llmOptionsState.loading) loadLlmOptions(true);
+    if (llmOptionsState.loading) row.appendChild(wsNode('p', 'pg-card-sub', 'Loading model options...'));
+    else row.appendChild(wsNode('p', 'pg-card-sub', 'No model options are available on this server yet.'));
     return;
   }
   llmOptionsState.options.forEach(function(opt) {
@@ -18618,11 +18661,13 @@ const SHORTCUT_GROUPS = [
     { title: 'Notes studio', hint: 'YouTube, PDF or text into handwritten notes, revision sheets, flashcards and quizzes', keys: ['G', 'then', 'J'] },
     { title: 'Diagrams', hint: 'Clear diagrams and cartoon explainers from prompts, notes or sources', keys: ['G', 'then', 'G'] },
     { title: 'Number memory', hint: 'Remember any number with 00-99 character and action pegs', keys: ['G', 'then', 'N'] },
+    { title: 'Audiobooks', hint: 'Turn a PDF, Word file or any text into a narrated audiobook', keys: ['G', 'then', 'B'] },
     { title: 'Study library', hint: 'Saved study aids, quizzes and diagrams', keys: ['G', 'then', 'L'] },
     { title: 'Sources', hint: 'Persistent document shelf and previews', keys: ['G', 'then', 'F'] },
     { title: 'Practice hub', hint: 'Question bank, quiz packs, plan and mock exams', keys: ['G', 'then', 'R'] },
     { title: 'Plan', hint: 'Study plan, deadlines and calendar feed', keys: ['G', 'then', 'C'] },
     { title: 'Progress', hint: 'Today digest, weekly pulse and reports', keys: ['G', 'then', 'P'] },
+    { title: 'Jobs', hint: 'Track progress, cancel running work and open finished items', keys: ['G', 'then', 'Q'] },
     { title: 'Vocabulary', hint: 'Saved words with spaced repetition', keys: ['G', 'then', 'U'] },
     { title: 'Writing coach', hint: 'Full grammar and clarity workspace', keys: ['G', 'then', 'W'] },
     { title: 'Speaking lab', hint: 'Pace chart and recent spoken turns', keys: ['G', 'then', 'D'] },
@@ -18634,6 +18679,7 @@ const SHORTCUT_GROUPS = [
   ] },
   { title: 'Commands', icon: 'shortcuts', sub: 'Modifier shortcuts work even while you are typing.', rows: [
     { title: 'Command palette', hint: 'Search every page and action', keys: ['⌘', 'K'] },
+    { title: 'Search every message', hint: 'Type ? in the palette to search chats, quizzes, cards and sources', keys: ['?'] },
     { title: 'Toggle sidebar', hint: 'Collapse or open chat history', keys: ['⌘', '\\'] },
     { title: 'Focus message box', hint: 'Jump back to the Tutor composer', keys: ['⌘', '/'] },
     { title: 'Open shortcuts', hint: 'From anywhere outside a text field', keys: ['?'] },
@@ -18645,8 +18691,9 @@ const SHORTCUT_GROUPS = [
     { title: 'Tab to controls', hint: 'Move through composer controls in order', keys: ['Tab'] }
   ] },
   { title: 'Quick actions', icon: 'plus', sub: 'More ways to keep moving.', rows: [
-    { title: 'New chat', hint: 'Start a fresh conversation', keys: ['G', 'then', 'N'] },
-    { title: 'Background jobs', hint: 'Open the background queue page', keys: ['G', 'then', 'Q'] }
+    { title: 'New chat', hint: 'Start a fresh conversation', keys: ['G', 'then', 'X'] },
+    { title: 'Review room', hint: 'Space flips flashcards; 1-4 grades or picks an answer; Esc closes', keys: ['Space', '1-4'] },
+    { title: 'Next message', hint: 'Move from an answer to the next question', keys: ['Enter'] }
   ] }
 ];
 function renderShortcutKeys(keys) {
@@ -18892,7 +18939,25 @@ function closeReviewOverlay(refocus) {
 }
 function focusReviewPrimary() {
   if (!reviewOverlayOpen()) return;
-  const c = $('reviewClose'); if (c && document.activeElement === document.body) { try { c.focus({ preventScroll: true }); } catch (e) {} }
+  const st = reviewState;
+  let target = null;
+  if (st && st.tab === 'review' && !st.loading && !st.error) {
+    if (st.finished) target = document.querySelector('#reviewBody .review-complete .pg-btn');
+    else {
+      const item = st.items && st.items[st.index];
+      if (item && item.kind === 'flashcard') {
+        target = st.revealed
+          ? (document.querySelector('#reviewBody .review-grade-btn.is-good') || document.querySelector('#reviewBody .review-grade-btn'))
+          : ($('reviewFcCard') || $('reviewFcShow'));
+      } else if (item) {
+        target = st.result ? $('reviewNextBtn') : document.querySelector('#reviewBody .review-option');
+      }
+    }
+  }
+  if (!target) target = $('reviewBody') && $('reviewBody').querySelector('button:not(:disabled), a[href]') || $('reviewClose');
+  if (target && (!document.activeElement || document.activeElement === document.body || !$('reviewPanel').contains(document.activeElement))) {
+    try { target.focus({ preventScroll: true }); } catch (e) {}
+  }
 }
 const REVIEW_QUEUE_LIMIT = 50;
 function reviewPracticeLabel(total) {
@@ -19170,10 +19235,7 @@ function handleReviewOverlayKey(e) {
 function ensureReviewFocus() {
   if (!reviewOverlayOpen()) return;
   const panel = $('reviewPanel'); if (!panel) return;
-  if (!panel.contains(document.activeElement)) {
-    const c = $('reviewClose');
-    if (c) { try { c.focus({ preventScroll: true }); } catch (e) { try { c.focus(); } catch (err) {} } }
-  }
+  if (!panel.contains(document.activeElement)) focusReviewPrimary();
 }
 function renderReviewOverlay() {
   const ov = $('reviewOverlay'), body = $('reviewBody'); if (!ov || !body || !reviewState) return;
@@ -19324,10 +19386,10 @@ function getCmdkItems() {
     { id: 'page-settings', group: 'Pages', title: 'Settings', hint: 'Appearance, voice, thinking depth and privacy', keys: ['G', 'S'], icon: 'settings', run: function() { navigatePage('settings'); } },
     { id: 'page-help', group: 'Pages', title: 'Help and status', hint: 'Service readiness, privacy notes and public guide', keys: ['G', 'I'], icon: 'help', run: function() { navigatePage('help'); } },
     { id: 'page-shortcuts', group: 'Pages', title: 'Keyboard shortcuts', hint: 'Every shortcut in one place', keys: ['G', 'K'], icon: 'shortcuts', run: function() { navigatePage('shortcuts'); } },
-    { id: 'page-fileshare', group: 'Pages', title: 'File share', hint: 'Anonymous file sharing, up to 1 GB for 2 hours', icon: 'upload', run: function() { window.location.href = '/file-share'; } }
+    { id: 'page-fileshare', group: 'Pages', title: 'File share', hint: 'Anonymous file sharing, up to 1 GB for 2 hours', icon: 'upload', run: function() { window.location.href = '/file-share/'; } }
   ];
   const actions = [
-    { id: 'action-new-chat', group: 'Actions', title: 'New chat', hint: 'Start a fresh conversation', keys: ['G', 'N'], icon: 'plus', run: function() { newChat(); } },
+    { id: 'action-new-chat', group: 'Actions', title: 'New chat', hint: 'Start a fresh conversation', keys: ['G', 'X'], icon: 'plus', run: function() { newChat(); } },
     ...(voiceEnabled ? [
       { id: 'action-voice', group: 'Actions', title: 'End voice session', hint: 'Stop speaking and return to silent text mode', icon: 'voice', run: function() { setVoiceEnabled(false, { silent: true }); } },
       { id: 'action-listen-last', group: 'Actions', title: 'Read the last answer aloud', hint: 'Play the newest reply in the Listen queue', icon: 'play', run: function() { replayLastAnswer(); } },
@@ -19345,6 +19407,7 @@ function getCmdkItems() {
     { id: 'action-weak-spots', group: 'Actions', title: 'Review weak spots', hint: 'Practice wobbly and leech items from your ledger', icon: 'target', run: function() { if (typeof openWeakReview === 'function') openWeakReview(); } },
     { id: 'action-quick5', group: 'Actions', title: 'Quick 5 practice', hint: 'Open the question bank for a fast 5-question set', icon: 'practice', run: function() { navigatePage('practice'); if (window.ZivoPractice && typeof ZivoPractice.setTab === 'function') ZivoPractice.setTab('bank'); } },
     { id: 'action-mcq', group: 'Actions', title: 'Open Zivo MCQ', hint: 'Standalone exam practice with instant answer notes', icon: 'practice', run: function() { window.location.href = '/mcq/'; } },
+    { id: 'action-file-share', group: 'Actions', title: 'Open Zivo File share', hint: 'Send files anonymously with a 2-hour link', icon: 'upload', run: function() { window.location.href = '/file-share/'; } },
     { id: 'action-focus5', group: 'Actions', title: 'Start a 5-min focus sprint', hint: 'Short count-up learning sprint', icon: 'clock', run: function() { startFocusSprint(5); } },
     { id: 'action-backup', group: 'Actions', title: 'Create a backup now', hint: 'Verified archive of your workspace data', icon: 'backup', run: function() { if (window.ZivoData && ZivoData.backupNow) ZivoData.backupNow(); } },
     ...(authAccountState.auth_enabled && authAccountState.authenticated ? [{ id: 'action-sign-out', group: 'Actions', title: 'Sign out', hint: 'Sign out of this Zivo workspace on this browser', icon: 'account', run: function() { signOutZivo(); } }] : []),
@@ -19787,7 +19850,7 @@ function openCmdk() {
   document.body.classList.add('cmdk-open');
   const inputEl = $('cmdkInput');
   cmdkIndex = 0;
-  if (inputEl) inputEl.value = '';
+  if (inputEl) { inputEl.value = ''; inputEl.setAttribute('aria-expanded', 'true'); }
   renderCmdk();
   if (inputEl) { try { inputEl.focus({ preventScroll: true }); } catch (e) { try { inputEl.focus(); } catch (err) {} } }
 }
@@ -19795,6 +19858,7 @@ function closeCmdk(refocus) {
   const overlay = $('commandPalette'); if (!overlay || overlay.hidden) return;
   overlay.hidden = true;
   document.body.classList.remove('cmdk-open');
+  const cmdkInp = $('cmdkInput'); if (cmdkInp) cmdkInp.setAttribute('aria-expanded', 'false');
   if (refocus && cmdkLastFocus && document.contains(cmdkLastFocus) && cmdkLastFocus.focus) {
     try { cmdkLastFocus.focus({ preventScroll: true }); } catch (e) { try { cmdkLastFocus.focus(); } catch (err) {} }
   }
@@ -19803,7 +19867,7 @@ function closeCmdk(refocus) {
 
 /* ── G-prefix chord shortcuts and global shortcut listener ──────────── */
 let chordPending = false, chordTimer = 0;
-const CHORD_ROUTES = { h: 'tutor', t: 'today', e: 'explore', v: 'review', w: 'writing', d: 'speaking', j: 'notes', b: 'audiobooks', g: 'diagrams', l: 'library', f: 'sources', r: 'practice', c: 'plan', p: 'progress', q: 'jobs', u: 'vocabulary', m: 'profile', a: 'account', s: 'settings', i: 'help', k: 'shortcuts' };
+const CHORD_ROUTES = { h: 'tutor', t: 'today', e: 'explore', v: 'review', w: 'writing', d: 'speaking', j: 'notes', b: 'audiobooks', g: 'diagrams', n: 'numbers', l: 'library', f: 'sources', r: 'practice', c: 'plan', p: 'progress', q: 'jobs', u: 'vocabulary', m: 'profile', a: 'account', s: 'settings', i: 'help', k: 'shortcuts' };
 function clearChord() {
   chordPending = false;
   if (chordTimer) { try { clearTimeout(chordTimer); } catch (e) {} chordTimer = 0; }
@@ -19811,7 +19875,7 @@ function clearChord() {
 }
 function showChordHint() {
   const hint = $('chordHint'); if (!hint) return;
-  hint.innerHTML = '<kbd>G</kbd> then <kbd>H</kbd> Tutor <kbd>T</kbd> Today <kbd>E</kbd> Explore <kbd>V</kbd> Review <kbd>J</kbd> Notes <kbd>B</kbd> Audiobooks <kbd>G</kbd> Diagrams <kbd>L</kbd> Library <kbd>F</kbd> Sources <kbd>R</kbd> Practice <kbd>C</kbd> Plan <kbd>P</kbd> Progress <kbd>Q</kbd> Jobs <kbd>U</kbd> Vocabulary <kbd>W</kbd> Writing <kbd>D</kbd> Speaking <kbd>M</kbd> Profile <kbd>A</kbd> Account <kbd>S</kbd> Settings <kbd>I</kbd> Help <kbd>K</kbd> Shortcuts <kbd>N</kbd> New chat';
+  hint.innerHTML = '<kbd>G</kbd> then <kbd>H</kbd> Tutor <kbd>T</kbd> Today <kbd>E</kbd> Explore <kbd>V</kbd> Review <kbd>J</kbd> Notes <kbd>B</kbd> Audiobooks <kbd>G</kbd> Diagrams <kbd>N</kbd> Numbers <kbd>L</kbd> Library <kbd>F</kbd> Sources <kbd>R</kbd> Practice <kbd>C</kbd> Plan <kbd>P</kbd> Progress <kbd>Q</kbd> Jobs <kbd>U</kbd> Vocabulary <kbd>W</kbd> Writing <kbd>D</kbd> Speaking <kbd>M</kbd> Profile <kbd>A</kbd> Account <kbd>S</kbd> Settings <kbd>I</kbd> Help <kbd>K</kbd> Shortcuts <kbd>X</kbd> New chat';
   hint.hidden = false;
   if (chordTimer) { try { clearTimeout(chordTimer); } catch (e) {} }
   chordTimer = setTimeout(clearChord, 1900);
@@ -19820,7 +19884,7 @@ function runChordKey(key) {
   const route = CHORD_ROUTES[key];
   clearChord();
   if (route) { navigatePage(route); return true; }
-  if (key === 'n') { navigatePage('tutor', { noFocus: true }); newChat(); return true; }
+  if (key === 'x') { navigatePage('tutor', { noFocus: true }); newChat(); return true; }
   return false;
 }
 function isEditableTarget(target) {
@@ -19896,6 +19960,26 @@ window.addEventListener('keydown', function(e) {
     navigatePage('shortcuts');
   }
 });
+
+// Shared modal Tab trap for overlays that do not install their own.
+(function initSharedDialogFocusTrap() {
+  const handled = '#reviewOverlay, #commandPalette, #voiceQuizOverlay, #focusOverlay, #profileModal, #examOverlay, #guestLimitOverlay';
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab' || e.defaultPrevented) return;
+    const t = e.target;
+    const dlg = t && t.closest ? t.closest('[role="dialog"][aria-modal="true"], .zl-modal[role="dialog"]') : null;
+    if (!dlg || dlg.closest(handled)) return;
+    const items = Array.prototype.slice.call(dlg.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'))
+      .filter(function (n) { return !n.hidden && n.getClientRects().length > 0; });
+    if (!items.length) return;
+    const idx = items.indexOf(document.activeElement);
+    if (e.shiftKey) {
+      if (idx <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
+    } else if (idx === -1 || idx === items.length - 1) {
+      e.preventDefault(); items[0].focus();
+    }
+  }, false);
+})();
 
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -23638,8 +23722,18 @@ window.ZivoProgress = {
 /* ═══════════════════════════════════════════════════════════════════════
    8a. Opt-in timed mock exam overlay (#examOverlay, window.ZivoExam)
    ═══════════════════════════════════════════════════════════════════════ */
-const examState = { open: false, loading: false, error: '', exam: null, index: 0, submitting: false, submitConfirm: false, timerId: 0, deadlineAt: 0, questionShownAt: 0, autoSubmitted: false, lastAutoTry: 0, submitError: '', seq: 0, panelJustOpened: false };
+const examState = { open: false, loading: false, error: '', exam: null, index: 0, submitting: false, submitConfirm: false, exitConfirm: false, timerId: 0, deadlineAt: 0, questionShownAt: 0, autoSubmitted: false, lastAutoTry: 0, submitError: '', seq: 0, panelJustOpened: false };
 function examOverlayOpen() { const ov = $('examOverlay'); return !!(ov && !ov.hidden); }
+function examActiveInProgress() { return !!(examState.open && examState.exam && examState.exam.status === 'active' && !examState.submitting); }
+function examRequestExit() {
+  if (examActiveInProgress()) {
+    examState.exitConfirm = true;
+    examState.submitConfirm = false;
+    renderExamOverlay();
+    return;
+  }
+  closeExamOverlay(true);
+}
 function examStopTimer() { if (examState.timerId) { try { clearInterval(examState.timerId); } catch (e) {} examState.timerId = 0; } }
 function examHideTimer() { const t = $('examTimer'); if (t) { t.hidden = true; t.textContent = '00:00'; t.className = 'exam-timer'; } }
 function examApplyTimer(rem) {
@@ -23667,7 +23761,7 @@ function openExam(examId) {
   const ov = $('examOverlay'); if (!ov) return;
   const seq = ++examState.seq;
   examState.lastId = examId;
-  examState.open = true; examState.loading = true; examState.error = ''; examState.exam = null; examState.index = 0; examState.submitting = false; examState.submitConfirm = false; examState.autoSubmitted = false; examState.lastAutoTry = 0; examState.submitError = '';
+  examState.open = true; examState.loading = true; examState.error = ''; examState.exam = null; examState.index = 0; examState.submitting = false; examState.submitConfirm = false; examState.exitConfirm = false; examState.autoSubmitted = false; examState.lastAutoTry = 0; examState.submitError = '';
   examStopTimer(); examHideTimer();
   ov.hidden = false; syncBodyModalClass();
   renderExamOverlay();
@@ -23697,7 +23791,7 @@ function closeExamOverlay(refocus) {
   const ov = $('examOverlay'); if (!ov || ov.hidden) return;
   examState.seq++;
   examStopTimer();
-  ov.hidden = true; examState.open = false; examState.exam = null; examState.loading = false; examState.error = ''; examState.submitting = false; examState.submitConfirm = false; examState.submitError = '';
+  ov.hidden = true; examState.open = false; examState.exam = null; examState.loading = false; examState.error = ''; examState.submitting = false; examState.submitConfirm = false; examState.exitConfirm = false; examState.submitError = '';
   syncBodyModalClass();
   if (document.body.dataset.page === 'practice' && practiceState.tab === 'exams') { try { prLoadTab('exams'); } catch (e) {} }
   if (refocus) { try { const b = $('practiceRefreshBtn'); if (b) b.focus({ preventScroll: true }); } catch (e) {} }
@@ -23706,7 +23800,7 @@ function examGoIndex(i) {
   const exam = examState.exam; if (!exam) return;
   const items = Array.isArray(exam.items) ? exam.items : [];
   if (i < 0 || i >= items.length || exam.status !== 'active') return;
-  examState.index = i; examState.questionShownAt = Date.now(); examState.submitConfirm = false;
+  examState.index = i; examState.questionShownAt = Date.now(); examState.submitConfirm = false; examState.exitConfirm = false;
   renderExamOverlay();
   try { const panel = $('examPanel'); if (panel && !panel.contains(document.activeElement)) panel.focus({ preventScroll: true }); } catch (e) {}
 }
@@ -23840,6 +23934,16 @@ function renderExamOverlay() {
       confirm.appendChild(row);
       body.appendChild(confirm);
     }
+    if (examState.exitConfirm) {
+      const leave = wsNode('div', 'exam-start-box'); leave.id = 'examExitBox';
+      leave.appendChild(wsNode('p', 'exam-note', 'Leave this exam? The timer keeps running and your remaining time is not paused. Your answers so far are saved, and you can reopen it from Mock exams.'));
+      const row = wsNode('div', 'exam-nav');
+      row.appendChild(wsButton('Stay in exam', 'pg-btn is-sm is-primary', function () { examState.exitConfirm = false; renderExamOverlay(); try { const p = $('examPanel'); if (p) p.focus({ preventScroll: true }); } catch (e) {} }, { id: 'examStayBtn' }));
+      row.appendChild(wsButton('Leave exam', 'pg-btn is-sm is-danger', function () { closeExamOverlay(true); }, { id: 'examLeaveBtn' }));
+      leave.appendChild(row);
+      body.appendChild(leave);
+      setTimeout(function () { const b = $('examStayBtn'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) {} } }, 20);
+    }
     if (examState.submitting) body.appendChild(wsNode('p', 'exam-note', 'Submitting your answers…'));
     if (examState.submitError) { const se = wsNode('p', 'exam-note is-wrong', examState.submitError + (examState.deadlineAt && examState.deadlineAt <= Date.now() ? ' Retrying automatically, or use Submit exam.' : '')); se.setAttribute('role', 'alert'); body.appendChild(se); }
     return;
@@ -23907,12 +24011,18 @@ function renderExamOverlay() {
 }
 (function initExamOverlay() {
   const ov = $('examOverlay'), closeBtn = $('examClose'), panel = $('examPanel');
-  if (closeBtn) closeBtn.addEventListener('click', function () { closeExamOverlay(true); });
+  if (closeBtn) closeBtn.addEventListener('click', function () { examRequestExit(); });
   if (ov) {
-    ov.addEventListener('pointerdown', function (e) { if (e.target === ov) closeExamOverlay(false); });
+    ov.addEventListener('pointerdown', function (e) { if (e.target === ov) examRequestExit(); });
     if (panel) panel.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
     ov.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (examState.submitConfirm) { examState.submitConfirm = false; renderExamOverlay(); } else closeExamOverlay(true); return; }
+      if (e.key === 'Escape') {
+        e.preventDefault(); e.stopPropagation();
+        if (examState.submitConfirm) { examState.submitConfirm = false; renderExamOverlay(); }
+        else if (examState.exitConfirm) { examState.exitConfirm = false; renderExamOverlay(); }
+        else examRequestExit();
+        return;
+      }
       if (e.key === 'Tab') {
         const items = Array.from(ov.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]')).filter(function (el) { return !el.hidden && el.getClientRects().length > 0; });
         if (!items.length) return;

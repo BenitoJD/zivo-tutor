@@ -281,8 +281,9 @@
       if (progressBar) progressBar.setAttribute('aria-valuenow', String(Math.round(pct)));
       if (progressText) {
         if (currentName && currentPct !== undefined && currentPct !== null) {
+          var shownPct = Math.max(0, Math.min(1, Number(currentPct) || 0));
           progressText.textContent = 'Uploading ' + (pendingIndex + 1) + ' of ' + pendingCountCache + ': ' + currentName +
-            ' (' + Math.round(currentPct) + '%). ' + fmtBytes(doneBytes) + ' of ' + fmtBytes(total);
+            ' (' + Math.round(shownPct * 100) + '%). ' + fmtBytes(doneBytes) + ' of ' + fmtBytes(total);
         } else {
           progressText.textContent = 'Preparing upload...';
         }
@@ -559,12 +560,22 @@
     function copyLink() {
       if (!linkInput || !linkInput.value) return;
       function done(ok) {
-        if (!copyStatus) return;
-        copyStatus.textContent = ok ? 'Link copied to clipboard.' : 'Select the link and copy it manually.';
-        copyStatus.className = 'fs-message' + (ok ? ' is-ok' : ' is-error');
-        copyStatus.hidden = false;
-        if (copyTimer) clearTimeout(copyTimer);
-        copyTimer = setTimeout(function () { if (copyStatus) copyStatus.hidden = true; }, 2400);
+        if (copyStatus) {
+          copyStatus.textContent = ok ? 'Link copied to clipboard.' : 'Select the link and copy it manually.';
+          copyStatus.className = 'fs-message' + (ok ? ' is-ok' : ' is-error');
+          copyStatus.hidden = false;
+        }
+        if (ok && copyBtn) {
+          copyBtn.textContent = 'Copied';
+          copyBtn.setAttribute('aria-live', 'polite');
+          if (copyTimer) clearTimeout(copyTimer);
+          copyTimer = setTimeout(function () {
+            if (copyBtn) copyBtn.textContent = 'Copy link';
+            if (copyStatus) copyStatus.hidden = true;
+          }, 2400);
+        } else if (copyTimer && copyStatus) {
+          copyTimer = setTimeout(function () { if (copyStatus) copyStatus.hidden = true; }, 2400);
+        }
       }
       function fallback() {
         try {

@@ -1325,6 +1325,9 @@
       }, { 'aria-label': 'Ask about a part' });
       primary.appendChild(partBtn);
     }
+    primary.appendChild(mkBtn('Expand', 'zlv-btn zl-expand-diagram', function () {
+      openLightbox(svg, svg.getAttribute('aria-label') || 'Diagram');
+    }, { 'aria-label': 'Expand diagram in full screen' }));
     tools.appendChild(primary);
 
     var ways = el('div', 'zl-ways');
@@ -1448,6 +1451,160 @@
     var st = c ? cardStates.get(c) : null;
     if (!st || typeof st.highlightRegion !== 'function') return;
     st.highlightRegion(x, y);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  Fullscreen zoom/pan lightbox for diagrams, plates, labs and marks
+   * ------------------------------------------------------------------ */
+
+  var lightbox = null;
+  function lightboxTargetFor(container) {
+    if (!container) return null;
+    var selectors = [
+      'svg.zl-plate-svg', 'svg.zl-mnem-svg', 'svg.zl-lab-svg', 'svg.zl-trend',
+      '.zl-marks-stage img', '.zl-marks-stage canvas', 'svg.zl-board-svg',
+      '.zl-panel > svg', '.diagram-card > svg', '.diagram-card svg'
+    ];
+    for (var i = 0; i < selectors.length; i++) {
+      var found = qs(selectors[i], container);
+      if (found) return found;
+    }
+    return null;
+  }
+  function closeLightbox() {
+    if (!lightbox) return;
+    var lb = lightbox;
+    lightbox = null;
+    try { document.removeEventListener('keydown', lb.onKey, true); } catch (e) {}
+    if (lb.overlay && lb.overlay.parentNode) lb.overlay.parentNode.removeChild(lb.overlay);
+    document.body.classList.remove('zlv-lightbox-open');
+    if (lb.prevFocus && lb.prevFocus.isConnected && lb.prevFocus.focus) {
+      try { lb.prevFocus.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+  function openLightbox(target, title) {
+    if (!target) return;
+    closeLightbox();
+    var prevFocus = document.activeElement;
+    var view = { zoom: 1, tx: 0, ty: 0, min: 1, max: 4 };
+    var overlay = document.createElement('div');
+    overlay.className = 'zlv-lightbox';
+    overlay.id = 'zlvLightbox';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    var idTitle = 'zlvLightboxTitle';
+    overlay.setAttribute('aria-labelledby', idTitle);
+    var panel = document.createElement('div');
+    panel.className = 'zlv-lightbox-panel';
+    var head = document.createElement('div');
+    head.className = 'zlv-lightbox-head';
+    var h = document.createElement('h3');
+    h.className = 'zlv-lightbox-title';
+    h.id = idTitle;
+    h.textContent = title || 'Figure';
+    head.appendChild(h);
+    var controls = document.createElement('div');
+    controls.className = 'zlv-lightbox-controls';
+    var outBtn = mkBtn('-', 'zlv-btn zlv-lightbox-zoom-out', function () { setZoom(view.zoom - 0.5); }, { 'aria-label': 'Zoom out' });
+    var resetBtn = mkBtn('100%', 'zlv-btn zlv-lightbox-zoom-reset', function () { view.zoom = 1; view.tx = 0; view.ty = 0; apply(); }, { 'aria-label': 'Reset zoom' });
+    var inBtn = mkBtn('+', 'zlv-btn zlv-lightbox-zoom-in', function () { setZoom(view.zoom + 0.5); }, { 'aria-label': 'Zoom in' });
+    var closeBtn = mkBtn('Close', 'zlv-btn zlv-lightbox-close', closeLightbox, { 'aria-label': 'Close expanded figure' });
+    controls.append(outBtn, resetBtn, inBtn, closeBtn);
+    head.appendChild(controls);
+    panel.appendChild(head);
+    var stage = document.createElement('div');
+    stage.className = 'zlv-lightbox-stage';
+    var content = document.createElement('div');
+    content.className = 'zlv-lightbox-content';
+    var clone;
+    if (target.namespaceURI === SVG_NS || String(target.tagName || '').toLowerCase() === 'svg') {
+      clone = target.cloneNode(true);
+      try {
+        qsa('.zl-hotspot-layer, .zl-ring, .zl-hit', clone).forEach(function (n) {
+          if (n && n.parentNode) n.parentNode.removeChild(n);
+        });
+        clone.removeAttribute('tabindex');
+        clone.setAttribute('aria-hidden', 'true');
+        clone.setAttribute('focusable', 'false');
+        clone.style.width = '100%';
+        clone.style.height = 'auto';
+        clone.style.maxHeight = 'none';
+      } catch (e) {}
+    } else if (target.tagName === 'IMG') {
+      clone = document.createElement('img');
+      clone.src = target.currentSrc || target.src || '';
+      clone.alt = target.alt || title || 'Figure';
+      clone.draggable = false;
+    } else if (target.tagName === 'CANVAS') {
+      clone = document.createElement('img');
+      try { clone.src = target.toDataURL('image/png'); } catch (e) {}
+      clone.alt = title || 'Figure';
+    }
+    if (!clone) return;
+    content.appendChild(clone);
+    stage.appendChild(content);
+    panel.appendChild(stage);
+    var hint = document.createElement('p');
+    hint.className = 'zlv-lightbox-hint';
+    hint.textContent = 'Drag to pan, scroll or pinch to zoom, press Escape to close.';
+    panel.appendChild(hint);
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+    document.body.classList.add('zlv-lightbox-open');
+    function apply() {
+      view.zoom = clamp(view.zoom, view.min, view.max);
+      content.style.transform = 'translate(' + view.tx + 'px,' + view.ty + 'px) scale(' + view.zoom + ')';
+      resetBtn.textContent = Math.round(view.zoom * 100) + '%';
+    }
+    function setZoom(z) { view.zoom = clamp(z, view.min, view.max); apply(); }
+    overlay.addEventListener('pointerdown', function (e) { if (e.target === overlay || e.target === stage) closeLightbox(); });
+    stage.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      setZoom(view.zoom + (e.deltaY < 0 ? 0.25 : -0.25));
+    }, { passive: false });
+    var drag = { active: false, x: 0, y: 0, tx: 0, ty: 0 };
+    stage.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      drag.active = true; drag.x = e.clientX; drag.y = e.clientY; drag.tx = view.tx; drag.ty = view.ty;
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    stage.addEventListener('pointermove', function (e) {
+      if (!drag.active) return;
+      view.tx = drag.tx + (e.clientX - drag.x);
+      view.ty = drag.ty + (e.clientY - drag.y);
+      apply();
+    });
+    stage.addEventListener('pointerup', function () { drag.active = false; });
+    stage.addEventListener('pointercancel', function () { drag.active = false; });
+    var onKey = function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLightbox(); return; }
+      if (e.key === '+' || e.key === '=') { e.preventDefault(); setZoom(view.zoom + 0.5); return; }
+      if (e.key === '-') { e.preventDefault(); setZoom(view.zoom - 0.5); return; }
+      if (e.key === '0') { e.preventDefault(); view.zoom = 1; view.tx = 0; view.ty = 0; apply(); return; }
+      if (e.key === 'Tab') {
+        var items = qsa('button:not(:disabled)', overlay).filter(function (b) { return b.getClientRects().length > 0; });
+        if (!items.length) return;
+        var idx = items.indexOf(document.activeElement);
+        if (e.shiftKey) { if (idx <= 0) { e.preventDefault(); items[items.length - 1].focus(); } }
+        else if (idx === -1 || idx === items.length - 1) { e.preventDefault(); items[0].focus(); }
+      }
+    };
+    document.addEventListener('keydown', onKey, true);
+    lightbox = { overlay: overlay, prevFocus: prevFocus, onKey: onKey };
+    apply();
+    try { closeBtn.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function addPanelExpand(panel) {
+    if (!panel || panel.getAttribute('data-zl-expand-ready') === '1') return;
+    var target = lightboxTargetFor(panel);
+    if (!target) return;
+    panel.setAttribute('data-zl-expand-ready', '1');
+    var head = qs('.zl-panel-head', panel);
+    var titleEl = qs('.zl-panel-title', panel);
+    var title = titleEl ? titleEl.textContent : (panel.getAttribute('aria-label') || 'Figure');
+    var b = mkBtn('Expand', 'zlv-btn zl-expand-btn', function () { openLightbox(target, title); }, { 'aria-label': 'Expand ' + (title || 'figure') + ' full screen' });
+    if (head) head.appendChild(b);
+    else panel.insertBefore(b, panel.firstChild);
   }
 
   /* ------------------------------------------------------------------ *
@@ -3383,6 +3540,7 @@
       try { p = fn(); } catch (e) { p = null; }
       if (p) {
         panelHost().appendChild(p);
+        try { addPanelExpand(p); } catch (e) {}
         rs.panels[key] = p;
       }
     }

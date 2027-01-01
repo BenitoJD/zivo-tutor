@@ -191,6 +191,11 @@ def build_llms_full(site_dir: Path) -> str:
         section = _llms_full_section(path)
         if section:
             sections.append(section)
+    file_share_landing = ROOT / "web" / "file-share" / "landing.html"
+    if file_share_landing.is_file():
+        section = _llms_full_section(file_share_landing)
+        if section:
+            sections.append(section)
     return "\n".join(sections).strip() + "\n"
 
 

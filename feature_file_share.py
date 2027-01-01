@@ -2,7 +2,10 @@
 """Public feature routes for anonymous temporary file sharing.
 
 Pre-auth routes (no sign-in or session required):
-    GET  /file-share                                      anonymous upload page
+    GET  /file-share                                      redirect to the landing
+    GET  /file-share/                                     public product landing
+    GET  /file-share/app/                                 standalone uploader shell
+    GET  /file-share/assets/<file>                        standalone product assets
     GET  /file-share/<token>                              recipient download page
     GET  /file-share/<token>/download/<file_id>           streamed file download
     GET  /api/public/file-share/<token>                   public share status JSON
@@ -27,6 +30,7 @@ from typing import Any, Dict, Optional
 from urllib.parse import parse_qs, quote, urlparse
 
 import file_share
+import file_share_surface
 
 PRIORITY = 45
 
@@ -82,7 +86,7 @@ def _client_ip(handler: Any) -> str:
 def _json(handler: Any, code: int, body: Dict[str, Any],
           extra: Optional[Dict[str, str]] = None) -> None:
     headers = dict(extra or {})
-    headers.setdefault("X-Robots-Tag", file_share.X_ROBOTS_TAG)
+    headers.setdefault("X-Robots-Tag", file_share_surface.X_ROBOTS_TAG)
     try:
         handler._send(code, body, extra_headers=headers)
     except TypeError:
@@ -92,8 +96,8 @@ def _json(handler: Any, code: int, body: Dict[str, Any],
 def _public_html(handler: Any, code: int, body: str) -> None:
     raw = body.encode("utf-8")
     extra = {
-        "X-Robots-Tag": file_share.X_ROBOTS_TAG,
-        "Content-Security-Policy": file_share.PUBLIC_PAGE_CSP,
+        "X-Robots-Tag": file_share_surface.X_ROBOTS_TAG,
+        "Content-Security-Policy": file_share_surface.PUBLIC_PAGE_CSP,
     }
     if code == 200 and hasattr(handler, "_send_web_bytes"):
         handler._send_web_bytes(
@@ -107,6 +111,66 @@ def _public_html(handler: Any, code: int, body: str) -> None:
         handler._send(code, raw, "text/html; charset=utf-8", extra_headers=headers)
     except TypeError:
         handler._send(code, raw, "text/html; charset=utf-8")
+
+
+def _public_landing(handler: Any, body: str) -> None:
+    """Send the indexable public landing without the noindex recipient headers."""
+    raw = body.encode("utf-8")
+    if hasattr(handler, "_send_web_bytes"):
+        handler._send_web_bytes(raw, "text/html; charset=utf-8", cache="no-store", frame_options="DENY")
+        return
+    try:
+        handler._send(200, raw, "text/html; charset=utf-8")
+    except TypeError:
+        handler._send(200, raw)
+
+
+def _request_bases(handler: Any) -> tuple:
+    try:
+        import tutor_app
+        port = None
+        server = getattr(handler, "server", None)
+        if server is not None and getattr(server, "server_address", None):
+            port = server.server_address[1]
+        return tutor_app._public_bases(getattr(handler, "headers", None), fallback_port=port)
+    except Exception:
+        return "http://localhost", "http://localhost/site"
+
+
+def _redirect(handler: Any, location: str) -> None:
+    fn = getattr(handler, "_redirect", None)
+    if callable(fn):
+        fn(location, 302)
+        return
+    handler.send_response(302)
+    handler.send_header("Location", location)
+    handler.send_header("Content-Length", "0")
+    handler.end_headers()
+
+
+def _serve_asset(handler: Any, path: str) -> None:
+    entry = file_share_surface.FILE_SHARE_ASSETS.get(path)
+    if not entry:
+        handler._send(404, {"ok": False, "error": "not found"})
+        return
+    rel, ctype = entry
+    root = file_share_surface.ASSET_DIR.resolve()
+    target = (file_share_surface.ASSET_DIR / rel).resolve()
+    if root not in target.parents or not target.is_file():
+        handler._send(404, {"ok": False, "error": "not found"})
+        return
+    fn = getattr(handler, "_serve_web_file", None)
+    if callable(fn):
+        fn(target, ctype, cache="no-cache")
+        return
+    raw = target.read_bytes()
+    if hasattr(handler, "_send_web_bytes"):
+        handler._send_web_bytes(raw, ctype, cache="no-cache")
+    else:
+        try:
+            handler._send(200, raw, ctype)
+        except TypeError:
+            handler._send(200, raw)
 
 
 def _rate_check(handler: Any, scope: str) -> bool:
@@ -184,7 +248,7 @@ def _send_download(handler: Any, token: str, file_id: str) -> None:
         handler.send_header("X-Content-Type-Options", "nosniff")
         handler.send_header("X-Frame-Options", "DENY")
         handler.send_header("Referrer-Policy", "no-referrer")
-        handler.send_header("X-Robots-Tag", file_share.X_ROBOTS_TAG)
+        handler.send_header("X-Robots-Tag", file_share_surface.X_ROBOTS_TAG)
         handler.send_header("Content-Security-Policy", "default-src 'none'")
         handler.end_headers()
         if getattr(handler, "_head_only", False):
@@ -420,10 +484,28 @@ def handle_pre_auth_post(handler: Any, path: str) -> bool:
 
 def handle_pre_auth_get(handler: Any, path: str) -> bool:
     p = str(path or "")
-    if p in ("/file-share", "/file-share/"):
+    if p == "/file-share":
+        _redirect(handler, "/file-share/")
+        return True
+    if p == "/file-share/app":
+        _redirect(handler, "/file-share/app/")
+        return True
+    if p == "/file-share/":
         if not _rate_check(handler, "read"):
             return True
-        _public_html(handler, 200, file_share.render_uploader_page())
+        app_base, site_base = _request_bases(handler)
+        _public_landing(handler, file_share_surface.render_landing(
+            app_base=app_base, site_base=site_base))
+        return True
+    if p == "/file-share/app/":
+        if not _rate_check(handler, "read"):
+            return True
+        app_base, site_base = _request_bases(handler)
+        _public_html(handler, 200, file_share_surface.render_app(
+            app_base=app_base, site_base=site_base))
+        return True
+    if p.startswith("/file-share/assets/"):
+        _serve_asset(handler, p)
         return True
     m_dl = _DOWNLOAD_RE.fullmatch(p)
     if m_dl:
@@ -434,33 +516,33 @@ def handle_pre_auth_get(handler: Any, path: str) -> bool:
         _handle_upload_status(handler, m_upload_status.group(1), m_upload_status.group(2))
         return True
     m_page = _SHARE_PAGE_RE.fullmatch(p)
-    if m_page and m_page.group(1) not in ("assets",):
+    if m_page and m_page.group(1) not in ("assets", "app"):
         token = m_page.group(1)
         if not _rate_check(handler, "read"):
             return True
         if not file_share.validate_token_format(token):
-            _public_html(handler, 404, file_share.render_error_page(
+            _public_html(handler, 404, file_share_surface.render_error_page(
                 "Link not found", "This link is invalid or no longer available.", code="Not found"))
             return True
         try:
             share = file_share.get_share(token)
         except file_share.ShareExpired:
-            _public_html(handler, 410, file_share.render_error_page(
+            _public_html(handler, 410, file_share_surface.render_error_page(
                 "Link expired",
                 "This share link has expired. Its files were deleted automatically after 2 hours.",
                 code="Expired",
             ))
             return True
         except file_share.ShareNotFound:
-            _public_html(handler, 404, file_share.render_error_page(
+            _public_html(handler, 404, file_share_surface.render_error_page(
                 "Link not found", "This link is invalid or no longer available.", code="Not found"))
             return True
         except Exception:
-            _public_html(handler, 503, file_share.render_error_page(
+            _public_html(handler, 503, file_share_surface.render_error_page(
                 "Temporarily unavailable", "File sharing is unavailable right now. Please try again shortly.",
                 code="Unavailable"))
             return True
-        _public_html(handler, 200, file_share.render_share_page(token, share))
+        _public_html(handler, 200, file_share_surface.render_share_page(token, share))
         return True
     m_status = _STATUS_PATH_RE.fullmatch(p)
     if m_status:

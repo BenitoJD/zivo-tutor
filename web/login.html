@@ -47,8 +47,10 @@ try {
     --faint: #5d625a;
     --line: rgba(23, 35, 23, 0.09);
     --line-strong: rgba(23, 35, 23, 0.16);
-    --clay: #c75f38;
-    --clay-deep: #a8542c;
+    --clay: #9e4422;
+    --clay-deep: #7f3418;
+    --clay-soft: #fbe3d9;
+    --clay-ink: #7f3418;
     --olive: #506338;
     --green: #4a7a35;
     --ok: #2c5627;
@@ -70,11 +72,13 @@ try {
     --ink: #f2f1ea;
     --ink-strong: #f6f5ef;
     --muted: #a6a79d;
-    --faint: #84867c;
+    --faint: #9a9c91;
     --line: rgba(255, 255, 255, 0.10);
     --line-strong: rgba(255, 255, 255, 0.20);
-    --clay: #e07a4f;
-    --clay-deep: #c75f38;
+    --clay: #b4532b;
+    --clay-deep: #9e4422;
+    --clay-soft: rgba(224, 122, 79, 0.14);
+    --clay-ink: #f5b99b;
     --olive: #8eb071;
     --green: #8ab86a;
     --ok: #b8dc9d;
@@ -382,7 +386,7 @@ try {
     letter-spacing: -0.04em;
     color: var(--ink-strong);
   }
-  .h1-dot { color: var(--clay); }
+  .h1-dot { color: var(--clay-ink); }
   .lead {
     margin: 0;
     color: var(--muted);
@@ -522,7 +526,11 @@ try {
     background: var(--surface);
     color: var(--ink);
     font: inherit;
-    font-size: 13.5px;
+    font-size: 16px;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: 2px solid var(--clay);
+    outline-offset: 2px;
   }
   .field textarea { min-height: 62px; resize: vertical; }
   .access-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -756,6 +764,8 @@ try {
         <a href="/site/">Home</a>
         <a href="/site/how-it-works/">How it works</a>
         <a href="/mcq/">Zivo MCQ</a>
+        <a href="/notes/">Zivo Notes</a>
+        <a href="/file-share/">Zivo File share</a>
         <a href="/site/pricing/">Pricing</a>
         <a href="/site/privacy/">Privacy</a>
         <a href="/site/terms/">Terms</a>

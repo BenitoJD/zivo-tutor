@@ -13,7 +13,6 @@ No database rows are required. Only hashed share tokens appear in storage keys.
 from __future__ import annotations
 
 import hashlib
-import html
 import json
 import os
 import re
@@ -42,13 +41,6 @@ _CONTROL_RE = re.compile(
     "[\x00-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]+"
 )
 _SPACE_RE = re.compile(r"\s+")
-
-PUBLIC_PAGE_CSP = (
-    "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-    "img-src 'self' data:; font-src 'self'; connect-src 'self'; "
-    "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-)
-X_ROBOTS_TAG = "noindex, nofollow, noarchive"
 
 # In-memory token buckets per client IP. Limits are intentionally generous for
 # real users but stop one client from creating endless multi-hundred-MB shares.
@@ -371,7 +363,6 @@ def create_share(now: Optional[float] = None) -> Dict[str, Any]:
     created = float(_now() if now is None else now)
     expires = created + SHARE_TTL_SECONDS
     _write_json(_share_key(th), {
-        "v": 1,
         "created_at": created,
         "expires_at": expires,
     })
@@ -669,209 +660,3 @@ def stop_cleanup_thread() -> None:
         stop.set()
     if thread is not None and thread.is_alive():
         thread.join(timeout=2.0)
-
-
-# ---------------------------------------------------------------------------
-# Public HTML pages
-# ---------------------------------------------------------------------------
-def _esc(value: Any) -> str:
-    return html.escape(str(value if value is not None else ""), quote=True)
-
-
-_UPLOADER_PAGE = """<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta name="robots" content="noindex,nofollow">
-<title>File share | Zivo</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/features/file_share.css">
-</head>
-<body class="fs-page" data-zivo-file-share="upload" data-max-total-bytes="__MAX_BYTES__" data-ttl-seconds="__TTL__">
-<header class="fs-top">
-  <a class="fs-brand" href="/site/"><img class="fs-brand-mark" src="/site/assets/favicon.svg" alt="" width="28" height="28"><span>Zivo</span><span class="fs-brand-tag">File share</span></a>
-  <a class="fs-top-link" href="/">Open Zivo</a>
-</header>
-<main class="fs-main">
-  <section class="fs-hero">
-    <p class="fs-kicker">Anonymous file sharing</p>
-    <h1>Share files with a link that <em>cleans up after itself.</em></h1>
-    <p class="fs-lead">Add any files, up to 1 GB total. No sign-in needed. You get one link that works for 2 hours, then the files are deleted automatically.</p>
-  </section>
-
-  <section id="fsUploadCard" class="fs-card" aria-labelledby="fsUploadTitle">
-    <h2 id="fsUploadTitle" class="fs-card-title">Add files</h2>
-    <div id="fsDrop" class="fs-drop" role="button" tabindex="0" aria-label="Add files to share">
-      <span class="fs-drop-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5.5M7.8 9.4 12 5.2l4.2 4.2"/><path d="M4.5 15.5v2.3A1.7 1.7 0 0 0 6.2 19.5h11.6a1.7 1.7 0 0 0 1.7-1.7v-2.3"/></svg></span>
-      <p class="fs-drop-main">Drop files here or <span class="fs-drop-link">browse</span></p>
-      <p class="fs-drop-sub">Any file type, any number of files, up to 1 GB total.</p>
-      <input id="fsFileInput" class="fs-file-input" type="file" multiple hidden>
-    </div>
-    <div id="fsListWrap" class="fs-list-wrap" hidden>
-      <div class="fs-list-head"><span id="fsCount">0 files</span><span id="fsSize">0 B of 1 GB</span></div>
-      <ul id="fsFileList" class="fs-list" aria-label="Selected files"></ul>
-      <div class="fs-meter" aria-hidden="true"><span id="fsMeterFill" class="fs-meter-fill"></span></div>
-    </div>
-    <p id="fsMessage" class="fs-message" role="status" aria-live="polite" hidden></p>
-    <div class="fs-actions">
-      <button id="fsShareBtn" class="fs-btn fs-btn-primary" type="button" disabled>Create share link</button>
-      <button id="fsClearBtn" class="fs-btn" type="button" disabled>Clear</button>
-    </div>
-    <p class="fs-hint">No account, email or name required. Anyone with the link can download the files until it expires.</p>
-  </section>
-
-  <section id="fsProgressCard" class="fs-card" aria-labelledby="fsProgressTitle" hidden>
-    <h2 id="fsProgressTitle" class="fs-card-title">Uploading</h2>
-    <p id="fsProgressText" class="fs-card-sub">Starting upload...</p>
-    <div class="fs-progress" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="fsProgressFill"></span></div>
-    <ul id="fsProgressList" class="fs-list fs-progress-list" aria-label="Upload status"></ul>
-    <div class="fs-actions">
-      <button id="fsRetryBtn" class="fs-btn fs-btn-primary" type="button" hidden>Retry upload</button>
-    </div>
-  </section>
-
-  <section id="fsDoneCard" class="fs-card fs-done" aria-labelledby="fsDoneTitle" hidden>
-    <p class="fs-kicker">Your link is ready</p>
-    <h2 id="fsDoneTitle" class="fs-card-title">Share this link</h2>
-    <p class="fs-card-sub">Anyone with the link can download the files. It works for 2 hours, then the files are deleted automatically.</p>
-    <div class="fs-link-row">
-      <input id="fsLinkInput" class="fs-link-input" type="text" readonly aria-label="Share link">
-      <button id="fsCopyBtn" class="fs-btn fs-btn-primary" type="button">Copy link</button>
-    </div>
-    <p id="fsExpiry" class="fs-expiry" role="status"></p>
-    <div id="fsDoneFiles" class="fs-done-files"></div>
-    <p id="fsCopyStatus" class="fs-message" role="status" aria-live="polite" hidden></p>
-    <div class="fs-actions">
-      <a id="fsOpenLink" class="fs-btn" href="/file-share" target="_blank" rel="noopener">Open link</a>
-      <button id="fsNewBtn" class="fs-btn" type="button">Share more files</button>
-    </div>
-  </section>
-</main>
-<footer class="fs-foot">
-  <p>Temporary, anonymous file sharing by <a href="/site/">Zivo</a>. Files are visible to anyone who has the link. <a href="/site/privacy/">Privacy</a></p>
-</footer>
-<script src="/features/file_share.js" defer></script>
-</body>
-</html>
-"""
-
-
-def render_uploader_page() -> str:
-    return (
-        _UPLOADER_PAGE
-        .replace("__MAX_BYTES__", str(MAX_TOTAL_BYTES))
-        .replace("__TTL__", str(SHARE_TTL_SECONDS))
-    )
-
-
-def _render_file_row(token: str, meta: Dict[str, Any]) -> str:
-    name = _esc(meta["name"])
-    size = _esc(format_bytes(meta["size"]))
-    mime = _esc(meta["mime"])
-    meta_bits = size
-    if meta["mime"] and meta["mime"] != "application/octet-stream":
-        meta_bits += " &middot; " + mime
-    href = "/file-share/%s/download/%s" % (_esc(token), _esc(meta["id"]))
-    return (
-        '<li class="fs-list-item fs-download-item">'
-        '<span class="fs-file-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
-        '<path d="M6 4.5h8l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 19V6a1.5 1.5 0 0 1 1-1.5Z"/>'
-        '<path d="M14 4.5V9h4"/></svg></span>'
-        '<span class="fs-file-main"><span class="fs-file-name">%s</span><span class="fs-file-meta">%s</span></span>'
-        '<a class="fs-btn fs-btn-small fs-download-btn" href="%s" download="%s" aria-label="Download %s">Download</a>'
-        '</li>'
-    ) % (name, meta_bits, href, name, name)
-
-
-def render_share_page(token: str, share: Dict[str, Any]) -> str:
-    files = share.get("files") or []
-    expires_ms = int(float(share["expires_at"]) * 1000)
-    total_bytes = int(share.get("used_bytes") or 0)
-    count = len(files)
-    title_count = "%d file%s" % (count, "" if count == 1 else "s")
-    if files:
-        rows = "".join(_render_file_row(token, meta) for meta in files)
-        list_html = '<ul class="fs-list fs-download-list" aria-label="Shared files">%s</ul>' % rows
-    else:
-        list_html = '<p class="fs-empty">No files have been added to this link yet.</p>'
-    return ("""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta name="robots" content="noindex,nofollow">
-<title>Files shared with you | Zivo</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/features/file_share.css">
-</head>
-<body class="fs-page" data-zivo-file-share="view" data-expires-at="__EXPIRES_MS__">
-<header class="fs-top">
-  <a class="fs-brand" href="/site/"><img class="fs-brand-mark" src="/site/assets/favicon.svg" alt="" width="28" height="28"><span>Zivo</span><span class="fs-brand-tag">File share</span></a>
-  <a class="fs-top-link" href="/file-share">Share your own files</a>
-</header>
-<main class="fs-main">
-  <section class="fs-hero fs-hero-small">
-    <p class="fs-kicker">Shared with you</p>
-    <h1>Files from a Zivo link</h1>
-    <p class="fs-lead">Download any file below. This link expires in <strong id="fsCountdown">2 hours</strong>, then the files are deleted automatically.</p>
-  </section>
-  <section class="fs-card" aria-labelledby="fsFilesTitle">
-    <div class="fs-share-head">
-      <h2 id="fsFilesTitle" class="fs-card-title">__TITLE_COUNT__</h2>
-      <span class="fs-share-size">__TOTAL_SIZE__ total</span>
-    </div>
-    __LIST__
-    <p id="fsViewNotice" class="fs-message is-error fs-expired-notice" role="status" aria-live="polite" hidden>This link has expired. Its files were deleted automatically after 2 hours.</p>
-    <div class="fs-share-foot">
-      <p id="fsExpiryText" class="fs-hint">Share links stay active for 2 hours. Files are deleted automatically when the link expires.</p>
-    </div>
-  </section>
-</main>
-<footer class="fs-foot">
-  <p>Sent anonymously with <a href="/site/">Zivo</a> File share. Only people with this link can download the files. <a href="/site/privacy/">Privacy</a></p>
-</footer>
-<script src="/features/file_share.js" defer></script>
-</body>
-</html>
-""".replace("__EXPIRES_MS__", str(expires_ms))
-       .replace("__TITLE_COUNT__", _esc(title_count))
-       .replace("__TOTAL_SIZE__", _esc(format_bytes(total_bytes)))
-       .replace("__LIST__", list_html))
-
-
-def render_error_page(title: str, message: str, *, code: str = "Link unavailable") -> str:
-    return ("""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta name="robots" content="noindex,nofollow">
-<title>__TITLE__ | Zivo</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/features/file_share.css">
-</head>
-<body class="fs-page">
-<header class="fs-top">
-  <a class="fs-brand" href="/site/"><img class="fs-brand-mark" src="/site/assets/favicon.svg" alt="" width="28" height="28"><span>Zivo</span><span class="fs-brand-tag">File share</span></a>
-  <a class="fs-top-link" href="/file-share">Share your own files</a>
-</header>
-<main class="fs-main">
-  <section class="fs-card fs-error-card">
-    <p class="fs-kicker">__CODE__</p>
-    <h1 class="fs-card-title">__TITLE__</h1>
-    <p class="fs-lead">__MESSAGE__</p>
-    <div class="fs-actions">
-      <a class="fs-btn fs-btn-primary" href="/file-share">Share new files</a>
-      <a class="fs-btn" href="/site/">Open Zivo</a>
-    </div>
-  </section>
-</main>
-</body>
-</html>
-""".replace("__TITLE__", _esc(title))
-      .replace("__MESSAGE__", _esc(message))
-      .replace("__CODE__", _esc(code)))

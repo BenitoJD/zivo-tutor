@@ -1000,7 +1000,14 @@
   // Cache Storage (plus the browser HTTP cache), so a device downloads the
   // ~80 MB once and reuses it after sign-out or an account switch.
   function autoWarm() {
-    try { if (available()) warmup().catch(function () {}); } catch (e) {}
+    try {
+      if (!available()) return;
+      var nav = (typeof navigator !== 'undefined') ? navigator : null;
+      if (nav && nav.onLine === false) return;
+      var conn = nav && (nav.connection || nav.mozConnection || nav.webkitConnection);
+      if (conn && (conn.saveData || /(^|-)2g$/.test(String(conn.effectiveType || '')))) return;
+      warmup().catch(function () {});
+    } catch (e) {}
   }
   try {
     if (typeof document !== 'undefined' && typeof window !== 'undefined') {

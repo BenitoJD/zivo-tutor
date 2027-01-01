@@ -967,7 +967,7 @@
       doneBtn.disabled = finished;
       doneBtn.setAttribute('aria-pressed', (!finished && !!st.done[st.index]) ? 'true' : 'false');
       doneBtn.classList.toggle('is-done', !finished && !!st.done[st.index]);
-      doneBtn.textContent = (!finished && st.done[st.index]) ? 'Done' : 'Done';
+      doneBtn.textContent = (!finished && st.done[st.index]) ? 'Done' : 'Mark done';
       trayBtn.textContent = 'Parked (' + parkedCount() + ')';
     }
     function clearAdvance() { if (st.advanceTimer) { clearTimeout(st.advanceTimer); st.advanceTimer = 0; } }
@@ -1071,7 +1071,7 @@
       var stepAtBreak = currentStep();
       var box = el('div', 'zl-focus-break-box');
       box.appendChild(el('p', 'zl-focus-support-msg', 'Break for 60 seconds. Unclench your shoulders. Breathe in, breathe out.'));
-      var timeEl = el('div', 'zl-break-time', '0:60');
+      var timeEl = el('div', 'zl-break-time', '1:00');
       timeEl.setAttribute('role', 'timer');
       var bar = el('div', 'zl-break-bar');
       bar.setAttribute('aria-hidden', 'true');
@@ -2690,7 +2690,9 @@
       if (answered()) { setStatus('This check is already answered.'); return; }
       if (answerIdx < 0) { setStatus('Narrowing is not available for this check.'); return; }
       if (st.eliminated.length) return;
-      var keepWrong = (answerIdx + 1) % 4;
+      var keepWrong = 0, choices = [];
+      for (var ci = 0; ci < 4; ci++) if (ci !== answerIdx) choices.push(ci);
+      if (choices.length) keepWrong = choices[Math.floor(Math.random() * choices.length)];
       for (var i = 0; i < 4; i++) {
         if (i === answerIdx || i === keepWrong) continue;
         var b = optBtns[i];
@@ -2805,7 +2807,7 @@
   /* ------------------------------------------------------------------ *
    * 12. Switch Path scanning
    * ------------------------------------------------------------------ */
-  var scan = { on: false, timer: 0, items: [], index: 0, el: null, paused: false, pausedUntil: 0, bar: null, keyBound: false };
+  var scan = { on: false, timer: 0, items: [], index: 0, el: null, paused: false, pausedUntil: 0, bar: null, keyBound: false, speedMs: 1200 };
   var scanPrevMousedown = false;
   function syncSwitchPathPref() {
     if (prefs.switch_path && !scan.on) startSwitchPath();
@@ -2829,7 +2831,7 @@
     } catch (e) {}
     if (modal) return [modal];
     var out = [];
-    ['#thread', '.composer-wrap'].forEach(function (sel) { var n = document.querySelector(sel); if (n) out.push(n); });
+    ['.composer-wrap', '#thread'].forEach(function (sel) { var n = document.querySelector(sel); if (n) out.push(n); });
     var tb = document.getElementById('zl-torch-bar'); if (tb) out.push(tb);
     return out;
   }
@@ -2913,7 +2915,7 @@
   function scheduleScanTick() {
     if (!scan.on) return;
     if (scan.timer) clearTimeout(scan.timer);
-    scan.timer = setTimeout(scanTick, 1200);
+    scan.timer = setTimeout(scanTick, scan.speedMs || 1200);
   }
   function restartScanTick() {
     if (!scan.on) return;
@@ -2948,6 +2950,7 @@
   function onScanKey(e) {
     if (!scan.on) return;
     var t = e.target;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setPref('switch_path', false); zlToast('Switch Path off.'); return; }
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) {
       if (!(t.closest && t.closest('#zl-scan-bar'))) return;
     }
@@ -2972,6 +2975,23 @@
     controls.appendChild(btn('Back', 'zl-acc-btn', function () { scanStep(-1); }, { 'aria-label': 'Scan back to the previous control' }));
     controls.appendChild(btn('Select', 'zl-acc-btn is-primary', scanSelect, { 'aria-label': 'Select the highlighted control' }));
     controls.appendChild(btn('Next', 'zl-acc-btn', function () { scanStep(1); }, { 'aria-label': 'Scan to the next control' }));
+    var pauseBtn = btn('Pause', 'zl-acc-btn', function () {
+      scan.paused = !scan.paused;
+      pauseBtn.textContent = scan.paused ? 'Resume' : 'Pause';
+      pauseBtn.setAttribute('aria-label', scan.paused ? 'Resume automatic scanning' : 'Pause automatic scanning');
+      setScanStatus(scan.paused ? 'Scanning paused.' : ('Scanning again. ' + scanLabelFor(scan.el)));
+      restartScanTick();
+    }, { 'aria-label': 'Pause automatic scanning' });
+    controls.appendChild(pauseBtn);
+    var speedBtn = btn('Speed 1.2s', 'zl-acc-btn', function () {
+      var speeds = [800, 1200, 2000, 3000];
+      var idx = speeds.indexOf(scan.speedMs || 1200);
+      scan.speedMs = speeds[(idx + 1) % speeds.length];
+      speedBtn.textContent = 'Speed ' + (scan.speedMs / 1000) + 's';
+      setScanStatus('Scan speed set to ' + (scan.speedMs / 1000) + ' seconds.');
+      restartScanTick();
+    }, { 'aria-label': 'Change automatic scanning speed' });
+    controls.appendChild(speedBtn);
     controls.appendChild(btn('Stop', 'zl-acc-btn', function () { setPref('switch_path', false); }, { 'aria-label': 'Turn Switch Path off' }));
     bar.append(status, controls);
     return bar;
@@ -2995,7 +3015,7 @@
     rebuildScanItems();
     scanHighlight();
     if (scan.timer) clearTimeout(scan.timer);
-    scan.timer = setTimeout(scanTick, 1200);
+    scan.timer = setTimeout(scanTick, scan.speedMs || 1200);
   }
   function stopSwitchPath() {
     scan.on = false;
@@ -3014,15 +3034,6 @@
   var kidsExitBtn = null;
   var kidsPinAutoOpened = false;
   var kidsSetupOpen = false;
-  function fnvPin(pin) {
-    var h = 2166136261;
-    var s = 'zivo-kids:' + String(pin || '');
-    for (var i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = (h * 16777619) >>> 0;
-    }
-    return ('00000000' + h.toString(16)).slice(-8);
-  }
   function hashPin(pin) {
     var p = String(pin || '');
     try {
@@ -3030,10 +3041,10 @@
         return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode('zivo-kids:' + p)).then(function (buf) {
           var arr = Array.prototype.slice.call(new Uint8Array(buf));
           return 'sha256:' + arr.map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
-        }).catch(function () { return 'fnv:' + fnvPin(p); });
+        }).catch(function () { return ''; });
       }
     } catch (e) {}
-    return Promise.resolve('fnv:' + fnvPin(p));
+    return Promise.resolve('');
   }
   function kidsModeOn() { return !!prefs.kids_mode; }
   function syncKidsMode() {
@@ -3103,12 +3114,26 @@
   function renderKidsFlow(m, view) {
     var b = kidsBody(m);
     if (view === 'handoff') {
-      b.appendChild(el('p', 'zl-acc-p', "Hand the device to a grown-up. They can enter the exit PIN, or ask you to close the app for now."));
+      b.appendChild(el('p', 'zl-acc-p', "Hand the device to a grown-up. They can enter the exit PIN, or choose Forgot PIN to reset it on this device and close Kids' Garden."));
       var hActs = el('div', 'zl-acc-actions');
       hActs.appendChild(btn('Enter PIN', 'zl-acc-btn is-primary', function () { renderKidsFlow(m, lsGet(PIN_KEY) ? 'exit' : 'setup'); }, { 'aria-label': 'Enter the grown-up exit PIN' }));
       hActs.appendChild(btn('Stay in Kids Garden', 'zl-acc-btn', function () { m.close(); }, { 'aria-label': 'Stay in Kids Garden' }));
       b.appendChild(hActs);
       setTimeout(function () { try { hActs.querySelector('button').focus(); } catch (e) {} }, 30);
+      return;
+    }
+    if (view === 'reset') {
+      b.appendChild(el('p', 'zl-acc-p', "Reset the grown-up PIN on this device? This closes Kids' Garden for this browser session and clears the saved exit PIN. Ask a grown-up to set a new PIN the next time Kids' Garden is turned on."));
+      var rActs = el('div', 'zl-acc-actions');
+      var confirmReset = btn('Reset PIN and leave Kids Garden', 'zl-acc-btn is-primary', function () {
+        lsRemove(PIN_KEY);
+        m.close();
+        disableKidsMode('Exit PIN cleared. Kids Garden is closed on this device.');
+      }, { 'aria-label': 'Reset the PIN and leave Kids Garden' });
+      var backBtn = btn('Back to PIN entry', 'zl-acc-btn', function () { renderKidsFlow(m, lsGet(PIN_KEY) ? 'exit' : 'setup'); }, { 'aria-label': 'Go back to PIN entry' });
+      rActs.append(confirmReset, backBtn);
+      b.appendChild(rActs);
+      setTimeout(function () { try { confirmReset.focus(); } catch (e) {} }, 30);
       return;
     }
     if (view === 'setup') {
@@ -3126,16 +3151,21 @@
         if (p1 !== p2) { msg.textContent = 'The two PINs do not match. Try again.'; try { i2.focus(); } catch (e) {} return; }
         save.disabled = true;
         hashPin(p1).then(function (h) {
+          if (!h) {
+            save.disabled = false;
+            msg.textContent = 'This browser cannot store the PIN securely here. Open Zivo over https and try again, or cancel to turn off Kids Garden.';
+            return;
+          }
           lsSet(PIN_KEY, h);
           save.disabled = false;
           m.close();
           zlToast('Exit PIN saved on this device.');
         });
       }, { 'aria-label': 'Save the grown-up exit PIN' });
-      var cancel = btn('Cancel', 'zl-acc-btn', function () {
+      var cancel = btn('Cancel and turn off Kids Garden', 'zl-acc-btn', function () {
         m.close();
         if (!lsGet(PIN_KEY) && kidsModeOn()) disableKidsMode('Kids Garden closed without a PIN.');
-      }, { 'aria-label': 'Cancel and leave Kids Garden' });
+      }, { 'aria-label': 'Cancel and turn off Kids Garden' });
       acts.append(save, cancel);
       b.append(l1, i1, l2, i2, msg, acts);
       setTimeout(function () { try { i1.focus(); } catch (e) {} }, 30);
@@ -3155,6 +3185,10 @@
       unlock.disabled = true;
       hashPin(p).then(function (h) {
         unlock.disabled = false;
+        if (!h) {
+          msg2.textContent = 'This browser cannot check the PIN securely here. Open Zivo over https, or use Forgot PIN to reset it.';
+          return;
+        }
         if (h === lsGet(PIN_KEY)) {
           m.close();
           disableKidsMode('Kids Garden closed.');
@@ -3166,8 +3200,9 @@
       });
     }, { 'aria-label': 'Unlock and leave Kids Garden' });
     var hand = btn('Hand to a grown-up', 'zl-acc-btn', function () { renderKidsFlow(m, 'handoff'); }, { 'aria-label': 'Hand the device to a grown-up' });
+    var forgot = btn('Forgot PIN?', 'zl-acc-btn', function () { renderKidsFlow(m, 'reset'); }, { 'aria-label': 'Forgot the grown-up PIN? Reset it on this device' });
     var stay = btn('Stay in Kids Garden', 'zl-acc-btn', function () { m.close(); }, { 'aria-label': 'Stay in Kids Garden' });
-    acts2.append(unlock, hand, stay);
+    acts2.append(unlock, hand, forgot, stay);
     b.append(lp, inp, msg2, acts2);
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); unlock.click(); } });
     setTimeout(function () { try { inp.focus(); } catch (e) {} }, 30);

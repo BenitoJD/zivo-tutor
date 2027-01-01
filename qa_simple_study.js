@@ -123,9 +123,9 @@ function check(name, ok, detail) {
         overflow: document.documentElement.scrollWidth > innerWidth + 1
       };
     })()`);
-    check('Tools opens with four illustrated tiles',
-      JSON.stringify(tools.tiles) === JSON.stringify(['Review', 'Notes', 'Diagrams', 'Practice']) &&
-      tools.tileArt.length === 4 && tools.tileArt.every(a => a.ok && /\/site\/assets\/tools\//.test(a.src)) && tools.headerArt &&
+    check('Tools opens with five illustrated tiles',
+      JSON.stringify(tools.tiles) === JSON.stringify(['Review', 'Notes', 'Diagrams', 'Practice', 'File share']) &&
+      tools.tileArt.length === 5 && tools.tileArt.every(a => a.ok && /\/site\/assets\/tools\//.test(a.src)) && tools.headerArt &&
       tools.sectionsClosed && tools.moreBtn === 'More tools' && !tools.refreshVis && !tools.overflow,
       JSON.stringify(tools));
     await c.ev(`document.getElementById('zsToolsMoreBtn').click()`);

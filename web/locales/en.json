@@ -105,6 +105,8 @@
   "shell.toolNotesSub": "Turn a lesson or file into notes",
   "shell.toolDiagramsSub": "Draw an idea",
   "shell.toolPracticeSub": "Answer a few questions",
+  "shell.toolFileShare": "File share",
+  "shell.toolFileShareSub": "Send files with a 2-hour link",
   "shell.moreTools": "More tools",
   "shell.fewerTools": "Fewer tools",
   "shell.moreWays": "More ways to study",

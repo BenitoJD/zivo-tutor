@@ -246,15 +246,63 @@
     });
   }
 
+  function clampEditedText(target, text, max, label) {
+    var clean = String(text == null ? '' : text).replace(/[\r\n]+/g, ' ');
+    if (clean.length > max) {
+      clean = clean.slice(0, max);
+      if (target && target.textContent !== clean) target.textContent = clean;
+      try {
+        if (target && typeof document.createRange === 'function' && window.getSelection) {
+          var range = document.createRange();
+          range.selectNodeContents(target); range.collapse(false);
+          var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+        }
+      } catch (e) {}
+      if (!state._limitNoticeAt || Date.now() - state._limitNoticeAt > 3500) {
+        state._limitNoticeAt = Date.now();
+        toastMsg((label || 'This field') + ' is limited to ' + max + ' characters.');
+      }
+    }
+    return clean;
+  }
+
   function updateSaveState() {
     var el = document.getElementById('nsSaveState');
     if (!el) return;
     el.classList.remove('is-saving', 'is-error');
-    if (!state.current) { el.textContent = 'Ready'; return; }
-    if (state.saving) { el.textContent = 'Saving...'; el.classList.add('is-saving'); return; }
-    if (state.saveError) { el.textContent = 'Save failed'; el.classList.add('is-error'); return; }
+    if (!state.current) {
+      el.textContent = 'Ready';
+      el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('title');
+      return;
+    }
+    if (state.saving) { el.textContent = 'Saving...'; el.classList.add('is-saving'); el.removeAttribute('role'); el.removeAttribute('tabindex'); return; }
+    if (state.saveError) {
+      el.textContent = 'Save failed - Retry';
+      el.classList.add('is-error');
+      el.setAttribute('role', 'button');
+      el.setAttribute('tabindex', '0');
+      el.title = state.saveError + '. Press to retry saving.';
+      return;
+    }
+    el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('title');
     if (state.dirty) { el.textContent = 'Unsaved changes'; return; }
     el.textContent = state.current.updated_at ? 'Saved ' + timeLabel(state.current.updated_at) : 'Saved';
+  }
+
+  function saveNoteKeepalive() {
+    var note = state.current;
+    if (!note || !note.id) return;
+    if (!state.dirty && !state.saveTimer && !state.savePromise) return;
+    if (state.saveTimer) { clearTimeout(state.saveTimer); state.saveTimer = 0; }
+    var opts = Object.assign({}, state.options);
+    var content = JSON.parse(JSON.stringify(note.content || { title: '', subtitle: '', sections: [] }));
+    try {
+      fetch('/api/notes/' + encodeURIComponent(String(note.id)), {
+        method: 'PATCH', keepalive: true, credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: content, mode: opts.mode, style: opts.style, paper: opts.paper, kind: opts.kind })
+      }).catch(function () {});
+    } catch (e) {}
   }
 
   function bumpEdit() {
@@ -1135,6 +1183,10 @@
     var saveEl = elm('span', 'ns-save-state', 'Ready');
     saveEl.id = 'nsSaveState';
     saveEl.setAttribute('aria-live', 'polite');
+    saveEl.addEventListener('click', function () { if (state.current && state.saveError) { state.saveError = ''; state.dirty = true; saveCurrentNote(); } });
+    saveEl.addEventListener('keydown', function (e) {
+      if ((e.key === 'Enter' || e.key === ' ') && state.current && state.saveError) { e.preventDefault(); state.saveError = ''; state.dirty = true; saveCurrentNote(); }
+    });
     head.appendChild(saveEl);
     card.appendChild(head);
 
@@ -1617,42 +1669,42 @@
       var field = target.dataset.nsField;
       var text = target.textContent || '';
       if (field === 'title') {
-        content.title = text.replace(/[\r\n]+/g, ' ').slice(0, 140);
+        content.title = clampEditedText(target, text, 140, 'Sheet titles');
         state.current.title = content.title;
         var prev = document.getElementById('nsPreviewTitle');
         var tKind = state.current.kind || 'notes';
         var fallback = tKind === 'flashcards' ? 'Untitled flashcards' : (tKind === 'quiz' ? 'Untitled quiz' : 'Untitled notes');
         if (prev) prev.textContent = content.title || fallback;
       } else if (field === 'subtitle') {
-        content.subtitle = text.replace(/[\r\n]+/g, ' ').slice(0, 240);
+        content.subtitle = clampEditedText(target, text, 240, 'Subtitles');
         state.current.subtitle = content.subtitle;
       } else if (field === 'heading') {
         var si = Number(target.dataset.nsSection);
-        if (content.sections[si]) content.sections[si].heading = text.replace(/[\r\n]+/g, ' ').slice(0, 140);
+        if (content.sections[si]) content.sections[si].heading = clampEditedText(target, text, 140, 'Section headings');
       } else if (field === 'point') {
         var si2 = Number(target.dataset.nsSection), pi = Number(target.dataset.nsPoint);
         if (content.sections[si2]) {
           if (!Array.isArray(content.sections[si2].points)) content.sections[si2].points = [];
-          content.sections[si2].points[pi] = text.replace(/[\r\n]+/g, ' ').slice(0, 620);
+          content.sections[si2].points[pi] = clampEditedText(target, text, 620, 'Note points');
         }
       } else if (field === 'card-front' || field === 'card-back') {
         var ci = Number(target.dataset.nsCard);
         if (content.cards[ci]) {
-          if (field === 'card-front') content.cards[ci].front = text.replace(/[\r\n]+/g, ' ').slice(0, 420);
-          else content.cards[ci].back = text.replace(/[\r\n]+/g, ' ').slice(0, 420);
+          if (field === 'card-front') content.cards[ci].front = clampEditedText(target, text, 420, 'Card fronts');
+          else content.cards[ci].back = clampEditedText(target, text, 420, 'Card backs');
         }
       } else if (field === 'question-text') {
         var qi = Number(target.dataset.nsQuestion);
-        if (content.questions[qi]) content.questions[qi].question = text.replace(/[\r\n]+/g, ' ').slice(0, 520);
+        if (content.questions[qi]) content.questions[qi].question = clampEditedText(target, text, 520, 'Question stems');
       } else if (field === 'option') {
         var qi2 = Number(target.dataset.nsQuestion), oi = Number(target.dataset.nsOption);
         if (content.questions[qi2]) {
           if (!Array.isArray(content.questions[qi2].options)) content.questions[qi2].options = ['', '', '', ''];
-          content.questions[qi2].options[oi] = text.replace(/[\r\n]+/g, ' ').slice(0, 240);
+          content.questions[qi2].options[oi] = clampEditedText(target, text, 240, 'Options');
         }
       } else if (field === 'explanation') {
         var qi3 = Number(target.dataset.nsQuestion);
-        if (content.questions[qi3]) content.questions[qi3].explanation = text.replace(/[\r\n]+/g, ' ').slice(0, 900);
+        if (content.questions[qi3]) content.questions[qi3].explanation = clampEditedText(target, text, 900, 'Explanations');
       }
       bumpEdit();
     });
@@ -2260,6 +2312,18 @@
 
   window.addEventListener('zivo-i18n-changed', function () {
     if (document.body && document.body.dataset.page === 'notes') renderPage();
+  });
+
+  window.addEventListener('beforeunload', function (e) {
+    if (!state.dirty && !state.saving && !state.saveError) return;
+    saveNoteKeepalive();
+    e.preventDefault();
+    e.returnValue = '';
+    return '';
+  });
+  window.addEventListener('pagehide', function () { saveNoteKeepalive(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') saveNoteKeepalive();
   });
 
   if (document.body && document.body.dataset.page === 'notes') loadNotesPage();

@@ -695,33 +695,75 @@
     return pages.length ? pages : [{ label: 'Page 1', text: '', kind: '', num: 1 }];
   }
 
+  function normSpace(s) {
+    return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+  function buildNormMap(text) {
+    var out = [], map = [];
+    var i = 0;
+    while (i < text.length) {
+      var ch = text.charAt(i);
+      if (/\s/.test(ch)) {
+        var start = i;
+        while (i < text.length && /\s/.test(text.charAt(i))) i++;
+        out.push(' ');
+        map.push(start);
+      } else {
+        out.push(ch.toLowerCase());
+        map.push(i);
+        i++;
+      }
+    }
+    return { text: out.join(''), map: map };
+  }
   function highlightPage(pre, text, query, currentMatch) {
     pre.textContent = '';
     var q = String(query || '');
-    if (!q) {
+    var ql = normSpace(q);
+    if (!ql) {
       pre.textContent = text;
       return { total: 0, more: false, marks: [] };
     }
-    var lower = text.toLowerCase();
-    var ql = q.toLowerCase();
+    var norm = buildNormMap(text);
+    var lower = norm.text;
     var idx = 0;
+    var rawCursor = 0;
     var marks = [];
     var more = false;
     var frag = document.createDocumentFragment();
-    while (idx < text.length) {
+    var qlen = ql.length;
+    while (idx < lower.length) {
       var found = lower.indexOf(ql, idx);
       if (found < 0) break;
-      if (marks.length >= MAX_PREVIEW_MARKS) { more = true; break; }
-      if (found > idx) frag.appendChild(document.createTextNode(text.slice(idx, found)));
+      if (rawCursor < found) {
+        var gapStart = norm.map[rawCursor] || 0;
+        var gapEnd = norm.map[found] !== undefined ? norm.map[found] : text.length;
+        if (gapEnd > gapStart) frag.appendChild(document.createTextNode(text.slice(gapStart, gapEnd)));
+      }
+      if (marks.length >= MAX_PREVIEW_MARKS) {
+        more = true;
+        var restStart = norm.map[found] !== undefined ? norm.map[found] : text.length;
+        if (restStart < text.length) frag.appendChild(document.createTextNode(text.slice(restStart)));
+        break;
+      }
+      var rawStart = norm.map[found] !== undefined ? norm.map[found] : text.length;
+      var lastIdx = Math.min(norm.map.length - 1, found + qlen - 1);
+      var rawEnd = norm.map[lastIdx] !== undefined ? norm.map[lastIdx] + 1 : text.length;
+      if (rawEnd <= rawStart) rawEnd = Math.min(text.length, rawStart + qlen);
       var mark = document.createElement('mark');
       mark.className = 'zs-hit' + (marks.length === currentMatch ? ' zs-hit-current' : '');
-      mark.textContent = text.slice(found, found + q.length);
+      mark.textContent = text.slice(rawStart, rawEnd);
       frag.appendChild(mark);
       marks.push(mark);
-      idx = found + q.length;
-      if (q.length === 0) break;
+      idx = found + qlen;
+      rawCursor = found + qlen;
     }
-    if (idx < text.length) frag.appendChild(document.createTextNode(text.slice(idx)));
+    if (!more && rawCursor < norm.map.length) {
+      var tailStart = norm.map[rawCursor] !== undefined ? norm.map[rawCursor] : text.length;
+      if (tailStart < text.length) frag.appendChild(document.createTextNode(text.slice(tailStart)));
+    } else if (!more && rawCursor >= norm.map.length) {
+      // all matches reached end of text; nothing left to append
+    }
     pre.appendChild(frag);
     return { total: marks.length + (more ? 1 : 0), more: more, marks: marks };
   }
@@ -730,6 +772,7 @@
     var pages = buildPages(doc.text || '');
     if (ps.page < 0) ps.page = 0;
     if (ps.page >= pages.length) ps.page = pages.length - 1;
+    var jumpApplied = false;
     // Apply a queued jump from openDocPreview opts or citation click.
     if (ps.jump && typeof ps.jump === 'object') {
       var jump = ps.jump;
@@ -742,18 +785,32 @@
           if (pages[pi].kind && pages[pi].num === targetPage) { foundIdx = pi; break; }
         }
         if (foundIdx < 0 && !pages.some(function (p) { return p.kind; })) foundIdx = Math.max(0, Math.min(pages.length - 1, targetPage - 1));
-        if (foundIdx >= 0) ps.page = foundIdx;
+        if (foundIdx >= 0) { ps.page = foundIdx; jumpApplied = true; }
       }
       if (jq) {
-        var compact = jq.slice(0, 60);
-        var qLower = compact.toLowerCase();
-        for (var pj = 0; pj < pages.length; pj++) {
-          if (pages[pj].text.toLowerCase().indexOf(qLower) >= 0) {
-            ps.page = pj;
-            ps.query = compact;
-            ps.currentMatch = 0;
-            break;
+        var candidates = [jq.slice(0, 240)];
+        var words = jq.split(' ');
+        if (words.length > 8) candidates.push(words.slice(0, 8).join(' '));
+        if (words.length > 4) candidates.push(words.slice(0, 4).join(' '));
+        var qLower = '';
+        for (var ci = 0; ci < candidates.length && !qLower; ci++) {
+          var cand = candidates[ci];
+          var candNorm = normSpace(cand);
+          if (!candNorm) continue;
+          for (var pj = 0; pj < pages.length; pj++) {
+            if (normSpace(pages[pj].text).indexOf(candNorm) >= 0) {
+              qLower = cand;
+              ps.page = pj;
+              ps.currentMatch = 0;
+              break;
+            }
           }
+        }
+        if (qLower) {
+          ps.query = qLower;
+          jumpApplied = true;
+          var si = panel.querySelector('#zsDocSearchInput');
+          if (si) si.value = qLower;
         }
       }
     }
@@ -843,7 +900,7 @@
     toolbar.appendChild(prevMatch);
     toolbar.appendChild(nextMatch);
     pre.parentNode.insertBefore(toolbar, pre);
-    draw(false);
+    draw(jumpApplied);
   }
 
   function enhanceDocPreview() {

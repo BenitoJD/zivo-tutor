@@ -610,8 +610,12 @@ pre code{background:none;border:0;padding:0;font-size:1em;color:inherit}
   .foot-grid > div:first-child{grid-column:1 / -1}
 }
 @media (max-width:880px){
-  .site-nav a:not(.nav-cta){display:none}
-  .site-head .wrap{padding-left:16px}
+  .site-head .wrap{padding-left:16px;gap:8px;flex-wrap:wrap}
+  .site-nav{display:flex;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex-wrap:nowrap}
+  .site-nav::-webkit-scrollbar{display:none}
+  .site-nav a{display:inline-flex;flex:0 0 auto}
+  .site-nav a:not(.nav-cta){font-size:12.5px;padding:0 10px}
+  .site-nav a.nav-cta{height:34px;padding:0 12px;font-size:12.5px}
   .interactive-head{display:block}
   .hand-note{display:none}
   .studio-stage{grid-template-columns:1fr;padding:18px 18px 8px}

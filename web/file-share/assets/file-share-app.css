@@ -1,0 +1,210 @@
+/* Zivo File share standalone shell at /file-share/app/ (and recipient/error pages).
+   Warm studio chrome around the uploader and recipient pages: sticky translucent
+   product topbar, mobile menu, theme toggle and the shared product footer. */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-var.woff2') format('woff2');
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: #f6f5f0; }
+html[data-theme="dark"] { background: #111310; color-scheme: dark; }
+html[data-theme="light"] { background: #f6f5f0; color-scheme: light; }
+
+:root {
+  --fh-bg: #f6f5f0;
+  --fh-ink: #172317;
+  --fh-muted: #5d625a;
+  --fh-line: rgba(23, 35, 23, .10);
+  --fh-line-strong: rgba(23, 35, 23, .18);
+  --fh-soft: #ecebe6;
+  --fh-surface: #ffffff;
+  --fh-surface-2: #f7f6f2;
+  --fh-clay: #c75f38;
+  --fh-clay-hover: #9e4422;
+  --fh-clay-soft: #fbe3d9;
+  --fh-clay-ink: #8d3f1f;
+  --fh-font: 'Inter', 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+html[data-theme="dark"] {
+  --fh-bg: #111310;
+  --fh-ink: #f2f1ea;
+  --fh-muted: #a5a69c;
+  --fh-line: rgba(255, 255, 255, .10);
+  --fh-line-strong: rgba(255, 255, 255, .22);
+  --fh-soft: #22261f;
+  --fh-surface: #1a1d18;
+  --fh-surface-2: #22261f;
+  --fh-clay: #e07a4f;
+  --fh-clay-hover: #f5b99b;
+  --fh-clay-soft: rgba(224, 122, 79, .16);
+  --fh-clay-ink: #f5b99b;
+}
+
+html[data-theme="light"] .fs-surface {
+  --fs-bg: #f6f5f0;
+  --fs-card: #ffffff;
+  --fs-ink: #172317;
+  --fs-muted: #5d625a;
+  --fs-faint: #676c62;
+  --fs-line: rgba(23, 35, 23, 0.10);
+  --fs-line-strong: rgba(23, 35, 23, 0.18);
+  --fs-soft: #eeece7;
+  --fs-blue: #c75f38;
+  --fs-blue-ink: #8d3f1f;
+  --fs-blue-hover: #a8542c;
+  --fs-blue-soft: #fbe3d9;
+  --fs-blue-line: #efc6b5;
+  --fs-ok: #4a7a35;
+  --fs-err: #8d3f1f;
+  --fs-err-bg: #fbe3d9;
+  --fs-err-line: rgba(199, 95, 56, 0.35);
+}
+html[data-theme="dark"] .fs-surface {
+  --fs-bg: #111310;
+  --fs-card: #1a1d18;
+  --fs-ink: #f2f1ea;
+  --fs-muted: #a6a79d;
+  --fs-faint: #9a9c91;
+  --fs-line: rgba(255, 255, 255, 0.10);
+  --fs-line-strong: rgba(255, 255, 255, 0.20);
+  --fs-soft: #22261f;
+  --fs-blue: #e07a4f;
+  --fs-blue-ink: #f5b99b;
+  --fs-blue-hover: #ea8e66;
+  --fs-blue-soft: rgba(224, 122, 79, 0.14);
+  --fs-blue-line: rgba(224, 122, 79, 0.36);
+  --fs-ok: #8ab86a;
+  --fs-err: #f5b99b;
+  --fs-err-bg: rgba(224, 122, 79, 0.14);
+  --fs-err-line: rgba(224, 122, 79, 0.35);
+}
+html[data-theme="light"] .fs-surface .fs-btn-primary {
+  background: #172317; border-color: #172317; color: #ffffff;
+}
+html[data-theme="light"] .fs-surface .fs-btn-primary:hover {
+  background: #263426; border-color: #263426; color: #ffffff;
+}
+html[data-theme="dark"] .fs-surface .fs-btn-primary {
+  background: #f2f1ea; border-color: #f2f1ea; color: #172317;
+}
+html[data-theme="dark"] .fs-surface .fs-btn-primary:hover {
+  background: #ffffff; border-color: #ffffff; color: #172317;
+}
+
+body.fs-surface {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--fs-bg);
+  color: var(--fs-ink);
+  font-family: var(--fs-font);
+  overflow-x: clip;
+}
+
+.fs-skip {
+  position: absolute; left: 12px; top: -60px; z-index: 100;
+  padding: 10px 15px; border-radius: 999px; background: var(--fs-ink); color: var(--fs-bg);
+  font-size: 12.5px; font-weight: 700; text-decoration: none;
+}
+.fs-skip:focus { top: 10px; }
+
+.fs-product-top {
+  flex: none; position: sticky; top: 0; z-index: 40;
+  background: rgba(246, 245, 240, .9);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 1px 0 var(--fh-line);
+}
+html[data-theme="dark"] .fs-product-top { background: rgba(17, 19, 16, .9); }
+.fs-product-top-in {
+  position: relative; width: 100%; max-width: 1180px; height: 60px; margin: 0 auto;
+  padding: 0 clamp(14px, 2.2vw, 28px); display: flex; align-items: center; gap: 14px;
+}
+.fs-menu-btn {
+  display: none; align-items: center; justify-content: center; flex: none;
+  width: 36px; height: 36px; padding: 0; border-radius: 50%;
+  border: 1px solid var(--fh-line); background: var(--fh-surface); color: var(--fh-ink); cursor: pointer;
+}
+.fs-menu-btn svg { width: 18px; height: 18px; display: block; }
+.fs-product-brand {
+  display: inline-flex; align-items: center; gap: 7px; flex: none; margin: 0; padding: 0 12px 0 0;
+  border-right: 1px solid var(--fh-line); color: var(--fh-ink); text-decoration: none; white-space: nowrap;
+}
+.fs-product-brand-mark { display: inline-flex; width: 22px; height: 22px; }
+.fs-product-brand-mark img { width: 100%; height: 100%; display: block; border-radius: 6px; }
+.fs-product-brand-zivo { font-size: 18px; font-weight: 600; letter-spacing: -.04em; line-height: 1; }
+.fs-product-brand-zivo i { font-style: normal; color: var(--fh-clay); }
+.fs-product-brand-prod {
+  font-size: 9px; font-weight: 650; letter-spacing: .12em; line-height: 1;
+  padding: 3px 6px 2px; border: 1px solid var(--fh-line-strong); border-radius: 999px; color: var(--fh-muted);
+}
+.fs-product-nav { display: flex; align-items: center; gap: 2px; position: relative; z-index: 2; }
+.fs-product-nav a {
+  display: inline-flex; align-items: center; height: 34px; padding: 0 12px; border-radius: 999px;
+  color: var(--fh-muted); font-size: 12.5px; font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: background-color .16s ease, color .16s ease;
+}
+.fs-product-nav a:hover { background: var(--fh-surface); color: var(--fh-ink); }
+.fs-product-nav a.is-current { background: var(--fh-surface); color: var(--fh-ink); box-shadow: 0 1px 0 var(--fh-line); }
+.fs-product-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; position: relative; z-index: 3; }
+.fs-theme-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px;
+  border: 1px solid var(--fh-line); border-radius: 999px; background: var(--fh-surface); color: var(--fh-ink);
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.fs-theme-btn:hover { border-color: var(--fh-line-strong); background: var(--fh-surface-2); }
+.fs-glyph { width: 15px; height: 15px; display: block; }
+.fs-glyph-moon { display: none; }
+html[data-theme="dark"] .fs-glyph-sun { display: none; }
+html[data-theme="dark"] .fs-glyph-moon { display: block; }
+
+.fs-surface .fs-main { flex: 1 0 auto; }
+
+.fs-product-foot { flex: none; border-top: 1px solid var(--fh-line); background: var(--fh-surface); }
+.fs-product-foot-in {
+  width: 100%; max-width: 1180px; margin: 0 auto; padding: 18px clamp(14px, 2.2vw, 28px);
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+}
+.fs-product-foot-brand { min-width: 0; }
+.fs-product-foot-lockup {
+  display: inline-flex; align-items: center; gap: 7px; color: var(--fh-ink);
+  font-size: 13px; font-weight: 650; letter-spacing: .02em;
+}
+.fs-product-foot-lockup img { border-radius: 5px; }
+.fs-product-foot-lockup span { font-size: 16px; font-weight: 600; letter-spacing: -.04em; }
+.fs-product-foot-lockup i { font-style: normal; color: var(--fh-clay); }
+.fs-product-foot-lockup b { color: var(--fh-muted); font-weight: 500; }
+.fs-product-foot-brand p { margin: 3px 0 0; font-size: 11.5px; color: var(--fh-muted); }
+.fs-product-foot-links { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fs-product-foot-links a { color: var(--fh-muted); font-size: 12px; font-weight: 600; text-decoration: none; }
+.fs-product-foot-links a:hover { color: var(--fh-ink); text-decoration: underline; }
+.fs-product-foot-note { color: var(--fh-muted); font-size: 11.5px; }
+
+@media (max-width: 980px) {
+  .fs-menu-btn { display: inline-flex; }
+  .fs-product-brand { border-right: 0; padding-right: 0; }
+  .fs-product-nav {
+    display: none; position: absolute; left: 12px; right: 12px; top: 58px;
+    flex-direction: column; align-items: stretch; gap: 2px; padding: 10px;
+    background: var(--fh-surface); border: 1px solid var(--fh-line); border-radius: 18px;
+    box-shadow: 0 18px 40px -22px rgba(0, 0, 0, .35);
+  }
+  .fs-product-nav.is-open { display: flex; }
+  .fs-product-nav a { height: 40px; padding: 0 12px; border-radius: 12px; font-size: 13px; }
+  .fs-theme-label { display: none; }
+  .fs-theme-btn { width: 34px; padding: 0; justify-content: center; }
+}
+@media (max-width: 640px) {
+  .fs-product-top-in { height: 56px; gap: 10px; }
+  .fs-product-brand-prod { display: none; }
+  .fs-product-foot-in { justify-content: flex-start; gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fs-product-nav a { transition: none !important; }
+}

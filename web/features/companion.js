@@ -144,6 +144,10 @@
     return cur;
   }
 
+  function ovQueryFocusable(root) {
+    return root.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])');
+  }
+
   /* ---------- Modal shell ---------- */
   function closeModal() {
     if (modal && modal.overlay && modal.overlay.parentNode) modal.overlay.parentNode.removeChild(modal.overlay);
@@ -156,12 +160,15 @@
     var overlay = el('div', 'cp-overlay');
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', opts.title || 'Zivo companion');
+    var titleId = 'cpSheetTitle';
+    overlay.setAttribute('aria-labelledby', titleId);
     var sheet = el('div', 'cp-sheet');
     var head = el('div', 'cp-sheet-head');
     var headMain = el('div');
     if (opts.kicker) headMain.appendChild(el('div', 'cp-kicker', opts.kicker));
-    headMain.appendChild(el('h2', 'cp-sheet-title', opts.title || ''));
+    var modalTitle = el('h2', 'cp-sheet-title', opts.title || '');
+    modalTitle.id = titleId;
+    headMain.appendChild(modalTitle);
     if (opts.sub) headMain.appendChild(el('p', 'cp-sheet-sub', opts.sub));
     var close = btn('×', 'cp-sheet-close', closeModal, { 'aria-label': 'Close' });
     head.append(headMain, close);
@@ -169,7 +176,17 @@
     sheet.append(head, body);
     overlay.appendChild(sheet);
     overlay.addEventListener('click', function (ev) { if (ev.target === overlay) closeModal(); });
-    overlay.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeModal(); });
+    overlay.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeModal(); return; }
+      if (ev.key !== 'Tab') return;
+      var items = Array.prototype.slice.call(ovQueryFocusable(overlay)).filter(function (n) {
+        return !n.hidden && !n.disabled && n.getClientRects().length > 0;
+      });
+      if (!items.length) return;
+      var idx = items.indexOf(document.activeElement);
+      if (ev.shiftKey) { if (idx <= 0) { ev.preventDefault(); items[items.length - 1].focus(); } }
+      else if (idx === -1 || idx === items.length - 1) { ev.preventDefault(); items[0].focus(); }
+    });
     document.body.appendChild(overlay);
     modal = { overlay: overlay, sheet: sheet, body: body, prevFocus: document.activeElement, close: closeModal, rerender: null };
     try { close.focus({ preventScroll: true }); } catch (e) {}
@@ -236,15 +253,14 @@
     function appendRows(container, rows, solidMode) {
       rows.forEach(function (it) {
         var row = el('div', 'cp-row');
-        var main = el('button', 'cp-row-main', function () {
+        var main = btn('', 'cp-row-main', function () {
           closeModal();
           var p = solidMode ? ('Quiz me on ' + it.title + ' to make sure I still know it.')
             : (it.status === 'covered' ? ('Quiz me on ' + it.title + ' to make sure I really know it.')
               : (it.status === 'needs_review' ? ('Let us revisit ' + it.title + ' with a fresh example and check it again.')
                 : (it.prompt || ('Teach me ' + it.title + '.'))));
           ask(p, it.id);
-        });
-        main.type = 'button';
+        }, { 'aria-label': (it.title || 'Step') + ': ' + (it.prompt || statusLabel(it.status)) });
         var titleLine = el('span', 'cp-row-title', it.title || it.id || 'Step');
         titleLine.appendChild(el('span', 'cp-status ' + statusClass(it.status), statusLabel(it.status)));
         main.appendChild(titleLine);
@@ -752,12 +768,14 @@
       }
     } catch (e) {}
     try { refresh(); } catch (e) {}
-    try {
-      if (todayTimer) clearInterval(todayTimer);
-      todayTimer = setInterval(mountToday, 900);
-    } catch (e) {}
+    // Refresh the Today card on real state changes only. The old 900ms interval
+    // rebuilt the DOM while users were pressing buttons and stole keyboard focus.
     try {
       document.addEventListener('zivo-learning-reply', function () { fetchSnapshot().then(function () { mountToday(); }); });
+      document.addEventListener('zivo-page-change', function (ev) {
+        if (ev && ev.detail && ev.detail.page === 'today') { fetchSnapshot().then(function () { mountToday(); }); }
+      });
+      window.addEventListener('zivo-profile-updated', function () { fetchSnapshot().then(function () { mountToday(); }); });
     } catch (e) {}
   }
   CP.refresh = refresh;

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f6f5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111310" media="(prefers-color-scheme: dark)">
+<title>File share | Zivo File share</title>
+<meta name="description" content="Share files anonymously with one link. Add up to 1 GB of any file type and send a link that expires and deletes the files after 2 hours.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="{{APP_BASE}}/file-share/">
+<link rel="icon" href="/site/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/site/assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/site/assets/apple-touch-icon.png">
+<link rel="stylesheet" href="/features/file_share.css">
+<link rel="stylesheet" href="/file-share/assets/file-share-app.css">
+<script src="/file-share/assets/file-share-surface.js"></script>
+</head>
+<body class="fs-page fs-surface" data-page="file-share" data-surface="file-share" data-zivo-file-share="upload" data-max-total-bytes="{{MAX_TOTAL_BYTES}}" data-ttl-seconds="{{TTL_SECONDS}}">
+<a class="fs-skip" href="#main">Skip to content</a>
+<header class="fs-product-top">
+  <div class="fs-product-top-in">
+    <button class="fs-menu-btn" type="button" data-file-share-menu-toggle aria-label="Open menu" aria-expanded="false" aria-controls="fileShareNav">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M5 8.5h14M5 12h14M5 15.5h9"/></svg>
+    </button>
+    <a class="fs-product-brand" href="/file-share/" aria-label="Zivo File share home">
+      <span class="fs-product-brand-mark" aria-hidden="true"><img src="/site/assets/favicon.svg" alt="" width="22" height="22"></span>
+      <span class="fs-product-brand-zivo">zivo<i>.</i></span>
+      <span class="fs-product-brand-prod">FILE SHARE</span>
+    </a>
+    <nav class="fs-product-nav" id="fileShareNav" aria-label="Zivo File share">
+      <a href="/file-share/">File share</a>
+      <a href="/file-share/app/" class="is-current" aria-current="page">Upload files</a>
+      <a href="/notes/">Zivo Notes</a>
+      <a href="/mcq/">Zivo MCQ</a>
+      <a href="/">Zivo workspace</a>
+      <a href="{{SITE_BASE}}/">Zivo</a>
+    </nav>
+    <div class="fs-product-actions">
+      <button class="fs-theme-btn" type="button" data-file-share-theme-toggle aria-label="Appearance: Auto" title="Appearance: Auto">
+        <svg class="fs-glyph fs-glyph-sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.6"/><path d="M12 3.2v2.2M12 18.6v2.2M3.2 12h2.2M18.6 12h2.2M5.8 5.8l1.6 1.6M16.6 16.6l1.6 1.6M18.2 5.8l-1.6 1.6M7.4 16.6l-1.6 1.6"/></svg>
+        <svg class="fs-glyph fs-glyph-moon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.2 14.4A7.6 7.6 0 0 1 9.6 4.8a7.8 7.8 0 1 0 9.6 9.6Z"/></svg>
+        <span class="fs-theme-label" data-file-share-theme-label>Auto</span>
+      </button>
+    </div>
+  </div>
+</header>
+<main class="fs-main" id="main">
+  <section class="fs-hero">
+    <p class="fs-kicker">Anonymous file sharing</p>
+    <h1>Share files with a link that <em>cleans up after itself.</em></h1>
+    <p class="fs-lead">Add any files, up to 1 GB total. No sign-in needed. You get one link that works for 2 hours, then the files are deleted automatically.</p>
+  </section>
+
+  <section id="fsUploadCard" class="fs-card" aria-labelledby="fsUploadTitle">
+    <h2 id="fsUploadTitle" class="fs-card-title">Add files</h2>
+    <div id="fsDrop" class="fs-drop" role="button" tabindex="0" aria-label="Add files to share">
+      <span class="fs-drop-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5.5M7.8 9.4 12 5.2l4.2 4.2"/><path d="M4.5 15.5v2.3A1.7 1.7 0 0 0 6.2 19.5h11.6a1.7 1.7 0 0 0 1.7-1.7v-2.3"/></svg></span>
+      <p class="fs-drop-main">Drop files here or <span class="fs-drop-link">browse</span></p>
+      <p class="fs-drop-sub">Any file type, any number of files, up to 1 GB total.</p>
+      <input id="fsFileInput" class="fs-file-input" type="file" multiple hidden>
+    </div>
+    <div id="fsListWrap" class="fs-list-wrap" hidden>
+      <div class="fs-list-head"><span id="fsCount">0 files</span><span id="fsSize">0 B of 1 GB</span></div>
+      <ul id="fsFileList" class="fs-list" aria-label="Selected files"></ul>
+      <div class="fs-meter" aria-hidden="true"><span id="fsMeterFill" class="fs-meter-fill"></span></div>
+    </div>
+    <p id="fsMessage" class="fs-message" role="status" aria-live="polite" hidden></p>
+    <div class="fs-actions">
+      <button id="fsShareBtn" class="fs-btn fs-btn-primary" type="button" disabled>Create share link</button>
+      <button id="fsClearBtn" class="fs-btn" type="button" disabled>Clear</button>
+    </div>
+    <p class="fs-hint">No account, email or name required. Anyone with the link can download the files until it expires.</p>
+  </section>
+
+  <section id="fsProgressCard" class="fs-card" aria-labelledby="fsProgressTitle" hidden>
+    <h2 id="fsProgressTitle" class="fs-card-title">Uploading</h2>
+    <p id="fsProgressText" class="fs-card-sub">Starting upload...</p>
+    <div class="fs-progress" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="fsProgressFill"></span></div>
+    <ul id="fsProgressList" class="fs-list fs-progress-list" aria-label="Upload status"></ul>
+    <div class="fs-actions">
+      <button id="fsRetryBtn" class="fs-btn fs-btn-primary" type="button" hidden>Retry upload</button>
+    </div>
+  </section>
+
+  <section id="fsDoneCard" class="fs-card fs-done" aria-labelledby="fsDoneTitle" hidden>
+    <p class="fs-kicker">Your link is ready</p>
+    <h2 id="fsDoneTitle" class="fs-card-title">Share this link</h2>
+    <p class="fs-card-sub">Anyone with the link can download the files. It works for 2 hours, then the files are deleted automatically.</p>
+    <div class="fs-link-row">
+      <input id="fsLinkInput" class="fs-link-input" type="text" readonly aria-label="Share link">
+      <button id="fsCopyBtn" class="fs-btn fs-btn-primary" type="button">Copy link</button>
+    </div>
+    <p id="fsExpiry" class="fs-expiry" role="status"></p>
+    <div id="fsDoneFiles" class="fs-done-files"></div>
+    <p id="fsCopyStatus" class="fs-message" role="status" aria-live="polite" hidden></p>
+    <div class="fs-actions">
+      <a id="fsOpenLink" class="fs-btn" href="/file-share/app/" target="_blank" rel="noopener">Open link</a>
+      <button id="fsNewBtn" class="fs-btn" type="button">Share more files</button>
+    </div>
+  </section>
+</main>
+<footer class="fs-product-foot">
+  <div class="fs-product-foot-in">
+    <div class="fs-product-foot-brand">
+      <span class="fs-product-foot-lockup"><img src="/site/assets/favicon.svg" alt="" width="20" height="20"><span>zivo<i>.</i></span> <b>/</b> FILE SHARE</span>
+      <p>Any file. One link. Gone in 2 hours.</p>
+    </div>
+    <nav class="fs-product-foot-links" aria-label="Zivo File share footer">
+      <a href="/file-share/">File share</a>
+      <a href="/notes/">Zivo Notes</a>
+      <a href="/mcq/">Zivo MCQ</a>
+      <a href="{{SITE_BASE}}/">Zivo</a>
+      <a href="{{SITE_BASE}}/blog/">Blog</a>
+      <a href="{{SITE_BASE}}/privacy/">Privacy</a>
+      <a href="{{SITE_BASE}}/terms/">Terms</a>
+    </nav>
+    <span class="fs-product-foot-note">A Zivo tool</span>
+  </div>
+</footer>
+<script src="/features/file_share.js" defer></script>
+</body>
+</html>
