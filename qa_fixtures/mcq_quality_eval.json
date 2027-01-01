@@ -1,0 +1,559 @@
+{
+  "name": "zivo_mcq_quality_eval",
+  "description": "Golden deterministic MCQ quality rubric fixtures based on item-writing research.",
+  "cases": [
+    {
+      "id": "good_single_best",
+      "description": "clean single-best science item with misconception distractors",
+      "item": {
+        "question": "Which organelle hosts the light-dependent reactions of photosynthesis?",
+        "options": [
+          "Stroma",
+          "Thylakoid membranes",
+          "Mitochondrial matrix",
+          "Golgi apparatus"
+        ],
+        "answer": 1,
+        "explanation": "The light-dependent reactions occur on the thylakoid membranes, where chlorophyll absorbs light energy and splits water, while the stroma hosts the Calvin cycle and mitochondria and the Golgi apparatus are not part of photosynthesis.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85,
+        "issues_exclude": [
+          "answer_length_cue",
+          "overlapping_options",
+          "weak_explanation"
+        ]
+      }
+    },
+    {
+      "id": "good_statement_based",
+      "description": "statement set with independently testable claims and code options",
+      "item": {
+        "question": "Consider the following statements: 1. Chlorophyll absorbs light energy in chloroplasts. 2. Chlorophyll reflects all light energy. Which of the statements given above is/are correct?",
+        "options": [
+          "1 only",
+          "2 only",
+          "Both 1 and 2",
+          "Neither 1 nor 2"
+        ],
+        "answer": 0,
+        "explanation": "Statement 1 is correct because chlorophyll absorbs light energy in chloroplasts. Statement 2 is incorrect because chlorophyll absorbs rather than reflects light energy, so only the first statement is correct.",
+        "question_format": "statement_based",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_assertion_reason",
+      "description": "assertion-reason item with canonical fixed options",
+      "item": {
+        "question": "Assertion (A): The light-dependent reactions split water molecules. Reason (R): Splitting water releases oxygen gas. Which option correctly describes the assertion and reason?",
+        "options": [
+          "Both A and R are true and R is the correct explanation of A",
+          "Both A and R are true but R is not the correct explanation of A",
+          "A is true but R is false",
+          "A is false but R is true"
+        ],
+        "answer": 0,
+        "explanation": "Both the assertion and the reason are true because splitting water in the light-dependent reactions releases oxygen gas, while the other pairs misstate either the truth or the explanatory link between the two statements.",
+        "question_format": "assertion_reason",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_match_list",
+      "description": "match-list item with complete printed columns and code options",
+      "item": {
+        "question": "Match List-I with List-II: List-I: A. Photosynthesis, B. Aerobic respiration. List-II: 1. Chloroplasts, 2. Mitochondria. Which code correctly matches both pairs?",
+        "options": [
+          "A-1, B-2",
+          "A-2, B-1",
+          "A-1, B-1",
+          "A-2, B-2"
+        ],
+        "answer": 0,
+        "explanation": "Photosynthesis takes place in chloroplasts and aerobic respiration takes place in mitochondria, so A-1 and B-2 are correct while the other codes swap or misassign the organelles.",
+        "question_format": "match_list",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_sequence_order",
+      "description": "sequence item with complete printed order and distinct ordering codes",
+      "item": {
+        "question": "Arrange the stages of photosynthesis in the correct order: 1. Light reactions, 2. Electron transport, 3. Calvin cycle, 4. Glucose synthesis.",
+        "options": [
+          "1-2-3-4",
+          "1-3-2-4",
+          "2-1-3-4",
+          "4-3-2-1"
+        ],
+        "answer": 0,
+        "explanation": "The light reactions and electron transport occur first and feed the Calvin cycle, which builds glucose, so 1-2-3-4 is correct while the other orders place later stages before the reactions that supply their energy.",
+        "question_format": "sequence_order",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_case_passage",
+      "description": "case-based application item with a complete embedded scenario",
+      "item": {
+        "question": "A student exposes a freshwater plant to bright light and observes bubbles forming on its leaves. The bubbles are oxygen released during photosynthesis. Which process directly produces this oxygen?",
+        "options": [
+          "The Calvin cycle in the stroma",
+          "The light reactions on thylakoid membranes",
+          "Cellular respiration in mitochondria",
+          "Protein synthesis on ribosomes"
+        ],
+        "answer": 1,
+        "explanation": "The oxygen bubbles form because the light reactions on thylakoid membranes split water, while the Calvin cycle builds glucose, mitochondria perform respiration, and ribosomes make proteins.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_numerical_calculation",
+      "description": "calculation item with complete quantities and units",
+      "item": {
+        "question": "A plant absorbs 40 units of light energy and uses 25 units for the light reactions. How many units remain for other processes?",
+        "options": [
+          "5 units",
+          "10 units",
+          "15 units",
+          "20 units"
+        ],
+        "answer": 2,
+        "explanation": "Subtracting 25 from 40 gives 15 units, while 5, 10 and 20 come from incorrect subtraction or addition instead of finding the difference.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_data_interpretation",
+      "description": "data item with compact printed table",
+      "item": {
+        "question": "The table shows oxygen released by a plant: Hour 1: 12 mL, Hour 2: 18 mL, Hour 3: 24 mL. What is the average oxygen released per hour?",
+        "options": [
+          "12 mL",
+          "16 mL",
+          "18 mL",
+          "24 mL"
+        ],
+        "answer": 2,
+        "explanation": "The total is 54 mL across 3 hours, so the average is 18 mL per hour, while 12 and 24 are single readings and 16 comes from an incorrect sum instead of dividing 54 by 3.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_multi_select",
+      "description": "multi-select item with all correct options listed",
+      "item": {
+        "question": "Which of the following are produced during the light-dependent reactions of photosynthesis?",
+        "options": [
+          "ATP",
+          "NADPH",
+          "Glucose",
+          "Oxygen"
+        ],
+        "answer": [
+          0,
+          1,
+          3
+        ],
+        "explanation": "ATP, NADPH and oxygen are produced during the light-dependent reactions, while glucose is not made there because the Calvin cycle builds glucose later.",
+        "question_format": "multi_select",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_numerical_entry",
+      "description": "numeric-entry item with no options and clear value",
+      "item": {
+        "question": "The balanced photosynthesis equation uses 6 carbon dioxide molecules and 6 water molecules. How many oxygen molecules are produced?",
+        "options": [],
+        "answer": 6,
+        "explanation": "The balanced equation produces 6 oxygen molecules together with one glucose molecule, so 6 is the correct answer while other counts do not balance the printed equation.",
+        "question_format": "numerical_entry",
+        "difficulty": "medium",
+        "cognitive_level": "application"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_fill_blank",
+      "description": "fill-in-the-blank item with grammar-fitting parallel options",
+      "item": {
+        "question": "The green pigment that absorbs light energy in chloroplasts is ____.",
+        "options": [
+          "chlorophyll",
+          "hemoglobin",
+          "keratin",
+          "cellulose"
+        ],
+        "answer": 0,
+        "explanation": "Chlorophyll absorbs light energy in chloroplasts, while hemoglobin carries oxygen, keratin forms hair and nails, and cellulose builds plant cell walls.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_error_spotting",
+      "description": "error-spotting item with numbered parts and one clear error",
+      "item": {
+        "question": "Identify the part with the grammatical error: (1) She go (2) to school (3) every day (4) by bus.",
+        "options": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "answer": 0,
+        "explanation": "Part 1 is incorrect because the subject She requires the verb goes, while parts 2, 3 and 4 are grammatically correct.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_sentence_rearrangement",
+      "description": "sentence arrangement item keeping labelled parts in stem and ordering codes as options",
+      "item": {
+        "question": "Parts of a sentence are given below in jumbled order. Arrange the parts in the correct order to form a meaningful sentence: A. throughout the past century B. the use of animal research C. and it continues to be used to understand many diseases D. has been of considerable importance E. in the field of scientific and medical advancements",
+        "options": [
+          "AECDB",
+          "ECDBA",
+          "ADEBC",
+          "EDCBA"
+        ],
+        "answer": 0,
+        "explanation": "AECDB forms a meaningful sentence, while the other orders disrupt the grammar and logical connection between the parts.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_logical_puzzle",
+      "description": "logical puzzle item with complete clues",
+      "item": {
+        "question": "Four students A, B, C and D stand in a line. A is ahead of B, C is behind D, and D is ahead of A. Who is at the front of the line?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "D"
+        ],
+        "answer": 3,
+        "explanation": "The order from front to back must be D, A, B, C, so D is at the front, while A, B and C each have someone ahead of them.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "bad_answer_length_cue",
+      "description": "correct option is dramatically longer than every distractor",
+      "item": {
+        "question": "Where do the light-dependent reactions occur?",
+        "options": [
+          "Stroma",
+          "Cytoplasm",
+          "The thylakoid membranes inside the chloroplasts where chlorophyll absorbs light energy",
+          "Mitochondria"
+        ],
+        "answer": 2,
+        "explanation": "The light-dependent reactions occur on the thylakoid membranes inside chloroplasts, while the stroma hosts the Calvin cycle, the cytoplasm is not the reaction site and mitochondria carry out respiration.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "answer_length_cue"
+        ]
+      }
+    },
+    {
+      "id": "bad_overlapping_options",
+      "description": "two options carry effectively the same meaning",
+      "item": {
+        "question": "Which molecules carry energy to the Calvin cycle?",
+        "options": [
+          "ATP and NADPH",
+          "ATP and NADPH only",
+          "Glucose and oxygen",
+          "Carbon dioxide and water"
+        ],
+        "answer": 0,
+        "explanation": "ATP and NADPH carry energy to the Calvin cycle, while glucose and oxygen are products rather than carriers, and carbon dioxide and water are inputs used in the cycle.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "overlapping_options"
+        ]
+      }
+    },
+    {
+      "id": "bad_weak_explanation",
+      "description": "explanation restates the key without teaching",
+      "item": {
+        "question": "Which molecules carry energy to the Calvin cycle?",
+        "options": [
+          "ATP and NADPH",
+          "Glucose and oxygen",
+          "Carbon dioxide and water",
+          "Chlorophyll and stroma"
+        ],
+        "answer": 0,
+        "explanation": "The answer is ATP and NADPH.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "weak_explanation"
+        ]
+      }
+    },
+    {
+      "id": "bad_unfocused_stem",
+      "description": "bare generic stem with no subject or printed payload",
+      "item": {
+        "question": "Which of the following is true?",
+        "options": [
+          "Photosynthesis occurs in chloroplasts.",
+          "Respiration occurs in chloroplasts only.",
+          "Glucose is a gas.",
+          "Oxygen is a reactant."
+        ],
+        "answer": 0,
+        "explanation": "Photosynthesis occurs in chloroplasts, while respiration occurs mainly in mitochondria, glucose is a sugar and oxygen is a product rather than a reactant.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "unfocused_stem"
+        ]
+      }
+    },
+    {
+      "id": "bad_scoring_artifact",
+      "description": "scoring metadata leaked into the stem",
+      "item": {
+        "question": "Arrange the parts in (+2, -0.5) the correct order to form a meaningful sentence.",
+        "options": [
+          "AECDB",
+          "ECDBA",
+          "ADEBC",
+          "EDCBA"
+        ],
+        "answer": 0,
+        "explanation": "The order AECDB forms a meaningful sentence, while the other orders are incorrect.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "scoring_artifact"
+        ]
+      }
+    },
+    {
+      "id": "bad_embedded_options",
+      "description": "real answer choices nested inside one option",
+      "item": {
+        "question": "Arrange the parts in the correct order to form a meaningful sentence.",
+        "options": [
+          "throughout the past century",
+          "the use of animal research",
+          "and it continues to be used",
+          "in the field of scientific and medical advancements a. aecdb b. ecdba c. adebc d. edcba"
+        ],
+        "answer": 0,
+        "explanation": "The ordering aecdb forms a meaningful sentence, while the other ordering codes are incorrect.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "embedded_options"
+        ]
+      }
+    },
+    {
+      "id": "bad_misplaced_sentence_parts",
+      "description": "sentence parts used as options instead of ordering codes",
+      "item": {
+        "question": "Parts of a sentence are given below in jumbled order. Arrange the parts in the correct order to form a meaningful sentence.",
+        "options": [
+          "beginning in the 19th century",
+          "was long a mystery, and",
+          "the origin of the Moon",
+          "three competing theories emerged to solve it"
+        ],
+        "answer": 0,
+        "explanation": "The parts form a meaningful sentence when arranged in the correct order, while the other choices are merely sentence fragments.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "misplaced_rearrangement_parts"
+        ]
+      }
+    },
+    {
+      "id": "bad_negative_stem",
+      "description": "negative stem is not marked as exception_negative",
+      "item": {
+        "question": "Which of the following is not produced during the light-dependent reactions?",
+        "options": [
+          "ATP",
+          "NADPH",
+          "Oxygen",
+          "Glucose"
+        ],
+        "answer": 3,
+        "explanation": "ATP, NADPH and oxygen are produced during the light-dependent reactions, while glucose is produced later in the Calvin cycle.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "negative_stem"
+        ]
+      }
+    },
+    {
+      "id": "bad_missing_passage",
+      "description": "passage is required but absent",
+      "require_passage": true,
+      "item": {
+        "question": "What does chlorophyll absorb during the light reactions?",
+        "options": [
+          "Light energy",
+          "Sound energy",
+          "Nuclear energy",
+          "Kinetic energy"
+        ],
+        "answer": 0,
+        "explanation": "Chlorophyll absorbs light energy during the light reactions, while sound, nuclear and kinetic energy are not absorbed by chlorophyll.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "passage_missing"
+        ]
+      }
+    },
+    {
+      "id": "bad_missing_distractor_analysis",
+      "description": "explanation teaches the key but never addresses distractors",
+      "item": {
+        "question": "Where do the light-dependent reactions occur in a plant cell?",
+        "options": [
+          "Stroma",
+          "Thylakoid membranes",
+          "Cytoplasm",
+          "Mitochondria"
+        ],
+        "answer": 1,
+        "explanation": "The light-dependent reactions occur on the thylakoid membranes inside chloroplasts and absorb light energy there.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "issues_include": [
+          "explanation_missing_distractor_analysis"
+        ],
+        "ready": false
+      }
+    }
+  ]
+}

@@ -61,7 +61,17 @@ CRITICAL_ISSUES = frozenset((
     "format_error",
     "ambiguous_stem",
     "incomplete_item",
+    "answer_clue",
+    "answer_length_cue",
+    "implausible_distractors",
+    "overlapping_options",
+    "unfocused_stem",
+    "weak_explanation",
+    "weak_distractor",
+    "option_clue",
+    "missing_distractor_rationale",
 ))
+RUBRIC_DIMENSIONS = ("answer", "distractors", "clarity", "explanation", "format", "passage")
 _OPTION_LABEL_RE = re.compile(r"\boptions?\s+(?:[A-E]|[0-9])\b", re.I)
 _NEGATIVE_STEM_RE = re.compile(r"\b(which of the following is|which is)\s+(not|except)\b", re.I)
 _MARKUP_RE = re.compile(r"<[a-zA-Z/][^>]*>")
@@ -109,10 +119,18 @@ MCQ_VERIFY_SYSTEM = (
     "sequences, case passages, multi-select claim sets, data tables and numerical items, verify "
     "every statement, pair, step, number and unit against the key and the printed payload. Use "
     "factual_error, ambiguous_stem, arithmetic_error or format_error.\n"
-    "5. Options quality: for option-based formats use the requested number of options, parallel "
-    "in grammar and length, plausible distractors, no joke or all/none options, no answer clue "
-    "or logical overlap that gives the answer away. numerical_entry items must have no options. "
-    "Use weak_distractor, option_clue or format_error when needed.\n"
+    "5. Options and item-writing quality: apply this rubric on every item. Cover the options "
+    "and read only the stem: the stem must be focused, answerable without the options and "
+    "free of vague wording such as a bare Which of the following is true. For option-based "
+    "formats use the requested number of options, parallel in grammar and length, plausible "
+    "distractors built from real misconceptions, mutually exclusive options, no joke or "
+    "all/none options, no subsuming or near-duplicate options, no absolute determiners such "
+    "as always or never as clues, no answer-length or grammar cue and no answer clue. "
+    "numerical_entry items must have no options. The explanation must justify the key and "
+    "explain why the tempting distractors fail; a generic sentence that only restates the "
+    "key is not enough. Use weak_distractor, implausible_distractors, option_clue, "
+    "answer_clue, answer_length_cue, overlapping_options, unfocused_stem, weak_explanation, "
+    "missing_distractor_rationale or format_error when needed.\n"
     "6. Exam-paper artifacts: stems, options, passages and explanations must contain no "
     "scoring metadata such as (+2, -0.5), (2 marks) or Marks: 2, no question-paper instructions "
     "or section headings, and no nested option list or option labels inside one option. For "
@@ -122,7 +140,13 @@ MCQ_VERIFY_SYSTEM = (
     "7. Evidence rule: rely on SOURCE and WEB EVIDENCE first. If they are silent, use only "
     "reliable textbook-level subject knowledge. When evidence contradicts the item, or the item "
     "cannot be verified reliably, never pass it. Never invent citations, dates, names, numbers "
-    "or URLs.\n\n"
+    "or URLs.\n"
+    "8. Rubric scores: also return a rubric object scoring six dimensions from 0 to 100: "
+    "answer (answer-key correctness and single defensible key), distractors (plausibility, "
+    "parallelism, uniqueness and no clues), clarity (focused unambiguous stem), explanation "
+    "(accurate teaching plus distractor rationale), format (complete format payload and "
+    "option rules) and passage (accurate scoped learner-facing passage). A verdict pass with "
+    "any dimension below 60 is not acceptable.\n\n"
     "Verdicts:\n"
     "- pass: all checks are correct and the score is high; return no fixed item.\n"
     "- fix: the item is repairable; return a complete corrected item with the same format, "
@@ -135,6 +159,8 @@ MCQ_VERIFY_SYSTEM = (
     "Return strict JSON only with this shape:\n"
     "{\"verifications\":[{\"index\":0,\"verdict\":\"pass|fix|reject\","
     "\"issues\":[\"short_code\"],\"confidence\":0.0,\"score\":0,"
+    "\"rubric\":{\"answer\":0,\"distractors\":0,\"clarity\":0,\"explanation\":0,"
+    "\"format\":0,\"passage\":0},"
     "\"evidence\":\"short factual basis for the decision\","
     "\"fix_summary\":\"one line summary when verdict is fix\","
     "\"fixed\":{\"passage\":\"complete corrected reading passage\","
@@ -360,7 +386,8 @@ def _existing_duplicate(probe: Dict[str, Any], existing_items: Sequence[Dict[str
 
 def _meta(verdict: str, *, score: int, confidence: float, issues: List[str],
           evidence: str, fix_summary: str = "", fixed_fields: Optional[List[str]] = None,
-          web_sources: Optional[Sequence[Dict[str, Any]]] = None, used_web: bool = False) -> Dict[str, Any]:
+          web_sources: Optional[Sequence[Dict[str, Any]]] = None, used_web: bool = False,
+          rubric: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
     meta: Dict[str, Any] = {
         "status": "verified",
         "verdict": verdict,
@@ -375,6 +402,8 @@ def _meta(verdict: str, *, score: int, confidence: float, issues: List[str],
         meta["fix_summary"] = _narrow(fix_summary, 240)
     if fixed_fields:
         meta["fixed_fields"] = list(fixed_fields)
+    if rubric:
+        meta["rubric"] = {key: int(rubric[key]) for key in RUBRIC_DIMENSIONS if key in rubric}
     if web_sources:
         meta["web_sources"] = [
             {
@@ -433,6 +462,12 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
         score = _score_value(entry.get("score"))
         evidence = _narrow(entry.get("evidence") or entry.get("reasoning") or "", 600)
         critical = [code for code in issues if code in CRITICAL_ISSUES]
+        raw_rubric = entry.get("rubric")
+        rubric: Dict[str, int] = {}
+        if isinstance(raw_rubric, dict):
+            for key in RUBRIC_DIMENSIONS:
+                if key in raw_rubric:
+                    rubric[key] = _score_value(raw_rubric.get(key))
         base_reject = {
             "index": idx, "item_id": item.get("id"), "issues": issues,
             "score": score, "confidence": confidence, "evidence": evidence,
@@ -447,9 +482,37 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
             if score < floor:
                 rejected.append(dict(base_reject, reason="verify_low_score"))
                 continue
+            rubric_floor = max(0, min(100, int(prof.get("rubric_dimension_floor") or 60)))
+            low_dimensions = [(key, val) for key, val in rubric.items() if val < rubric_floor]
+            if low_dimensions:
+                key, val = low_dimensions[0]
+                rejected.append(dict(base_reject, reason="verify_rubric_%s" % key,
+                                     rubric=rubric))
+                continue
             artifact = mcq_standalone.item_artifact_issue(item)
             if artifact:
                 code = artifact.split(":")[-1]
+                issue_list = list(issues)
+                if code not in issue_list:
+                    issue_list.append(code)
+                rejected.append(dict(base_reject, issues=issue_list,
+                                     reason="verify_%s" % code))
+                continue
+            try:
+                import mcq_eval
+
+                evaluation = mcq_eval.evaluate_item(item)
+                blocking = [
+                    code for code in evaluation.get("blocking_issues") or []
+                    if code in ("validation_error", "negative_stem", "unfocused_stem",
+                                "overlapping_options", "weak_explanation",
+                                "option_label_reference",
+                                "markup_or_long_dash", "smart_quotes")
+                ]
+            except Exception:
+                blocking = []
+            if blocking:
+                code = blocking[0]
                 issue_list = list(issues)
                 if code not in issue_list:
                     issue_list.append(code)
@@ -481,6 +544,7 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
             kept["verification"] = _meta(
                 "pass", score=score, confidence=confidence, issues=issues, evidence=evidence,
                 web_sources=web_sources, used_web=bool(web_text_s.strip()),
+                rubric=rubric or None,
             )
             seen_fps.add(fp)
             out.append(kept)
@@ -574,6 +638,26 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
             continue
         if _existing_duplicate(probe, existing_list, item):
             rejected.append(dict(base_reject, reason="near_duplicate"))
+            continue
+        try:
+            import mcq_eval
+
+            fixed_eval = mcq_eval.evaluate_item({
+                "question": qtext, "options": clean["options"], "answer": clean["answer"],
+                "explanation": exp_text, "question_format": fmt,
+            })
+            blocking = [
+                code for code in fixed_eval.get("blocking_issues") or []
+                if code in ("validation_error", "negative_stem", "unfocused_stem",
+                            "overlapping_options", "weak_explanation",
+                            "option_label_reference",
+                            "markup_or_long_dash", "smart_quotes")
+            ]
+        except Exception:
+            blocking = []
+        if blocking:
+            rejected.append(dict(base_reject, reason="verify_fix_" + blocking[0],
+                                 issues=blocking[:6]))
             continue
         score_item = dict(item)
         score_item.update({

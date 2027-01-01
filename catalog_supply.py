@@ -1032,6 +1032,26 @@ def _prepare_catalog_item(
             return None
         if any(mcq_standalone.standalone_issue(o, role="option", format_id=fmt) for o in options):
             return None
+        try:
+            import mcq_eval
+
+            evaluation = mcq_eval.evaluate_item({
+                "question": stem, "options": options, "answer": answer,
+                "explanation": core, "question_format": fmt, "tolerance": item.get("tolerance", 0),
+                "passage": passage,
+            }, require_passage=True)
+            blocking = [
+                code for code in evaluation.get("blocking_issues") or []
+                if code in ("validation_error", "scoring_artifact", "embedded_options",
+                            "misplaced_rearrangement_parts", "negative_stem",
+                            "unfocused_stem", "overlapping_options", "weak_explanation",
+                            "option_label_reference",
+                            "markup_or_long_dash", "smart_quotes", "passage_missing")
+            ]
+        except Exception:
+            blocking = []
+        if blocking:
+            return None
         explanation_payload = _explanation_for_catalog(core, options, answer)
         if not _explanation_is_standalone(explanation_payload, fmt):
             return None
