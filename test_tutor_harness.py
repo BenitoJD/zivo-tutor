@@ -958,6 +958,31 @@ class QuizSlotWaitTests(unittest.TestCase):
                 th.run_mcq_chunk('quiz prompt', timeout=0.05, cancel_event=threading.Event())
         self.assertIn('timed out waiting for a slot', str(ctx.exception))
 
+    def test_truncated_mcq_turn_retries_once_with_lower_thinking(self):
+        with mock.patch.object(th, '_ensure_mcq_verify_system_file', return_value=True), \
+             mock.patch.object(th, 'pi_mcq_verify_available', return_value=True), \
+             mock.patch.object(th, '_run_isolated_pi_turn', side_effect=[
+                 RuntimeError('Pi mcq verifier returned no text (stopReason=length)'),
+                 {'text': '{"verifications":[]}', 'stop_reason': 'stop'},
+             ]) as run:
+            reply = th.run_mcq_verify('verify prompt')
+        self.assertEqual(reply.get('text'), '{"verifications":[]}')
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[0].args[2], None)
+        self.assertEqual(run.call_args_list[1].args[2], 'low')
+
+    def test_partial_truncated_mcq_reply_retries_once_with_lower_thinking(self):
+        with mock.patch.object(th, '_ensure_mcq_system_file', return_value=True), \
+             mock.patch.object(th, 'pi_mcq_available', return_value=True), \
+             mock.patch.object(th, '_run_isolated_pi_turn', side_effect=[
+                 {'text': '{"items":[{"question":"cut', 'stop_reason': 'length'},
+                 {'text': '{"items":[]}', 'stop_reason': 'stop'},
+             ]) as run:
+            reply = th.run_mcq_chunk('write prompt', thinking='low')
+        self.assertEqual(reply.get('text'), '{"items":[]}')
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[1].args[2], 'minimal')
+
     def test_eta_run_timeout_capped_by_job_deadline(self):
         now = time.time()
         with mock.patch.object(th, '_eta_job_deadline', return_value=now + 1.0):

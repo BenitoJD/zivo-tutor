@@ -97,6 +97,18 @@ class PassagePureTests(unittest.TestCase):
         self.assertLess(prompt.index(lesson), prompt.index("<EVIDENCE>"))
         self.assertLess(prompt.index("<EVIDENCE>"), prompt.index("<QUESTION>"))
 
+    def test_writer_empty_passage_reply_is_a_non_retryable_no_source_skip(self):
+        reply = {"text": json.dumps({"passage": ""}), "usage": {"total_tokens": 20}}
+        with mock.patch.object(tutor_harness, "pi_mcq_passage_available", return_value=True), \
+             mock.patch.object(tutor_harness, "run_mcq_passage", return_value=reply):
+            with self.assertRaises(item_content.PassageError) as caught:
+                item_content.generate_passage(dict(_item(), id=1), SOURCE_TEXT)
+        self.assertEqual(caught.exception.code, "passage_no_source")
+        self.assertTrue(caught.exception.terminal)
+        self.assertTrue(item_content.reply_declined_passage('{"passage":""}'))
+        self.assertFalse(item_content.reply_declined_passage('{"passage":"Valid text."}'))
+        self.assertFalse(item_content.reply_declined_passage("not json"))
+
     def test_writer_reviewer_and_verifier_require_and_preserve_the_passage(self):
         profile = exam_profiles.load_profile("professional-cert")
         chunk = {"chunk_id": "c1", "text": SOURCE_TEXT, "kind": "prose"}
@@ -297,6 +309,52 @@ class PassageDatabaseTests(unittest.TestCase):
             if row:
                 return dict(row)
         return None
+
+    def test_planner_skips_items_without_item_level_evidence(self):
+        pyq_ref = {
+            "kind": "previous_year", "label": "QA previous year paper",
+            "exam_slug": "school-boards", "year": 2025, "question_no": 7,
+        }
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                row = conn.execute(
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
+                    "explanation, payload, source_ref, difficulty, cognitive, language, status, quality) "
+                    "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, '{}'::jsonb, %s, 'medium', "
+                    "'conceptual', 'en', 'approved', 90) RETURNING id",
+                    (
+                        "qa-passage-pyq-" + uuid.uuid4().hex, self.topic_id,
+                        "Which of the following is a chain store?",
+                        history_db._jsonb(["Local shop", "Chain store outlet", "Mall", "Supermarket"]),
+                        history_db._jsonb(1),
+                        history_db._jsonb({"core": "A chain store outlet is a chain store."}),
+                        history_db._jsonb(pyq_ref),
+                    ),
+                ).fetchone()
+                pyq_id = int(row["id"])
+                conn.execute(
+                    "UPDATE catalog.items SET updated_at = now() - interval '10 years' WHERE id = %s",
+                    (pyq_id,),
+                )
+            task = self._plan_for_item()
+            self.assertIsNotNone(task, "the evidence-backed item should still be planned")
+            self.task_ids.append(int(task["id"]))
+            with history_db._raw_connect("public") as conn:
+                queued_pyq = conn.execute(
+                    "SELECT id FROM catalog.agent_tasks WHERE kind = %s "
+                    "AND (target->>'item_id')::bigint = %s AND status = 'queued'",
+                    (item_content.KIND_PASSAGE, pyq_id),
+                ).fetchone()
+                evidence, _info = item_content._load_evidence(conn, {
+                    "id": pyq_id, "topic_id": self.topic_id, "stem": "chain store",
+                    "source_ref": pyq_ref,
+                })
+        self.assertIsNone(queued_pyq)
+        self.assertEqual(evidence, "")
+        with self.assertRaises(item_content.PassageError) as caught:
+            item_content.ensure_item_passage({"id": pyq_id})
+        self.assertEqual(caught.exception.code, "passage_no_source")
+        self.assertTrue(caught.exception.terminal)
 
     def test_backfill_planner_handler_saves_passage_and_prep_serves_it(self):
         reply = {"text": json.dumps({"passage": VALID_PASSAGE}), "usage": {"total_tokens": 50}}

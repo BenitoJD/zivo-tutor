@@ -258,6 +258,30 @@ def normalize_passage(raw: Any, *, stem: Any = "", options: Any = None) -> str:
     return clean_passage(value, stem=stem, options=options)
 
 
+def reply_declined_passage(raw: Any) -> bool:
+    """True when the writer explicitly returned an empty passage (no evidence support)."""
+    if isinstance(raw, dict):
+        parsed = raw
+    elif isinstance(raw, str):
+        text = raw.strip()
+        if not text.startswith("{") and not text.startswith("["):
+            return False
+        try:
+            import mcq_studio
+
+            parsed = mcq_studio._extract_json(text)
+        except Exception:
+            return False
+    else:
+        return False
+    if not isinstance(parsed, dict):
+        return False
+    for key in ("passage", "content", "text"):
+        if key in parsed:
+            return not str(parsed.get(key) or "").strip()
+    return False
+
+
 def payload_passage(payload: Any) -> str:
     data = _json_dict(payload)
     return _clean_text(data.get("passage") or "")
@@ -392,6 +416,9 @@ def _doc_row(conn: Any, item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                 return dict(row)
     except Exception:
         return None
+    quote = str(ref.get("quote") or "").strip()
+    if not quote:
+        return None
     try:
         rows = conn.execute(
             "SELECT id, slug, topic_id, title, text, source_label, source_url, license, "
@@ -406,16 +433,14 @@ def _doc_row(conn: Any, item: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         return None
     if len(docs) == 1:
         return docs[0]
-    quote = str(ref.get("quote") or "").strip()
-    if quote:
-        for doc in docs:
-            try:
-                import mcq_studio
+    for doc in docs:
+        try:
+            import mcq_studio
 
-                if mcq_studio.find_quote_span(quote, str(doc.get("text") or "")):
-                    return doc
-            except Exception:
-                continue
+            if mcq_studio.find_quote_span(quote, str(doc.get("text") or "")):
+                return doc
+        except Exception:
+            continue
     label_tokens = _tokens(" ".join([
         str(ref.get("label") or ""), str(ref.get("citation") or ""),
         str(ref.get("source_doc_slug") or ""), str(item.get("stem") or ""),
@@ -570,6 +595,11 @@ def generate_passage(item: Dict[str, Any], evidence: str, *, topic_title: str = 
         raw_text, stem=item.get("stem") or "", options=item.get("options") or [],
     )
     if not passage:
+        if reply_declined_passage(raw_text):
+            raise PassageError(
+                "Reading passage writer found no supporting evidence",
+                code="passage_no_source", terminal=True,
+            )
         raise PassageError("Reading passage writer returned an invalid passage", code="passage_invalid")
     return {
         "passage": passage,
@@ -753,11 +783,7 @@ def plan_item_passages(conn: Any) -> Dict[str, Any]:
         SELECT i.id, i.topic_id, i.updated_at,
                COALESCE(i.payload->>'passage', '') AS passage,
                (i.source_ref ? 'source_doc_id' OR i.source_ref ? 'source_doc_slug'
-                OR COALESCE(i.source_ref->>'quote', '') <> ''
-                OR EXISTS (
-                    SELECT 1 FROM catalog.source_docs sd
-                    WHERE sd.topic_id = i.topic_id AND sd.active
-                )) AS has_evidence,
+                OR COALESCE(i.source_ref->>'quote', '') <> '') AS has_evidence,
                (COALESCE(i.payload->>'passage_checksum', '') <> '' AND EXISTS (
                    SELECT 1 FROM catalog.source_docs sd
                    WHERE sd.topic_id = i.topic_id AND sd.active

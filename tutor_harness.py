@@ -1949,6 +1949,42 @@ def _ensure_mcq_system_file() -> bool:
         return False
 
 
+def _truncation_fallback_level(level: str) -> str:
+    if level in ("medium", "high", "xhigh", "max"):
+        return "low"
+    if level == "low":
+        return "minimal"
+    return ""
+
+
+def _run_mcq_pi_turn(system_file: Path, prompt: str, thinking: Optional[str], *,
+                     default_thinking: str, **kwargs: Any) -> Dict[str, Any]:
+    """Run one isolated Pi MCQ turn and retry once at lower thinking if truncated."""
+    level = thinking if thinking in THINKING_LEVELS else default_thinking
+    if level not in THINKING_LEVELS:
+        level = "low"
+    try:
+        result = _run_isolated_pi_turn(
+            system_file, prompt, thinking, default_thinking=default_thinking, **kwargs,
+        )
+    except RuntimeError as exc:
+        fallback = _truncation_fallback_level(level)
+        if "stopReason=length" not in str(exc) or not fallback:
+            raise
+        return _run_isolated_pi_turn(
+            system_file, prompt, fallback, default_thinking=default_thinking, **kwargs,
+        )
+    if isinstance(result, dict) and str(result.get("stop_reason") or "") == "length":
+        fallback = _truncation_fallback_level(level)
+        if fallback:
+            retry = _run_isolated_pi_turn(
+                system_file, prompt, fallback, default_thinking=default_thinking, **kwargs,
+            )
+            if isinstance(retry, dict):
+                return retry
+    return result
+
+
 def run_mcq_chunk(prompt: str, thinking: Optional[str] = None, *,
                   timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
                   cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
@@ -1958,7 +1994,7 @@ def run_mcq_chunk(prompt: str, thinking: Optional[str] = None, *,
     slot_wait, job_deadline = _quiz_slot_limits(timeout)
     sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
-        return _run_isolated_pi_turn(
+        return _run_mcq_pi_turn(
             MCQ_STUDIO_SYSTEM_FILE, prompt, thinking, prefix="mcq", session_prefix="mcqstudio",
             role="mcq", label="mcq writer", default_thinking=MCQ_THINKING,
             require_available=pi_mcq_available,
@@ -1977,7 +2013,7 @@ def run_mcq_repair(prompt: str, thinking: Optional[str] = None, *,
     slot_wait, job_deadline = _quiz_slot_limits(timeout)
     sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
-        return _run_isolated_pi_turn(
+        return _run_mcq_pi_turn(
             MCQ_REPAIR_SYSTEM_FILE, prompt, thinking, prefix="mcqrepair", session_prefix="mcqrepair",
             role="mcq_repair", label="mcq repair", default_thinking=MCQ_THINKING,
             require_available=pi_mcq_repair_available,
@@ -1996,7 +2032,7 @@ def run_mcq_review(prompt: str, thinking: Optional[str] = None, *,
     slot_wait, job_deadline = _quiz_slot_limits(timeout)
     sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
-        return _run_isolated_pi_turn(
+        return _run_mcq_pi_turn(
             MCQ_REVIEW_SYSTEM_FILE, prompt, thinking, prefix="mcqreview", session_prefix="mcqreview",
             role="mcq_review", label="mcq reviewer", default_thinking=MCQ_THINKING,
             require_available=pi_mcq_review_available,
@@ -2015,7 +2051,7 @@ def run_mcq_verify(prompt: str, thinking: Optional[str] = None, *,
     slot_wait, job_deadline = _quiz_slot_limits(timeout)
     sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
-        return _run_isolated_pi_turn(
+        return _run_mcq_pi_turn(
             MCQ_VERIFY_SYSTEM_FILE, prompt, thinking, prefix="mcqverify", session_prefix="mcqverify",
             role="mcq_verify", label="mcq verifier", default_thinking=MCQ_THINKING,
             require_available=pi_mcq_verify_available,
@@ -2034,7 +2070,7 @@ def run_catalog_content(prompt: str, thinking: Optional[str] = None, *,
     slot_wait, job_deadline = _quiz_slot_limits(timeout)
     sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
-        return _run_isolated_pi_turn(
+        return _run_mcq_pi_turn(
             CATALOG_CONTENT_SYSTEM_FILE, prompt, thinking, prefix="content",
             session_prefix="catalogcontent", role="catalog_content",
             label="catalog content writer", default_thinking=MCQ_THINKING,
@@ -2055,7 +2091,7 @@ def run_mcq_passage(prompt: str, thinking: Optional[str] = None, *,
     slot_wait, job_deadline = _quiz_slot_limits(timeout)
     sem = _acquire_quiz_slot(cancel_event, slot_wait)
     try:
-        return _run_isolated_pi_turn(
+        return _run_mcq_pi_turn(
             MCQ_PASSAGE_SYSTEM_FILE, prompt, thinking, prefix="passage",
             session_prefix="mcqpassage", role="mcq_passage",
             label="mcq passage writer", default_thinking=MCQ_THINKING,
