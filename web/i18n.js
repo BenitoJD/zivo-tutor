@@ -30,18 +30,21 @@
     try {
       scope.querySelectorAll('[data-i18n]').forEach(function (el) {
         var key = el.getAttribute('data-i18n');
+        if (!el.hasAttribute('data-i18n-fallback')) el.setAttribute('data-i18n-fallback', el.textContent);
         var fb = el.getAttribute('data-i18n-fallback');
-        if (fb == null) fb = el.textContent;
         el.textContent = t(key, fb);
       });
       scope.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
-        el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder'), el.getAttribute('placeholder') || ''));
+        if (!el.hasAttribute('data-i18n-placeholder-orig')) el.setAttribute('data-i18n-placeholder-orig', el.getAttribute('placeholder') || '');
+        el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder'), el.getAttribute('data-i18n-placeholder-orig') || ''));
       });
       scope.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
-        el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'), el.getAttribute('aria-label') || ''));
+        if (!el.hasAttribute('data-i18n-aria-orig')) el.setAttribute('data-i18n-aria-orig', el.getAttribute('aria-label') || '');
+        el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria'), el.getAttribute('data-i18n-aria-orig') || ''));
       });
       scope.querySelectorAll('[data-i18n-title]').forEach(function (el) {
-        el.setAttribute('title', t(el.getAttribute('data-i18n-title'), el.getAttribute('title') || ''));
+        if (!el.hasAttribute('data-i18n-title-orig')) el.setAttribute('data-i18n-title-orig', el.getAttribute('title') || '');
+        el.setAttribute('title', t(el.getAttribute('data-i18n-title'), el.getAttribute('data-i18n-title-orig') || ''));
       });
     } catch (e) {}
   }
@@ -57,13 +60,16 @@
     lang = next;
     var mySeq = ++seq;
     try { document.documentElement.lang = next; document.documentElement.dir = dirFor(next); } catch (e) {}
-    var chain = next === 'en' && Object.keys(fallback).length ? Promise.resolve(fallback) : loadBundle(next);
-    return chain.then(function (b) {
+    var wantFallback = next !== 'en';
+    var needFallback = wantFallback && !Object.keys(fallback).length;
+    var bundleJob = loadBundle(next);
+    var fallbackJob = needFallback ? loadBundle('en') : Promise.resolve(fallback);
+    return Promise.all([bundleJob, fallbackJob]).then(function (pair) {
       if (mySeq !== seq || lang !== next) return next;
+      var b = pair[0];
       bundle = (b && typeof b === 'object') ? b : {};
-      if (next !== 'en' && !Object.keys(fallback).length) {
-        loadBundle('en').then(function (en) { if (mySeq === seq && lang === next) { fallback = en || {}; apply(document); } });
-      }
+      if (needFallback) fallback = (pair[1] && typeof pair[1] === 'object') ? pair[1] : {};
+      else if (!wantFallback) fallback = bundle;
       try { if (next !== 'en') localStorage.setItem(STORAGE_KEY, next); else localStorage.removeItem(STORAGE_KEY); } catch (e) {}
       apply(document);
       try { window.dispatchEvent(new CustomEvent('zivo-i18n-changed', { detail: { lang: next, dir: dirFor(next) } })); } catch (e) {}

@@ -98,7 +98,7 @@ body:has(#welcome:not([hidden])) #zlVoiceMount { display: none !important; }
 /* Landscape phones and very short windows: orb + headline only. */
 @media (max-height: 480px) {
   .welcome { justify-content: flex-start !important; padding-top: 4px !important; padding-bottom: 0 !important; }
-  .welcome-sub, .welcome-suggestions { display: none !important; }
+  html body #welcome .welcome-sub, html body #welcome .welcome-suggestions, .welcome-sub, .welcome-suggestions { display: none !important; }
   .welcome .hero-orb-wrap { width: 34px !important; height: 34px !important; margin-bottom: 4px !important; }
   .welcome h1 { font-size: clamp(18px, 6vh, 24px) !important; line-height: 1.08 !important; }
 }
@@ -112,7 +112,8 @@ body:has(#welcome:not([hidden])) #zlVoiceMount { display: none !important; }
   .welcome { padding-top: 2px !important; }
 }
 @media (max-height: 260px) {
-  .welcome .hero-orb-wrap, .welcome h1, .welcome-sub, .welcome-suggestions { display: none !important; }
+  .welcome .hero-orb-wrap, .welcome h1, .welcome-sub, .welcome-suggestions,
+  html body #welcome .hero-orb-wrap, html body #welcome h1, html body #welcome .welcome-sub, html body #welcome .welcome-suggestions { display: none !important; }
 }
 
 /* Hide the welcome copy behind a grown composer or upload tray on short
@@ -121,7 +122,11 @@ body:has(#welcome:not([hidden])) #zlVoiceMount { display: none !important; }
   body:has(#input:not(:placeholder-shown)) .welcome h1,
   body:has(.zivo-upload-tray:not([hidden])) .welcome h1,
   body:has(.composer-docs:not([hidden])) .welcome h1,
-  body:has(.zivo-upload-chip) .welcome h1 { display: none !important; }
+  body:has(.zivo-upload-chip) .welcome h1,
+  html body:has(#input:not(:placeholder-shown)) #welcome h1,
+  html body:has(.zivo-upload-tray:not([hidden])) #welcome h1,
+  html body:has(.composer-docs:not([hidden])) #welcome h1,
+  html body:has(.zivo-upload-chip) #welcome h1 { display: none !important; }
 }
 
 /* ── Voice room: compact composer ────────────────────────────────────

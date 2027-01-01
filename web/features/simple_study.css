@@ -1010,7 +1010,12 @@ html[data-theme="dark"] #sendBtn.send:disabled { background: #363636 !important;
 
 /* Small screens. */
 @media (max-width: 1199px) {
-  .topbar { padding: 0 12px !important; }
+  .topbar {
+    padding-top: env(safe-area-inset-top) !important;
+    padding-right: max(12px, env(safe-area-inset-right)) !important;
+    padding-bottom: 0 !important;
+    padding-left: max(12px, env(safe-area-inset-left)) !important;
+  }
   .composer-wrap { padding-left: 12px !important; padding-right: 12px !important; }
   #thread { padding-left: 14px !important; padding-right: 14px !important; }
   .zs-side-top, .zs-side-nav { padding-left: 8px !important; padding-right: 8px !important; }
@@ -2515,14 +2520,17 @@ html[data-theme="dark"] #pageSettings .zs-switch[aria-checked="true"] .zs-switch
 /* Review close button: soft accessible focus instead of the default double ring. */
 #reviewOverlay .review-close:focus,
 #reviewOverlay .review-close:focus-visible {
-  outline: none !important;
-  box-shadow: 0 0 0 3px rgba(128, 128, 128, 0.18) !important;
-  border-color: var(--line-strong, #dddddd) !important;
+  outline: 2px solid var(--blue, #9e4422) !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+  border-color: var(--blue, #9e4422) !important;
 }
 html[data-theme="dark"] #reviewOverlay .review-close:focus,
 html[data-theme="dark"] #reviewOverlay .review-close:focus-visible {
-  box-shadow: 0 0 0 3px rgba(236, 236, 236, 0.14) !important;
-  border-color: var(--line-strong, #4d4d4d) !important;
+  outline: 2px solid var(--blue-ink, #f5b99b) !important;
+  outline-offset: 2px !important;
+  box-shadow: none !important;
+  border-color: var(--blue-ink, #f5b99b) !important;
 }
 
 /* Old illustrated sidebar thumbnails and welcome suggestion artwork. */
@@ -3213,7 +3221,7 @@ html[data-theme="dark"] .topbar #themeBtn .theme-icon-moon { display: block !imp
     top: calc(52px + env(safe-area-inset-top) + 6px) !important;
     right: max(10px, env(safe-area-inset-right)) !important;
     left: auto !important;
-    width: min(280px, calc(100vw - 20px)) !important;
+    width: min(280px, calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right))) !important;
     max-width: none !important;
   }
 }
