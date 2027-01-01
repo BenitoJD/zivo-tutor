@@ -895,47 +895,43 @@ def _catalog_profile(topic: Dict[str, Any], profile_id: Optional[str] = None,
 
 def _content_tokens(text: Any) -> set:
     words = re.findall(r"[a-z0-9]+", str(text or "").casefold())
-    return {w for w in words if len(w) >= 4}
+    return {w for w in words if len(w) >= 2}
 
 
 def _explanation_for_catalog(core: str, options: Sequence[str], answer: Any) -> Dict[str, Any]:
     clean_core = _narrow(mcq_standalone.strip_source_attribution(_narrow(core, 1000)), 1000)
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_core) if s.strip()]
+    units = [u.strip() for u in re.split(
+        r"(?<=[.!?])\s+|;\s+|,\s+(?=(?:while|whereas|but|and)\b)", clean_core,
+    ) if u.strip()]
     if isinstance(answer, dict) or not options:
         takeaway = _narrow(sentences[-1] if sentences else clean_core, 240)
         return {"core": clean_core, "option_notes": [], "takeaway": takeaway}
     correct_indices = set(mcq_formats.answer_indices(answer))
-    used_sentences: set = set()
     notes: List[str] = []
     for idx, option in enumerate(options):
         opt_tokens = _content_tokens(option)
-        best_idx = -1
+        best_unit = ""
         best_overlap = 0
-        for sidx, sentence in enumerate(sentences):
-            if sidx in used_sentences:
-                continue
-            overlap = len(opt_tokens & _content_tokens(sentence))
+        for unit in units:
+            overlap = len(opt_tokens & _content_tokens(unit))
             if overlap > best_overlap:
                 best_overlap = overlap
-                best_idx = sidx
+                best_unit = unit
         if idx in correct_indices:
-            if best_idx >= 0 and best_overlap >= 1:
-                used_sentences.add(best_idx)
-                note = sentences[best_idx]
-                if not re.match(r"^correct\b", note, re.I):
-                    note = "Correct - " + note
-                notes.append(_narrow(note, 280))
+            if best_unit and best_overlap >= 1:
+                if not re.match(r"^correct\b", best_unit, re.I):
+                    best_unit = "Correct - " + best_unit
+                notes.append(_narrow(best_unit, 280))
             else:
-                notes.append("Correct - this option is the accurate answer.")
+                notes.append("")
             continue
-        if best_idx >= 0 and best_overlap >= 2:
-            used_sentences.add(best_idx)
-            note = sentences[best_idx]
-            if not re.match(r"^(incorrect|wrong|not supported)\b", note, re.I):
-                note = "Incorrect - " + note
-            notes.append(_narrow(note, 280))
+        if best_unit and best_overlap >= 2:
+            if not re.match(r"^(incorrect|wrong|not supported)\b", best_unit, re.I):
+                best_unit = "Incorrect - " + best_unit
+            notes.append(_narrow(best_unit, 280))
         else:
-            notes.append("Incorrect - this option does not match the established fact.")
+            notes.append("")
     takeaway = _narrow(sentences[-1] if sentences else clean_core, 240)
     return {"core": clean_core, "option_notes": notes, "takeaway": takeaway}
 
@@ -1032,28 +1028,21 @@ def _prepare_catalog_item(
             return None
         if any(mcq_standalone.standalone_issue(o, role="option", format_id=fmt) for o in options):
             return None
+        explanation_payload = _explanation_for_catalog(core, options, answer)
+        if not _explanation_is_standalone(explanation_payload, fmt):
+            return None
         try:
             import mcq_eval
 
             evaluation = mcq_eval.evaluate_item({
                 "question": stem, "options": options, "answer": answer,
-                "explanation": core, "question_format": fmt, "tolerance": item.get("tolerance", 0),
-                "passage": passage,
+                "explanation": explanation_payload, "question_format": fmt,
+                "tolerance": item.get("tolerance", 0), "passage": passage,
             }, require_passage=True)
-            blocking = [
-                code for code in evaluation.get("blocking_issues") or []
-                if code in ("validation_error", "scoring_artifact", "embedded_options",
-                            "misplaced_rearrangement_parts", "negative_stem",
-                            "unfocused_stem", "overlapping_options", "weak_explanation",
-                            "option_label_reference",
-                            "markup_or_long_dash", "smart_quotes", "passage_missing")
-            ]
+            blocking = list(evaluation.get("blocking_issues") or [])
         except Exception:
-            blocking = []
+            blocking = ["quality_evaluation_error"]
         if blocking:
-            return None
-        explanation_payload = _explanation_for_catalog(core, options, answer)
-        if not _explanation_is_standalone(explanation_payload, fmt):
             return None
         core = str(explanation_payload.get("core") or core)
         point_ids: List[int] = []

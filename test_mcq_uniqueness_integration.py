@@ -232,7 +232,11 @@ class CatalogUniquenessTests(unittest.TestCase):
             "question": question,
             "options": list(options or OPTIONS),
             "answer": answer,
-            "explanation": "The Golgi apparatus modifies and packages proteins into vesicles for secretion.",
+            "explanation": (
+                "The Golgi apparatus modifies and packages proteins into vesicles for secretion, "
+                "while lysosomes digest waste, peroxisomes break down fatty acids and the nucleolus "
+                "assembles ribosomal subunits."
+            ),
             "topic": "Cell Biology",
             "difficulty": "medium",
             "question_format": "single_best",

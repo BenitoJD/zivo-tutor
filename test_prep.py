@@ -711,9 +711,9 @@ class PrepEndToEndTests(unittest.TestCase):
                 "options": list(row["options"]),
                 "answer": 1,
                 "explanation": (
-                    "The second choice matches the stated fact and is correct because it follows the rule "
-                    "established in this topic. The other choices are incorrect distractors that contradict "
-                    "the same fact."
+                    "The second choice matches the stated fact and is correct because the wrong option "
+                    "wording follows the rule established in this topic. The other choices are incorrect "
+                    "distractors that contradict the same fact."
                 ),
             },
         }

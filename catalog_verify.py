@@ -63,6 +63,9 @@ CRITICAL_ISSUES = frozenset((
     "incomplete_item",
     "answer_clue",
     "answer_length_cue",
+    "garbled_item",
+    "multi_question_bleed",
+    "generic_explanation",
     "implausible_distractors",
     "overlapping_options",
     "unfocused_stem",
@@ -129,8 +132,11 @@ MCQ_VERIFY_SYSTEM = (
     "numerical_entry items must have no options. The explanation must justify the key and "
     "explain why the tempting distractors fail; a generic sentence that only restates the "
     "key is not enough. Use weak_distractor, implausible_distractors, option_clue, "
-    "answer_clue, answer_length_cue, overlapping_options, unfocused_stem, weak_explanation, "
-    "missing_distractor_rationale or format_error when needed.\n"
+    "answer_clue, answer_length_cue, overlapping_options, garbled_item, multi_question_bleed, "
+    "generic_explanation, unfocused_stem, weak_explanation, "
+    "missing_distractor_rationale or format_error when needed. Options that swap two terms, "
+    "list the same items in a different order, or differ only in truth value are distinct "
+    "contrast options, not overlapping_options.\n"
     "6. Exam-paper artifacts: stems, options, passages and explanations must contain no "
     "scoring metadata such as (+2, -0.5), (2 marks) or Marks: 2, no question-paper instructions "
     "or section headings, and no nested option list or option labels inside one option. For "
@@ -502,13 +508,7 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
                 import mcq_eval
 
                 evaluation = mcq_eval.evaluate_item(item)
-                blocking = [
-                    code for code in evaluation.get("blocking_issues") or []
-                    if code in ("validation_error", "negative_stem", "unfocused_stem",
-                                "overlapping_options", "weak_explanation",
-                                "option_label_reference",
-                                "markup_or_long_dash", "smart_quotes")
-                ]
+                blocking = list(evaluation.get("blocking_issues") or [])
             except Exception:
                 blocking = []
             if blocking:
@@ -646,13 +646,7 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
                 "question": qtext, "options": clean["options"], "answer": clean["answer"],
                 "explanation": exp_text, "question_format": fmt,
             })
-            blocking = [
-                code for code in fixed_eval.get("blocking_issues") or []
-                if code in ("validation_error", "negative_stem", "unfocused_stem",
-                            "overlapping_options", "weak_explanation",
-                            "option_label_reference",
-                            "markup_or_long_dash", "smart_quotes")
-            ]
+            blocking = list(fixed_eval.get("blocking_issues") or [])
         except Exception:
             blocking = []
         if blocking:

@@ -25,9 +25,11 @@ _LONG_DASH_RE = re.compile(r"[\u2012\u2013\u2014\u2015]")
 _SMART_QUOTE_RE = re.compile(r"[\u2018\u2019\u201c\u201d]")
 _NEGATIVE_STEM_RE = re.compile(r"\b(?:which of the following is|which is)\s+(not|except)\b", re.I)
 _UNFOCUSED_STEM_RE = re.compile(
-    r"^(?:which|what)(?:\s+of\s+the\s+following)?"
+    r"^(?:(?:which|what)(?:\s+of\s+the\s+following)?"
     r"(?:\s+(?:statement|statements|option|options|choice|choices))?"
-    r"\s+(?:is|are)\s+(?:true|false|correct)\s*[?.!]*$",
+    r"\s+(?:is|are)(?:\s*/\s*are)?\s+(?:true|false|correct|incorrect)"
+    r"|choose\s+the\s+(?:correct|right|best)\s+(?:option|statement|answer)"
+    r"|select\s+the\s+(?:correct|right|best)\s+(?:option|statement|answer))\s*[?.!]*$",
     re.I,
 )
 _OPTION_LABEL_RE = re.compile(r"\boptions?\s+(?:[A-E]|[0-9])\b", re.I)
@@ -38,8 +40,30 @@ _ABSOLUTE_TERM_RE = re.compile(
 _REFUTATION_RE = re.compile(
     r"\b(?:incorrect|wrong|not|false|rather|instead|while|whereas|fails?|cannot|"
     r"does not|do not|unlike|contrast|misconception|confus|error|trap|distractor|"
-    r"eliminat|other options|remaining options)\b",
+    r"eliminat)\b",
     re.I,
+)
+_GENERIC_EXPLANATION_RE = re.compile(
+    r"(?:the correct answer is\b[^.]{0,300}\bthe other options do not match"
+    r"|\bremember the key fact behind the correct answer\b"
+    r"|\bthis option is the (?:accurate|correct) answer\b"
+    r"|\bthis option does not match the established fact\b"
+    r"|\bother options do not match the fact asked\b)",
+    re.I | re.S,
+)
+_GENERIC_NOTE_RE = re.compile(
+    r"^\s*(?:correct|incorrect|wrong|not supported)\s*[-:]\s*"
+    r"(?:this option is the (?:accurate|correct) answer|"
+    r"this option does not match the established fact|"
+    r"the other options do not match.*)\s*$",
+    re.I | re.S,
+)
+_GARBLED_CONNECTOR_RE = re.compile(
+    r"\b(?:and|or|but|the|is|are|was|were)\s*[.,;:]?$",
+    re.I,
+)
+_NEXT_QUESTION_RE = re.compile(
+    r"\bOr\s+(?:_{2,}|(?:what|which|who|when|where|how|why)\b)", re.I,
 )
 _REASONING_RE = re.compile(
     r"\b(?:because|since|therefore|means|requires|occurs?|represents?|indicates?|"
@@ -68,10 +92,12 @@ _BLOCKING_ISSUES = frozenset((
     "missing_statements", "missing_data", "missing_scenario", "dangling_stem",
     "negative_stem", "unfocused_stem", "answer_length_cue",
     "overlapping_options", "weak_explanation", "explanation_missing_answer",
-    "explanation_missing_distractor_analysis",
+    "explanation_missing_distractor_analysis", "generic_explanation",
+    "garbled_item", "multi_question_bleed",
     "option_label_reference", "markup_or_long_dash", "smart_quotes",
     "passage_missing",
 ))
+BLOCKING_ISSUES = _BLOCKING_ISSUES
 
 
 def _clean(value: Any, limit: int = 2400) -> str:
@@ -125,6 +151,15 @@ def explanation_text(item: Dict[str, Any]) -> str:
     return " ".join(explanation_parts(item)).strip()
 
 
+def explanation_option_notes(item: Dict[str, Any]) -> List[str]:
+    explanation = item.get("explanation")
+    if isinstance(explanation, dict):
+        notes = explanation.get("option_notes")
+        if isinstance(notes, list):
+            return [str(note or "") for note in notes]
+    return []
+
+
 def passage_text(item: Dict[str, Any]) -> str:
     direct = item.get("passage")
     if isinstance(direct, str) and direct.strip():
@@ -168,7 +203,14 @@ def _validation_error(item: Dict[str, Any], fmt: str, options: Sequence[str],
     }
     if kind == "numeric":
         raw["tolerance"] = item.get("tolerance", 0)
-    option_count = len(options) if kind != "numeric" and options else int(item.get("options_count") or 4)
+    if kind == "numeric":
+        option_count = int(item.get("options_count") or 4)
+    elif item.get("options_count"):
+        option_count = int(item.get("options_count"))
+    elif len(options) in (4, 5):
+        option_count = len(options)
+    else:
+        option_count = 4
     try:
         clean, err = mcq_formats.validate_item(raw, fmt, option_count=option_count)
     except Exception:
@@ -199,29 +241,142 @@ def _answer_length_cue(fmt: str, options: Sequence[str], answer: Any) -> bool:
     return False
 
 
+_OPTION_TOKEN_RE = re.compile(r"[A-Za-z0-9]+|[<>]=?|!=|[=+*/^%-]")
+_SUBSET_STOPWORDS = frozenset((
+    "the", "and", "for", "with", "from", "that", "this", "into", "are", "was",
+    "were", "which", "what", "when", "where", "how", "who", "a", "an", "of", "to",
+    "in", "on", "at", "by", "as", "is", "be", "or", "it", "its", "than", "then",
+))
+_QUALIFIER_WORDS = frozenset(("only", "just", "merely", "simply", "also", "too", "even", "exactly"))
+
+
 def _overlapping_options(fmt: str, options: Sequence[str]) -> bool:
+    """High-precision overlap check for options that repeat or subsume one another.
+
+    Options built from the same terms in a different order (permutations),
+    swapped term pairs, and contrast options such as must/need not or true/false
+    are distinct claims, not overlaps. Only exact normalized duplicates and
+    phrase containment are flagged deterministically; semantic overlap and
+    synonym pairs are handled by the LLM reviewer.
+    """
     if fmt in _FIXED_ORDER_FORMATS or len(options) < 2:
         return False
-    token_sets = _token_set_list(options)
-    for i in range(len(token_sets)):
-        left = token_sets[i]
-        if not left:
+    normalized: List[Tuple[List[str], str]] = []
+    for option in options:
+        words = _OPTION_TOKEN_RE.findall(_clean(option, 800))
+        normalized.append((words, " ".join(words)))
+    for i in range(len(normalized)):
+        words_i, text_i = normalized[i]
+        if not text_i:
             continue
-        for j in range(i + 1, len(token_sets)):
-            right = token_sets[j]
-            if not right:
+        core_i = [w for w in words_i if w.lower() not in _SUBSET_STOPWORDS
+                  and w.lower() not in _QUALIFIER_WORDS]
+        if not core_i:
+            continue
+        for j in range(i + 1, len(normalized)):
+            words_j, text_j = normalized[j]
+            if not text_j:
                 continue
-            shared = left & right
-            union = left | right
-            if not shared:
-                continue
-            jaccard = len(shared) / float(len(union))
-            if jaccard >= 0.85 and len(shared) >= 2:
+            if text_i == text_j:
                 return True
-            smaller, larger = (left, right) if len(left) <= len(right) else (right, left)
-            if len(smaller) >= 2 and smaller == larger:
+            # Same terms in a different order are parallel contrast options, not overlaps.
+            if sorted(words_i) == sorted(words_j):
+                continue
+            core_j = [w for w in words_j if w.lower() not in _SUBSET_STOPWORDS
+                      and w.lower() not in _QUALIFIER_WORDS]
+            # Options become identical once a hedge such as "only" is ignored
+            # (ATP and NADPH / ATP and NADPH only): both can be true together.
+            if sorted(core_i) == sorted(core_j):
                 return True
     return False
+
+
+def _note_substantive(note: str, option: str) -> bool:
+    raw = str(note or "").strip()
+    if not raw:
+        return False
+    if _GENERIC_NOTE_RE.match(raw) or _GENERIC_EXPLANATION_RE.search(raw):
+        return False
+    body = re.sub(r"^\s*(?:correct|incorrect|wrong|not supported)\s*[-:]\s*", "", raw, flags=re.I).strip()
+    if not body:
+        return False
+    option_words = re.findall(r"[a-z0-9]+", str(option or "").casefold())
+    body_words = re.findall(r"[a-z0-9]+", body.casefold())
+    if not body_words or body_words == option_words:
+        return False
+    extra = [w for w in body_words if w not in _SUBSET_STOPWORDS and w not in option_words]
+    reason_cue = bool(
+        _REASONING_RE.search(body)
+        or _REFUTATION_RE.search(body)
+        or re.search(r"\b(?:because|since|refers?|describes?|instead|rather|unlike|but|while|whereas)\b", body, re.I)
+    )
+    return bool(extra) or reason_cue
+
+
+def _garbled_issues(question: str, options: Sequence[str]) -> List[str]:
+    issues: List[str] = []
+    q = str(question or "")
+    texts = [q] + [str(o or "") for o in options]
+    for text in texts:
+        if re.search(r"\b(\w+)\s+\1\b", text, re.I) and not re.search(r"\b(?:had had|that that)\b", text, re.I):
+            issues.append("garbled_item")
+            break
+        if re.search(r"\b(?:current\s+)?session\b\s*(?:i\.?e\.?)?\s*20\d{2}\b", text, re.I):
+            issues.append("garbled_item")
+            break
+    for option in options:
+        if _GARBLED_CONNECTOR_RE.search(str(option or "").strip()):
+            issues.append("garbled_item")
+            break
+    stripped_q = q.strip()
+    if re.search(r"(?:[.?:]|_{2,}|[A-Za-z)])\s+1$", stripped_q) and not re.search(r"[=<>+\-*/^]\s*1$", stripped_q):
+        issues.append("garbled_item")
+    if _NEXT_QUESTION_RE.search(q) or any("?" in str(o or "") for o in options):
+        issues.append("multi_question_bleed")
+    elif any(_NEXT_QUESTION_RE.search(str(o or "")) for o in options):
+        issues.append("multi_question_bleed")
+    elif q.count("?") >= 2:
+        issues.append("multi_question_bleed")
+    return list(dict.fromkeys(issues))
+
+
+def option_quality_issues(question: Any, options: Any, answer: Any = None,
+                          fmt: str = "single_best") -> List[str]:
+    """Public helper for parsers that need deterministic option/stem issue codes."""
+    opts = [str(o) for o in options] if isinstance(options, (list, tuple)) else []
+    issues = _garbled_issues(str(question or ""), opts)
+    if _overlapping_options(str(fmt or "single_best").strip().lower(), opts):
+        issues.append("overlapping_options")
+    if answer is not None and _answer_length_cue(str(fmt or "single_best").strip().lower(), opts, answer):
+        issues.append("answer_length_cue")
+    return list(dict.fromkeys(issues))
+
+
+_NUMBER_WORDS = {
+    0: "zero", 1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six",
+    7: "seven", 8: "eight", 9: "nine", 10: "ten", 11: "eleven", 12: "twelve",
+    13: "thirteen", 14: "fourteen", 15: "fifteen", 16: "sixteen",
+    17: "seventeen", 18: "eighteen", 19: "nineteen", 20: "twenty",
+    30: "thirty", 40: "forty", 50: "fifty", 60: "sixty", 70: "seventy",
+    80: "eighty", 90: "ninety", 100: "hundred",
+}
+
+
+def _number_words(value: Any) -> str:
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return ""
+    if abs(num - round(num)) > 1e-9:
+        return ""
+    n = int(round(num))
+    if n in _NUMBER_WORDS:
+        return _NUMBER_WORDS[n]
+    if 20 < n < 100:
+        tens, ones = divmod(n, 10)
+        if ones and tens in _NUMBER_WORDS and ones in _NUMBER_WORDS:
+            return _NUMBER_WORDS[tens] + "-" + _NUMBER_WORDS[ones]
+    return ""
 
 
 def _absolute_term_options(fmt: str, options: Sequence[str]) -> List[int]:
@@ -231,52 +386,79 @@ def _absolute_term_options(fmt: str, options: Sequence[str]) -> List[int]:
 
 
 def _explanation_findings(fmt: str, options: Sequence[str], answer: Any,
-                          core: str) -> Dict[str, Any]:
+                          core: str, full_text: str = "",
+                          option_notes: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     issues: List[str] = []
     words = _WORD_RE.findall(core.casefold())
     core_words = len(words)
+    full_text = str(full_text or core)
+    notes = [str(n or "").strip() for n in (option_notes or [])]
+    full_tokens = content_tokens(full_text)
     exp_tokens = content_tokens(core)
-    label_reference = bool(_OPTION_LABEL_RE.search(core))
+    label_reference = bool(_OPTION_LABEL_RE.search(full_text))
     if label_reference:
         issues.append("option_label_reference")
-    refutation = bool(_REFUTATION_RE.search(core))
-    reasoning = bool(_REASONING_RE.search(core))
+    refutation = bool(_REFUTATION_RE.search(full_text))
+    reasoning = bool(_REASONING_RE.search(full_text))
     missing_answer = False
     missing_distractors = False
     distractor_mentions = 0
     kind = mcq_formats.answer_kind(fmt)
+    generic = bool(
+        _GENERIC_EXPLANATION_RE.search(core)
+        or _GENERIC_EXPLANATION_RE.search(full_text)
+        or any(_GENERIC_NOTE_RE.match(note) for note in notes if note)
+    )
     if not core or core_words < 8:
         issues.append("weak_explanation")
     elif kind == "numeric":
         pair = mcq_formats.numeric_answer(answer)
         value_text = mcq_formats.format_numeric(pair[0]) if pair is not None else ""
-        if not re.search(r"\d", core) or (value_text and value_text not in core):
+        spellings = {value_text, _number_words(pair[0])} if pair is not None else {value_text}
+        spellings = {s for s in spellings if s}
+        if not re.search(r"\d", core) and not any(s.casefold() in core.casefold() for s in spellings):
+            missing_answer = True
+            issues.append("explanation_missing_answer")
+        elif value_text and value_text not in core and not any(
+            re.search(r"\b%s\b" % re.escape(s), core, re.I) for s in spellings
+        ):
             missing_answer = True
             issues.append("explanation_missing_answer")
     else:
         indices = mcq_formats.answer_indices(answer)
         valid = [i for i in indices if 0 <= i < len(options)]
+        valid_set = set(valid)
         correct_tokens = set()
         for i in valid:
             correct_tokens |= content_tokens(options[i])
-        if correct_tokens and not (correct_tokens & exp_tokens):
+        if correct_tokens and not (correct_tokens & full_tokens):
             missing_answer = True
             issues.append("explanation_missing_answer")
-        distractor_indices = [i for i in range(len(options)) if i not in set(valid)]
+        distractor_indices = [i for i in range(len(options)) if i not in valid_set]
         for i in distractor_indices:
             tokens = content_tokens(options[i])
-            if tokens & exp_tokens:
+            note = notes[i] if i < len(notes) else ""
+            if tokens & full_tokens or (note and _note_substantive(note, options[i])):
                 distractor_mentions += 1
+        if notes:
+            distractor_notes = [notes[i] for i in distractor_indices if i < len(notes) and notes[i]]
+            if distractor_indices and distractor_notes and all(
+                not _note_substantive(notes[i], options[i])
+                for i in distractor_indices if i < len(notes)
+            ):
+                generic = True
         if len(distractor_indices) >= 2 and distractor_mentions == 0 and not refutation:
             missing_distractors = True
             issues.append("explanation_missing_distractor_analysis")
         elif len(distractor_indices) >= 2 and distractor_mentions == 0 and core_words < 18:
             missing_distractors = True
             issues.append("explanation_missing_distractor_analysis")
-    if not refutation and not reasoning and core_words >= 8 and "weak_explanation" not in issues:
+    if not refutation and not reasoning and core_words >= 8 and "weak_explanation" not in issues and not generic:
         if kind == "numeric" or len(options) >= 2:
             issues.append("explanation_missing_distractor_analysis")
             missing_distractors = True
+    if generic:
+        issues.append("generic_explanation")
     return {
         "issues": list(dict.fromkeys(issues)),
         "words": core_words,
@@ -285,6 +467,7 @@ def _explanation_findings(fmt: str, options: Sequence[str], answer: Any,
         "missing_answer": missing_answer,
         "missing_distractors": missing_distractors,
         "distractor_mentions": distractor_mentions,
+        "generic": generic,
     }
 
 
@@ -325,6 +508,9 @@ def evaluate_item(item: Any, *, require_passage: bool = False,
         artifact_code = artifact.split(":")[-1]
         if artifact_code not in issues:
             issues.append(artifact_code)
+    for code in _garbled_issues(question, options):
+        if code not in issues:
+            issues.append(code)
     if not validation_error:
         stem_issue = mcq_standalone.standalone_issue(question, role="stem", format_id=fmt)
         if stem_issue and stem_issue not in issues:
@@ -367,7 +553,9 @@ def evaluate_item(item: Any, *, require_passage: bool = False,
     if absolute_indices:
         issues.append("absolute_terms")
 
-    explanation_findings = _explanation_findings(fmt, options, answer, core)
+    explanation_findings = _explanation_findings(
+        fmt, options, answer, core, full_explanation, explanation_option_notes(item),
+    )
     for code in explanation_findings["issues"]:
         if code not in issues:
             issues.append(code)
@@ -401,6 +589,8 @@ def evaluate_item(item: Any, *, require_passage: bool = False,
     if any(mcq_standalone.standalone_issue(part, role="explanation", format_id=fmt)
            for part in explanation_parts(item)):
         validity_deductions.append(40)
+    if any(code in issues for code in ("garbled_item", "multi_question_bleed")):
+        validity_deductions.append(60)
     validity = _dimension_score(100, validity_deductions)
 
     clarity_deductions: List[int] = []
@@ -434,6 +624,8 @@ def evaluate_item(item: Any, *, require_passage: bool = False,
         explanation_deductions.append(35)
     if explanation_findings["missing_distractors"]:
         explanation_deductions.append(20)
+    if explanation_findings.get("generic"):
+        explanation_deductions.append(65)
     if not explanation_findings["refutation"] and not explanation_findings["reasoning"]:
         explanation_deductions.append(10)
     explanation_dim = _dimension_score(100, explanation_deductions)

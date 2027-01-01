@@ -291,7 +291,7 @@
           "text": "What does this SQL query return?\n\nSELECT COUNT(*) FROM students WHERE age > 18;",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "A. The number of students older than 18. COUNT(*) counts the rows that satisfy WHERE age > 18, so it returns the number of students older than 18. COUNT(*) counts matching rows; WHERE filters them first."
+            "text": "A - The number of students older than 18. COUNT(*) counts the rows that satisfy WHERE age > 18, so it returns the number of students older than 18.. COUNT(*) counts matching rows; WHERE filters them first."
           },
           "suggestedAnswer": [
             {
@@ -362,7 +362,7 @@
     <div class="wrap">
       <article class="blog-article mcq-article">
 <section class="mcq-reading-passage" aria-labelledby="reading-passage-title"><p class="kicker">Read this first</p><h2 id="reading-passage-title">Reading passage</h2><p class="mcq-passage-text">This SQL query uses COUNT(*) with a WHERE condition on age. The WHERE clause first keeps only student rows whose age is greater than 18. COUNT(*) then counts how many rows survive that filter. The query therefore returns a single number: the count of students older than 18. It does not list the students.</p><p class="mcq-passage-source">Based on: <a href="../source/sql-queries-clauses-joins/">SQL Queries: Clauses, Joins and NULL Rules</a></p></section>
-      <section class="mcq-quiz-card" id="quiz" data-mcq="sql-query-output-group-by" data-answer="0" data-correct-letter="A" data-correct-text="The number of students older than 18" data-core="COUNT(*) counts the rows that satisfy WHERE age &gt; 18, so it returns the number of students older than 18." aria-labelledby="quiz-title">
+      <section class="mcq-quiz-card" id="quiz" data-mcq="sql-query-output-group-by" data-answer-kind="single" data-answer="0" data-correct-letter="A" data-correct-text="The number of students older than 18" data-core="COUNT(*) counts the rows that satisfy WHERE age &gt; 18, so it returns the number of students older than 18." aria-labelledby="quiz-title">
         <div class="mcq-quiz-head">
           <p class="kicker" id="quiz-title">Test yourself</p>
           <span class="mcq-quiz-meta">Choose one answer</span>
@@ -370,11 +370,12 @@
         <p class="mcq-quiz-stem">What does this SQL query return?</p>
 <figure class="mcq-code-figure"><pre class="mcq-code"><code>SELECT COUNT(*) FROM students WHERE age &gt; 18;</code></pre><figcaption>SQL</figcaption></figure>
         <div class="mcq-options" role="group" aria-label="Answer options">
-          <button type="button" class="mcq-option" data-index="0" data-correct="true"><span class="mcq-option-letter" aria-hidden="true">A</span><span class="mcq-option-text">The number of students older than 18</span></button>
-          <button type="button" class="mcq-option" data-index="1" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">B</span><span class="mcq-option-text">All students older than 18</span></button>
-          <button type="button" class="mcq-option" data-index="2" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">C</span><span class="mcq-option-text">The average age of students</span></button>
-          <button type="button" class="mcq-option" data-index="3" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">D</span><span class="mcq-option-text">The number of students aged exactly 18</span></button>
+          <button type="button" class="mcq-option" data-index="0" data-correct="true" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">A</span><span class="mcq-option-text">The number of students older than 18</span></button>
+          <button type="button" class="mcq-option" data-index="1" data-correct="false" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">B</span><span class="mcq-option-text">All students older than 18</span></button>
+          <button type="button" class="mcq-option" data-index="2" data-correct="false" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">C</span><span class="mcq-option-text">The average age of students</span></button>
+          <button type="button" class="mcq-option" data-index="3" data-correct="false" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">D</span><span class="mcq-option-text">The number of students aged exactly 18</span></button>
         </div>
+
         <p class="mcq-quiz-hint">Pick an option to check your answer. The full explanation is below too.</p>
         <div class="mcq-quiz-feedback" role="status" aria-live="polite" hidden></div>
       </section>
@@ -432,7 +433,7 @@
             <span class="blog-card-body">
               <span class="blog-card-meta"><span class="blog-chip">SQL Queries</span><span>Easy MCQ</span></span>
               <h3>Which SQL clause filters groups after a GROUP BY?</h3>
-              <p>Answer: HAVING. HAVING filters groups after GROUP BY, while WHERE filters individual rows before grouping.</p>
+              <p>Answer: B - HAVING. HAVING filters groups after GROUP BY, while WHERE filters individual rows before grouping.</p>
               <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
             </span>
           </a>
@@ -443,7 +444,7 @@
             <span class="blog-card-body">
               <span class="blog-card-meta"><span class="blog-chip">SQL Queries</span><span>Medium MCQ</span></span>
               <h3>Which JOIN keeps all rows from the left table and matching rows from the right table?</h3>
-              <p>Answer: LEFT JOIN. A LEFT JOIN returns every row from the left table and fills right-side columns with NULL when there is no match.</p>
+              <p>Answer: B - LEFT JOIN. A LEFT JOIN returns every row from the left table and fills right-side columns with NULL when there is no match.</p>
               <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
             </span>
           </a>

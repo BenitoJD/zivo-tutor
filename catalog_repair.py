@@ -461,13 +461,7 @@ def validate_fixed_item(
             "question": question, "options": options, "answer": answer,
             "explanation": explanation, "question_format": fmt,
         })
-        blocking = [
-            code for code in evaluation.get("blocking_issues") or []
-            if code in ("validation_error", "negative_stem", "unfocused_stem",
-                        "overlapping_options", "weak_explanation",
-                        "option_label_reference",
-                        "markup_or_long_dash", "smart_quotes")
-        ]
+        blocking = list(evaluation.get("blocking_issues") or [])
     except Exception:
         blocking = []
     if blocking:

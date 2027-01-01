@@ -291,7 +291,7 @@
           "text": "Which algorithm counts the connected components of an undirected graph in O(V + E) time?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "B. BFS or DFS from every unvisited node. For each unvisited vertex, start a BFS or DFS and mark every reachable vertex. Each traversal visits one connected component once, so every vertex and edge is examined only a constant number of times and the total is O(V + E). Each BFS or DFS from a fresh unvisited start discovers exactly one connected component."
+            "text": "B - BFS or DFS from every unvisited node. For each unvisited vertex, start a BFS or DFS and mark every reachable vertex. Each traversal visits one connected component once, so every vertex and edge is examined only a constant number of times and the total is O(V + E).. Each BFS or DFS from a fresh unvisited start discovers exactly one connected component."
           },
           "suggestedAnswer": [
             {
@@ -362,7 +362,7 @@
     <div class="wrap">
       <article class="blog-article mcq-article">
 <section class="mcq-reading-passage" aria-labelledby="reading-passage-title"><p class="kicker">Read this first</p><h2 id="reading-passage-title">Reading passage</h2><p class="mcq-passage-text">An undirected graph is connected if a path exists between every pair of its vertices; each maximal connected part is a component. To count components, loop over every vertex. When an unvisited vertex is found, start a BFS or DFS from it and mark every reachable vertex as visited. Each vertex and edge is examined only a constant number of times, so the total time is O(V + E).</p><p class="mcq-passage-source">Based on: <a href="../source/company-interview-product-firms-notes/">Product Company Fresher Interview Patterns</a></p></section>
-      <section class="mcq-quiz-card" id="quiz" data-mcq="microsoft-connected-components-traversal" data-answer="1" data-correct-letter="B" data-correct-text="BFS or DFS from every unvisited node" data-core="For each unvisited vertex, start a BFS or DFS and mark every reachable vertex. Each traversal visits one connected component once, so every vertex and edge is examined only a constant number of times and the total is O(V + E)." aria-labelledby="quiz-title">
+      <section class="mcq-quiz-card" id="quiz" data-mcq="microsoft-connected-components-traversal" data-answer-kind="single" data-answer="1" data-correct-letter="B" data-correct-text="BFS or DFS from every unvisited node" data-core="For each unvisited vertex, start a BFS or DFS and mark every reachable vertex. Each traversal visits one connected component once, so every vertex and edge is examined only a constant number of times and the total is O(V + E)." aria-labelledby="quiz-title">
         <div class="mcq-quiz-head">
           <p class="kicker" id="quiz-title">Test yourself</p>
           <span class="mcq-quiz-meta">Choose one answer</span>
@@ -370,11 +370,12 @@
         <p class="mcq-quiz-stem">Which algorithm counts the connected components of an undirected graph in O(V + E) time?</p>
 
         <div class="mcq-options" role="group" aria-label="Answer options">
-          <button type="button" class="mcq-option" data-index="0" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">A</span><span class="mcq-option-text">Sorting edges by weight</span></button>
-          <button type="button" class="mcq-option" data-index="1" data-correct="true"><span class="mcq-option-letter" aria-hidden="true">B</span><span class="mcq-option-text">BFS or DFS from every unvisited node</span></button>
-          <button type="button" class="mcq-option" data-index="2" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">C</span><span class="mcq-option-text">Binary search over vertices</span></button>
-          <button type="button" class="mcq-option" data-index="3" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">D</span><span class="mcq-option-text">Dynamic programming over all pairs</span></button>
+          <button type="button" class="mcq-option" data-index="0" data-correct="false" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">A</span><span class="mcq-option-text">Sorting edges by weight</span></button>
+          <button type="button" class="mcq-option" data-index="1" data-correct="true" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">B</span><span class="mcq-option-text">BFS or DFS from every unvisited node</span></button>
+          <button type="button" class="mcq-option" data-index="2" data-correct="false" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">C</span><span class="mcq-option-text">Binary search over vertices</span></button>
+          <button type="button" class="mcq-option" data-index="3" data-correct="false" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">D</span><span class="mcq-option-text">Dynamic programming over all pairs</span></button>
         </div>
+
         <p class="mcq-quiz-hint">Pick an option to check your answer. The full explanation is below too.</p>
         <div class="mcq-quiz-feedback" role="status" aria-live="polite" hidden></div>
       </section>
@@ -432,7 +433,7 @@
             <span class="blog-card-body">
               <span class="blog-card-meta"><span class="blog-chip">Company Interview Questions</span><span>Medium MCQ</span></span>
               <h3>What does the following pseudocode print when it runs?</h3>
-              <p>Answer: 30. Trace the loop: with x = 5, y becomes 10 and x becomes 3; with x = 3, y becomes 30 and x becomes 1; with x = 1, y stays 30 and x...</p>
+              <p>Answer: B - 30. Trace the loop: with x = 5, y becomes 10 and x becomes 3; with x = 3, y becomes 30 and x becomes 1; with x = 1, y stays 30 and x...</p>
               <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
             </span>
           </a>
@@ -443,7 +444,7 @@
             <span class="blog-card-body">
               <span class="blog-card-meta"><span class="blog-chip">Company Interview Questions</span><span>Medium MCQ</span></span>
               <h3>A clock shows 3:15. What is the angle between the hour and minute hands?</h3>
-              <p>Answer: 7.5 degrees. At 3:15 the minute hand points at 3 and the hour hand has moved 15 minutes past 3. The hour hand moves 0.5 degrees per...</p>
+              <p>Answer: B - 7.5 degrees. At 3:15 the minute hand points at 3 and the hour hand has moved 15 minutes past 3. The hour hand moves 0.5 degrees per...</p>
               <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
             </span>
           </a>
@@ -454,7 +455,7 @@
             <span class="blog-card-body">
               <span class="blog-card-meta"><span class="blog-chip">Company Interview Questions</span><span>Easy MCQ</span></span>
               <h3>Find the odd one out: 3, 5, 7, 9, 11.</h3>
-              <p>Answer: 9. 9 is the only number in the list that is not prime because it is divisible by 3. The numbers 3, 5, 7 and 11 are prime.</p>
+              <p>Answer: C - 9. 9 is the only number in the list that is not prime because it is divisible by 3. The numbers 3, 5, 7 and 11 are prime.</p>
               <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
             </span>
           </a>

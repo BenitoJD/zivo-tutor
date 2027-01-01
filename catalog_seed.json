@@ -1783,10 +1783,10 @@
       "cognitive": "recall",
       "stem": "Who decides the repo rate in India?",
       "options": [
-        "Ministry of Finance",
-        "Monetary Policy Committee of the RBI",
-        "SEBI",
-        "NITI Aayog"
+        "The Ministry of Finance of the Union Government",
+        "The Monetary Policy Committee of the RBI",
+        "The Securities and Exchange Board of India",
+        "The NITI Aayog policy planning body"
       ],
       "explanation": {
         "core": "The Monetary Policy Committee (MPC) of the Reserve Bank of India decides the policy repo rate.",
@@ -2574,7 +2574,7 @@
         "All flowers are roses",
         "Some roses fade quickly",
         "No rose fades quickly",
-        "None of these conclusions must be true"
+        "None of these must be true"
       ],
       "explanation": {
         "core": "The flowers that fade quickly may be other kinds of flowers, not roses. The statements do not force any of the first three conclusions to be true.",
@@ -2655,18 +2655,18 @@
       "cognitive": "conceptual",
       "stem": "Which statement correctly distinguishes method overloading from method overriding?",
       "options": [
-        "Overloading is resolved at runtime and overriding is resolved at compile time.",
-        "Overloading uses different parameter lists in the same class and is resolved at compile time; overriding redefines a parent method in a child class and is resolved at runtime.",
-        "Overloading redefines a parent method and overriding changes a parameter list in one class.",
-        "Both are resolved only at compile time."
+        "Overloading changes a method signature in one class at compile time; overriding replaces an inherited method at runtime.",
+        "Overloading changes a method signature in one class at compile time; overriding redefines an inherited method at runtime.",
+        "Overloading redefines an inherited method at runtime; overriding changes a method signature in one class at compile time.",
+        "Overloading and overriding both resolve at runtime and differ only in the number of parameters they accept."
       ],
       "explanation": {
         "core": "Overloading is compile-time polymorphism: one class has several methods with the same name and different parameter lists. Overriding is runtime polymorphism: a child class provides its own version of a parent method with a matching signature.",
         "option_notes": [
-          "Incorrect - the timings are reversed.",
-          "Correct - overloading changes the signature and is compile-time; overriding changes behaviour through inheritance and is runtime.",
-          "Incorrect - overloading keeps the class and changes parameters; overriding redefines a parent method.",
-          "Incorrect - overriding is chosen at runtime by the actual object type."
+          "Incorrect - overloading is compile-time and overriding is runtime; this option also swaps the roles.",
+          "Correct - overloading changes the signature in one class at compile time; overriding redefines a parent method and is runtime.",
+          "Incorrect - the roles are reversed: overloading changes parameters; overriding redefines an inherited method.",
+          "Incorrect - overloading is resolved at compile time; overriding is chosen at runtime by the object type."
         ],
         "takeaway": "Overloading = compile-time, same class, different parameter list. Overriding = runtime, child class, same signature."
       },
@@ -2683,18 +2683,18 @@
       "cognitive": "conceptual",
       "stem": "Which statement best describes an abstract class compared with an interface in Java?",
       "options": [
-        "An abstract class supports multiple class inheritance and has no concrete methods.",
-        "An interface can store instance fields and constructors.",
-        "An abstract class can hold fields and concrete methods and supports single inheritance, while an interface declares a contract and can be implemented by many classes.",
-        "A class can implement only one interface at a time."
+        "An abstract class allows multiple class inheritance and contains only abstract methods without any fields.",
+        "An interface can store instance fields and constructors while supporting single class inheritance in Java.",
+        "An abstract class holds state and concrete methods with single inheritance; an interface is a contract with many implementations.",
+        "A class can implement only one interface at a time and can extend at most one abstract class in Java."
       ],
       "explanation": {
         "core": "An abstract class can contain fields, constructors and concrete methods, and a class extends only one abstract class. An interface defines a contract that a class can implement along with other interfaces.",
         "option_notes": [
-          "Incorrect - Java classes extend only one class and abstract classes may contain concrete methods.",
-          "Incorrect - interfaces cannot hold instance state or constructors in Java.",
+          "Incorrect - Java classes extend only one class and abstract classes may contain concrete methods and fields.",
+          "Incorrect - interfaces cannot hold instance fields or constructors in Java.",
           "Correct - shared state and code belong in one abstract class; a contract can be implemented from multiple interfaces.",
-          "Incorrect - a class can implement multiple interfaces."
+          "Incorrect - a class can implement multiple interfaces and extend one abstract class."
         ],
         "takeaway": "Use an abstract class for shared state and code; use an interface for a capability that many unrelated classes may implement."
       },
@@ -2711,17 +2711,17 @@
       "cognitive": "conceptual",
       "stem": "Why does Java not allow multiple inheritance of classes?",
       "options": [
-        "Interfaces cannot contain methods",
-        "To avoid the diamond problem where two parent paths provide conflicting members",
-        "Classes cannot contain constructors",
-        "Garbage collection becomes impossible"
+        "Interfaces cannot declare methods or default implementations in Java.",
+        "To avoid ambiguous inherited members from two parent paths in a diamond hierarchy",
+        "Classes cannot contain constructors or instance fields in Java.",
+        "Garbage collection becomes impossible when a class inherits from two parents."
       ],
       "explanation": {
         "core": "If a class could inherit from two classes that share a common ancestor, the same method or field could come through both paths and create ambiguity. Java avoids this diamond problem by allowing only one superclass, while multiple interfaces are allowed.",
         "option_notes": [
-          "Incorrect - interfaces can declare methods and default methods.",
+          "Incorrect - interfaces can declare abstract and default methods.",
           "Correct - the diamond problem creates ambiguity about which inherited member applies.",
-          "Incorrect - constructors are normal members of Java classes.",
+          "Incorrect - constructors and instance fields are normal members of Java classes.",
           "Incorrect - garbage collection is unrelated to class inheritance."
         ],
         "takeaway": "Java allows multiple interface implementation but only one class superclass to avoid the diamond problem."
@@ -2907,10 +2907,10 @@
       "cognitive": "application",
       "stem": "Which approach finds the first non-repeating character in a string in O(n) time?",
       "options": [
-        "Sort the characters and scan once",
-        "Count character frequencies in a hash map, then scan the string in order",
-        "Compare every pair of characters",
-        "Reverse the string and compare the two halves"
+        "Sort the characters, then scan the sorted string once",
+        "Count character frequencies, then scan the string in order",
+        "Compare every pair of characters to detect unique ones",
+        "Reverse the string and compare the two halves repeatedly"
       ],
       "explanation": {
         "core": "First count how many times each character appears in a hash map during one pass, then scan the string from left to right and return the first character whose count is 1. Both passes are linear.",
@@ -2991,10 +2991,10 @@
       "cognitive": "conceptual",
       "stem": "When is a database index on a column usually NOT used by a query?",
       "options": [
-        "The query filters with an equality condition on that column",
-        "The query returns a small number of matching rows",
-        "The query applies a function such as UPPER to that column in the WHERE clause",
-        "The query orders results by that column"
+        "The query filters the column with an equality condition",
+        "The query returns only a small number of matching rows",
+        "The query wraps the column in a function inside WHERE",
+        "The query sorts the result by the indexed column"
       ],
       "explanation": {
         "core": "A normal index on a column stores that column's original values. Applying a function to the column in the WHERE clause prevents a simple index lookup unless a matching function-based index exists, so most databases fall back to a full scan.",
@@ -3019,10 +3019,10 @@
       "cognitive": "recall",
       "stem": "In C, what is a dangling pointer?",
       "options": [
-        "A pointer that is set to NULL",
-        "A pointer that still refers to memory that has been freed or gone out of scope",
+        "A pointer that has been explicitly set to NULL",
+        "A pointer that refers to memory that has been freed",
         "A pointer that points to the first element of an array",
-        "A pointer that stores an integer value"
+        "A pointer that stores an address as an integer value"
       ],
       "explanation": {
         "core": "A dangling pointer keeps the address of memory after that memory has been released, such as after free() or after a local variable leaves scope. Using it causes undefined behaviour.",
@@ -3030,7 +3030,7 @@
           "Incorrect - a NULL pointer explicitly does not point to any object.",
           "Correct - a dangling pointer refers to freed or out-of-scope memory.",
           "Incorrect - pointing to the first array element is normal and valid while the array lives.",
-          "Incorrect - storing an integer value describes a pointer in a C context only when valid, not dangling."
+          "Incorrect - storing an address as an integer is unrelated to dangling memory."
         ],
         "takeaway": "Set a pointer to NULL after freeing its memory and never return the address of a local variable."
       },

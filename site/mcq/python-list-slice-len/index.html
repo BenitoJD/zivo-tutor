@@ -291,7 +291,7 @@
           "text": "What does len([1, 2, 3][1:]) return in Python?\n\nprint(len([1, 2, 3][1:]))",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "B. 2. The slice [1:] drops the first element, leaving [2, 3], whose length is 2. list[k:] keeps elements from index k to the end."
+            "text": "B - 2. The slice [1:] drops the first element, leaving [2, 3], whose length is 2.. list[k:] keeps elements from index k to the end."
           },
           "suggestedAnswer": [
             {
@@ -362,7 +362,7 @@
     <div class="wrap">
       <article class="blog-article mcq-article">
 <section class="mcq-reading-passage" aria-labelledby="reading-passage-title"><p class="kicker">Read this first</p><h2 id="reading-passage-title">Reading passage</h2><p class="mcq-passage-text">A Python list slice uses start and stop indices, and the start index is included. In the expression [1, 2, 3][1:], the slice begins at index 1, which holds 2, and keeps every element after it. The result is the list [2, 3]. Its length is 2.</p><p class="mcq-passage-source">Based on: <a href="../source/python-fundamentals-types-control-flow/">Python Fundamentals: Types, Functions and Output</a></p></section>
-      <section class="mcq-quiz-card" id="quiz" data-mcq="python-list-slice-len" data-answer="1" data-correct-letter="B" data-correct-text="2" data-core="The slice [1:] drops the first element, leaving [2, 3], whose length is 2." aria-labelledby="quiz-title">
+      <section class="mcq-quiz-card" id="quiz" data-mcq="python-list-slice-len" data-answer-kind="single" data-answer="1" data-correct-letter="B" data-correct-text="2" data-core="The slice [1:] drops the first element, leaving [2, 3], whose length is 2." aria-labelledby="quiz-title">
         <div class="mcq-quiz-head">
           <p class="kicker" id="quiz-title">Test yourself</p>
           <span class="mcq-quiz-meta">Choose one answer</span>
@@ -370,11 +370,12 @@
         <p class="mcq-quiz-stem">What does len([1, 2, 3][1:]) return in Python?</p>
 <figure class="mcq-code-figure"><pre class="mcq-code"><code>print(len([1, 2, 3][1:]))</code></pre><figcaption>Python</figcaption></figure>
         <div class="mcq-options" role="group" aria-label="Answer options">
-          <button type="button" class="mcq-option" data-index="0" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">A</span><span class="mcq-option-text">1</span></button>
-          <button type="button" class="mcq-option" data-index="1" data-correct="true"><span class="mcq-option-letter" aria-hidden="true">B</span><span class="mcq-option-text">2</span></button>
-          <button type="button" class="mcq-option" data-index="2" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">C</span><span class="mcq-option-text">3</span></button>
-          <button type="button" class="mcq-option" data-index="3" data-correct="false"><span class="mcq-option-letter" aria-hidden="true">D</span><span class="mcq-option-text">0</span></button>
+          <button type="button" class="mcq-option" data-index="0" data-correct="false" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">A</span><span class="mcq-option-text">1</span></button>
+          <button type="button" class="mcq-option" data-index="1" data-correct="true" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">B</span><span class="mcq-option-text">2</span></button>
+          <button type="button" class="mcq-option" data-index="2" data-correct="false" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">C</span><span class="mcq-option-text">3</span></button>
+          <button type="button" class="mcq-option" data-index="3" data-correct="false" aria-pressed="false"><span class="mcq-option-letter" aria-hidden="true">D</span><span class="mcq-option-text">0</span></button>
         </div>
+
         <p class="mcq-quiz-hint">Pick an option to check your answer. The full explanation is below too.</p>
         <div class="mcq-quiz-feedback" role="status" aria-live="polite" hidden></div>
       </section>
@@ -432,7 +433,7 @@
             <span class="blog-card-body">
               <span class="blog-card-meta"><span class="blog-chip">Python Fundamentals</span><span>Medium MCQ</span></span>
               <h3>What is the output of the following Python code?</h3>
-              <p>Answer: [1] / [1, 2]. A default list argument is created once when the function is defined, so both calls share the same list. The first prints...</p>
+              <p>Answer: B - [1] [1, 2]. A default list argument is created once when the function is defined, so both calls share the same list. The first prints...</p>
               <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
             </span>
           </a>
@@ -443,7 +444,7 @@
             <span class="blog-card-body">
               <span class="blog-card-meta"><span class="blog-chip">Python Fundamentals</span><span>Easy MCQ</span></span>
               <h3>Which of the following Python types is immutable?</h3>
-              <p>Answer: tuple. A tuple cannot be changed after it is created; lists, dictionaries and sets are mutable.</p>
+              <p>Answer: D - tuple. A tuple cannot be changed after it is created; lists, dictionaries and sets are mutable.</p>
               <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
             </span>
           </a>
@@ -454,7 +455,7 @@
             <span class="blog-card-body">
               <span class="blog-card-meta"><span class="blog-chip">Code Debugging</span><span>Medium MCQ</span></span>
               <h3>This function should return the last item of a non-empty list. Which line must change?</h3>
-              <p>Answer: Line 2 only. Line 2 uses items[len(items)], which is one index past the end and raises IndexError. It should return items[len(items) - 1]...</p>
+              <p>Answer: B - Line 2 only. Line 2 uses items[len(items)], which is one index past the end and raises IndexError. It should return items[len(items)...</p>
               <span class="blog-card-more">Read the explainer <span aria-hidden="true">-&gt;</span></span>
             </span>
           </a>

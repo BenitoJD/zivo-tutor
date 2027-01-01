@@ -349,7 +349,10 @@ class StandaloneGateTests(unittest.TestCase):
             question="What does photosynthesis convert light energy into?",
             options=["Chemical energy", "Sound energy", "Nuclear energy", "Kinetic energy"],
             answer=0,
-            explanation="Photosynthesis converts light energy into chemical energy in chloroplasts.",
+            explanation=(
+                "Photosynthesis converts light energy into chemical energy in chloroplasts, while sound, "
+                "nuclear and kinetic energy are other energy forms that are not converted."
+            ),
             source_quote="Photosynthesis converts light energy into chemical energy in chloroplasts.",
         )
         self.assertIsNotNone(catalog_supply._prepare_catalog_item(clean, doc=doc, chunk=chunk, profile=profile))

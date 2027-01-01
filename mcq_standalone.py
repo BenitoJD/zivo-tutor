@@ -312,7 +312,7 @@ def standalone_issue(text: Any, *, role: str = "stem",
     """Return a short reason code when text depends on unseen material, else None."""
     raw = re.sub(r"\s+", " ", str(text if text is not None else "")).strip()
     if not raw:
-        return "empty"
+        return None if str(role or "").strip().lower() == "explanation" else "empty"
     artifact = text_artifact_issue(raw, role=role)
     if artifact:
         return artifact

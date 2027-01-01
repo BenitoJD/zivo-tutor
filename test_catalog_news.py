@@ -48,7 +48,11 @@ VALID_ITEM = {
     "question": "How much new solar capacity does the Union Cabinet approved renewable energy scheme add?",
     "options": ["100 megawatts", "500 megawatts", "1,000 megawatts", "5,000 megawatts"],
     "answer": 1,
-    "explanation": "The scheme adds 500 megawatts of solar capacity across three states and offers rooftop subsidies.",
+    "explanation": (
+        "The scheme adds 500 megawatts of solar capacity across three states and offers rooftop "
+        "subsidies, while 100 megawatts, 1,000 megawatts and 5,000 megawatts are other capacity "
+        "figures that do not match the scheme."
+    ),
     "topic": "Daily Current Affairs",
     "difficulty": "medium",
     "question_format": "single_best",
@@ -444,12 +448,26 @@ class CatalogNewsTests(unittest.TestCase):
             ):
                 pid, _fmt, cog, diff, text = match.groups()
                 text = text.strip()
+                words = text.split()
+                avg = max(4, len(text) // max(1, len(words)))
+                filler_x = " ".join("fx%02d%s" % (i, "x" * max(0, avg - 4)) for i in range(len(words) + 1))
+                filler_y = " ".join("fy%02d%s" % (i, "y" * max(0, avg - 4)) for i in range(len(words) + 1))
+                filler_z = " ".join("fz%02d%s" % (i, "z" * max(0, avg - 4)) for i in range(len(words) + 1))
+                options = [
+                    text,
+                    "A different unsupported claim about %s." % filler_x,
+                    "Another unrelated claim about %s." % filler_y,
+                    "A made-up detail about %s." % filler_z,
+                ]
                 items.append({
                     "point_id": pid,
                     "question": "Which option restates this fact: %s" % text,
-                    "options": [text, "A different unsupported claim.", "Another unrelated claim.", "A made-up detail."],
+                    "options": options,
                     "answer": 0,
-                    "explanation": "The stated fact is correct; the other options are unsupported and incorrect.",
+                    "explanation": (
+                        "%s The different, unrelated and made-up claims are incorrect and do not "
+                        "match the stated fact." % text
+                    ),
                     "topic": "Daily Current Affairs",
                     "difficulty": diff,
                     "question_format": "single_best",

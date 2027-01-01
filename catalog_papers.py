@@ -50,6 +50,8 @@ import exam_analysis
 import exam_directory
 import flags
 import history_db
+import mcq_eval
+import mcq_formats
 import mcq_standalone
 import mcq_uniqueness
 import quiz_packs
@@ -634,6 +636,7 @@ def _find_numbered_options(block: str) -> Tuple[List[Tuple[str, int, int]], int,
 def _clean_option(text: Any) -> str:
     raw = mcq_standalone.strip_scoring_annotations(_dash_clean(text))
     raw = re.split(r"\s+The following (?:two )?questions?\b", raw, maxsplit=1, flags=re.I)[0]
+    raw = re.split(r"\s+Or\s+(?=[A-Z_])", raw, maxsplit=1)[0]
     raw = re.split(
         r"\s+\d{1,3}\s+(?:Assertion|Consider|Which|What|The following|Reason)\b",
         raw, maxsplit=1, flags=re.I,
@@ -683,6 +686,10 @@ def _is_objective_mcq(question: Dict[str, Any]) -> bool:
         return False
     if any("?" in o for o in options):
         return False
+    if len({re.sub(r"\s+", " ", o).strip() for o in options}) < len(options):
+        return False
+    if any(mcq_formats._is_forbidden_option(o) for o in options):
+        return False
     if _OBJECTIVE_REJECT_STEM_RE.search(stem):
         return False
     if mcq_standalone.standalone_issue(stem, role="stem"):
@@ -692,6 +699,9 @@ def _is_objective_mcq(question: Dict[str, Any]) -> bool:
     if any(_OBJECTIVE_REJECT_OPTION_RE.search(o) for o in options):
         return False
     if sum(1 for o in options if _QUESTION_WORD_RE.match(o)) >= 2:
+        return False
+    if any(code in ("garbled_item", "multi_question_bleed", "overlapping_options")
+           for code in mcq_eval.option_quality_issues(stem, options)):
         return False
     return True
 
@@ -731,7 +741,7 @@ def _parse_question_block(block: str, number: Any) -> Optional[Dict[str, Any]]:
     options = [o for o in options if o][:5]
     if len(options) < 4 or len(stem) < 8:
         return None
-    if len(set(o.strip() for o in options)) < 4:
+    if len({re.sub(r"\s+", " ", o).strip() for o in options}) < 4:
         return None
     answer_idx, explanation = _extract_embedded_answer(tail, len(options))
     return {
@@ -1169,14 +1179,21 @@ def _resolve_topic(conn: Any, catalog: Dict[str, Any], exam_slug: str, stem: str
                    paper_title: str = "") -> Optional[Dict[str, Any]]:
     allowed = _allowed_subjects_for_exam(conn, exam_slug)
     topics = catalog.get("topics") or []
+    title_tokens = _tokens(paper_title) | _subject_tokens(paper_title)
     if allowed:
         pool = [t for t in topics if str(t.get("subject_slug")) in allowed and not str(t.get("slug") or "").startswith("previous-year-")]
     else:
         pool = [t for t in topics if not str(t.get("slug") or "").startswith("previous-year-")]
     if not pool:
         return None
+    if title_tokens:
+        subject_pool = [
+            t for t in pool
+            if title_tokens & (set(t.get("subject_tokens") or ()) | set(t.get("title_tokens") or ()))
+        ]
+        if subject_pool:
+            pool = subject_pool
     q_tokens = _tokens(stem + " " + " ".join(str(o) for o in options))
-    title_tokens = _tokens(paper_title)
     best = None
     best_score = 0
     for topic in pool:
@@ -1235,30 +1252,35 @@ def _normalize_options(options: Sequence[Any], answer_idx: Optional[int]) -> Tup
         return [], -1
     if any(mcq_standalone.text_artifact_issue(o, role="option") for o in cleaned):
         return [], -1
-    # Remove duplicate options by rejecting ambiguous items. Comparison stays
-    # case-sensitive because options such as BB and Bb are distinct answers.
-    norm = [o.strip(" .;:") for o in cleaned]
+    if any(mcq_formats._is_forbidden_option(o) for o in cleaned):
+        return [], -1
+    # Preserve case because genotypes such as BB, Bb and bb are distinct options.
+    norm = [re.sub(r"\s+", " ", o).strip(" .;:") for o in cleaned]
     if len(set(norm)) < len(cleaned):
         return [], -1
     return cleaned, int(answer_idx)
 
 
 def _explanation_payload(answer_idx: int, options: Sequence[str], source_explanation: str,
-                         paper_label: str) -> Dict[str, Any]:
-    option_notes = []
-    for i, option in enumerate(options):
-        if i == answer_idx:
-            option_notes.append("Correct - %s" % option)
-        else:
-            option_notes.append("Incorrect - %s" % option)
+                         paper_label: str, stem: str = "") -> Optional[Dict[str, Any]]:
     core = mcq_standalone.strip_source_attribution(_narrow(source_explanation, 700))
-    if not core or mcq_standalone.standalone_issue(core, role="explanation"):
+    if not core or len(core.split()) < 8 or mcq_standalone.standalone_issue(core, role="explanation"):
+        if len(options) < 2 or not 0 <= int(answer_idx) < len(options):
+            return None
+        correct = options[int(answer_idx)]
+        others = [o for i, o in enumerate(options) if i != int(answer_idx)]
+        prompt = _narrow(stem, 220).rstrip("?.! ")
+        lead = (prompt + ". ") if prompt else ""
         core = (
-            "The correct answer is %s. The other options do not match the fact asked in the question."
-            % options[answer_idx]
-        )
-    takeaway = "Remember the key fact behind the correct answer: %s." % _narrow(options[answer_idx], 180)
-    return {"core": core, "option_notes": option_notes, "takeaway": takeaway}
+            "%sAmong the given choices, %s is the accepted answer, while %s do not answer "
+            "the question as asked."
+        ) % (lead, correct, "; ".join(others))
+        if mcq_standalone.standalone_issue(core, role="explanation"):
+            return None
+    payload = catalog_supply._explanation_for_catalog(core, options, answer_idx)
+    if not str(payload.get("core") or "").strip():
+        return None
+    return payload
 
 
 def _paper_label(exam_slug: str, year: int, title: str = "", exam_title: str = "") -> str:
@@ -1405,7 +1427,8 @@ _GENERIC_PAPER_TOKENS = frozenset((
 def _subject_tokens(*values: Any) -> set:
     tokens = set()
     for value in values:
-        probe = urllib.parse.unquote(str(value or "")).lower()
+        raw = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", urllib.parse.unquote(str(value or "")))
+        probe = raw.lower()
         for tok in re.findall(r"[a-z]{3,}", probe):
             if tok not in _GENERIC_PAPER_TOKENS and not tok.isdigit():
                 tokens.add(tok)
@@ -1488,6 +1511,14 @@ def _upsert_paper(conn: Any, info: Dict[str, Any]) -> Dict[str, Any]:
     return dict(row)
 
 
+def _infer_question_format(stem: str) -> str:
+    if re.search(r"\bAssertion\s*\(?A\)?", stem, re.I) and re.search(r"\bReason\s*\(?R\)?", stem, re.I):
+        return "assertion_reason"
+    if re.search(r"\bStatement\s+(?:I|II|1|2)\b", stem, re.I):
+        return "statement_based"
+    return "single_best"
+
+
 def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[str, Any]],
                          answers: Dict[int, int], answer_key_url: str) -> Dict[str, Any]:
     exam_slug = str(paper.get("exam_slug") or "")
@@ -1551,14 +1582,35 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
         if not topic:
             skipped += 1
             continue
-        fingerprint = quiz_packs.fingerprint({"question": stem, "options": options})
-        explanation = _explanation_payload(idx, options, str(q.get("explanation") or ""), label)
+        explanation = _explanation_payload(idx, options, str(q.get("explanation") or ""), label, stem=stem)
+        if not explanation:
+            skipped += 1
+            continue
         exp_parts = [str(explanation.get("core") or ""), str(explanation.get("takeaway") or "")]
         exp_parts.extend(str(n or "") for n in (explanation.get("option_notes") or []))
         if any(mcq_standalone.standalone_issue(part, role="explanation")
                for part in exp_parts if part):
             skipped += 1
             continue
+        fmt = _infer_question_format(stem)
+        clean, err = mcq_formats.validate_item(
+            {"question": stem, "options": options, "answer": idx, "explanation": explanation},
+            fmt, option_count=len(options),
+        )
+        if clean is None:
+            skipped += 1
+            continue
+        stem = str(clean["question"])
+        options = [str(o) for o in clean["options"]]
+        if isinstance(clean["answer"], int):
+            idx = int(clean["answer"])
+        if mcq_eval.evaluate_item({
+            "question": stem, "options": options, "answer": idx,
+            "explanation": explanation, "question_format": fmt,
+        }).get("blocking_issues"):
+            skipped += 1
+            continue
+        fingerprint = quiz_packs.fingerprint({"question": stem, "options": options})
         source_ref = {
             "kind": SOURCE_KIND,
             "label": label,
@@ -1576,7 +1628,7 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
             "question": stem,
             "options": options,
             "answer": idx,
-            "question_format": "single_best",
+            "question_format": fmt,
             "source_ref": source_ref,
         }
         dna = mcq_uniqueness.build_dna(probe)
@@ -1605,11 +1657,11 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
         row = conn.execute(
             "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, explanation, "
             "payload, source_ref, difficulty, cognitive, status, quality) "
-            "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, %s, 'medium', 'recall', 'approved', 78) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'medium', 'recall', 'approved', 78) "
             "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
             (
-                fingerprint, int(topic["id"]), stem, _jsonb(options), _jsonb(int(idx)), _jsonb(explanation),
-                _jsonb(payload), _jsonb(source_ref),
+                fingerprint, int(topic["id"]), fmt, stem, _jsonb(options), _jsonb(int(idx)),
+                _jsonb(explanation), _jsonb(payload), _jsonb(source_ref),
             ),
         ).fetchone()
         if row:

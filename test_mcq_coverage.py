@@ -55,8 +55,17 @@ def _point_reply(prompt, *, formats=None, option_count=4, variant="v1"):
         chosen_fmt = (formats or {}).get(pid, assigned_fmt)
         text = text.strip()
         explanation = (
-            "This fact is correct, while the other options are wrong and do not match it."
+            "%s This fact is correct, while the other options are wrong and do not match it." % text
         )
+
+        def _parallel_claim(base: str, token: str) -> str:
+            target_words = max(1, len(text.split()))
+            target_chars = max(1, len(text))
+            words = []
+            while len(words) < target_words or sum(len(w) + 1 for w in words) < target_chars:
+                words.append("%s%02d" % (token[:8], len(words)))
+            return "%s %s" % (base, " ".join(words))
+
         if variant != "v1":
             digest = hashlib.sha256(("%s:%s" % (variant, text)).encode("utf-8")).hexdigest()[:24]
             tok1, tok2, tok3 = digest[:8], digest[8:16], digest[16:24]
@@ -68,8 +77,12 @@ def _point_reply(prompt, *, formats=None, option_count=4, variant="v1"):
                 )
             else:
                 question = "Which option is accurate for claim %s %s %s?" % (tok1, tok2, tok3)
-            options = [text, "Claim one for %s" % tok1, "Claim two for %s" % tok2,
-                       "Claim three for %s" % tok3]
+            options = [
+                text,
+                _parallel_claim("Claim one for %s" % tok1, tok1),
+                _parallel_claim("Claim two for %s" % tok2, tok2),
+                _parallel_claim("Claim three for %s" % tok3, tok3),
+            ]
             answer = 0
             explanation = (
                 "%s This fact is correct, while claim one, claim two and claim three are wrong "
@@ -99,10 +112,30 @@ def _point_reply(prompt, *, formats=None, option_count=4, variant="v1"):
             answer = 0
         else:
             question = "Which option correctly states this fact: %s" % text
-            options = [text, "An unrelated claim that does not match this fact.",
-                       "A different claim that contradicts this fact.",
-                       "A made-up detail that does not fit this fact."]
+            options = [
+                text,
+                _parallel_claim("An unrelated claim that does not match this fact.", "unrelated"),
+                _parallel_claim("A different claim that contradicts this fact.", "different"),
+                _parallel_claim("A made-up detail that does not fit this fact.", "madeup"),
+            ]
             answer = 0
+        if chosen_fmt == "sentence_rearrangement":
+            words = text.rstrip(".").split()
+            size = max(1, (len(words) + 3) // 4)
+            chunks = [" ".join(words[i:i + size]) for i in range(0, len(words), size)][:4]
+            while len(chunks) < 4:
+                chunks.append("extra part %d" % (len(chunks) + 1))
+            question = (
+                "Parts of a sentence are given below in jumbled order. Arrange the parts in the "
+                "correct order to form a meaningful sentence. A. %s B. %s C. %s D. %s"
+                % tuple(chunks)
+            )
+            options = ["ABCD", "ABDC", "BACD", "DCBA"]
+            answer = 0
+            explanation = (
+                "The order ABCD forms the complete sentence: %s The other orders ABDC, BACD and "
+                "DCBA place the parts out of sequence." % text
+            )
         while len(options) < option_count:
             options.append("Another unsupported option that does not match the fact.")
         if option_count == 5:

@@ -554,6 +554,198 @@
         ],
         "ready": false
       }
+    },
+    {
+      "id": "bad_garbled_options",
+      "description": "OCR fragments, repeated digits and dangling conjunctions in options",
+      "item": {
+        "question": "Which group lists three common states of matter?",
+        "options": [
+          "Solid, liquid and",
+          "Solid, liquid and gas",
+          "Gas, plasma, energy 1 1 1",
+          "Liquid, plasma and"
+        ],
+        "answer": 1,
+        "explanation": "Solid, liquid and gas are the three common states of matter, while plasma is a fourth state and the remaining fragments are incomplete lists.",
+        "question_format": "single_best",
+        "difficulty": "easy",
+        "cognitive_level": "recall"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "garbled_item"
+        ]
+      }
+    },
+    {
+      "id": "bad_template_explanation",
+      "description": "boilerplate explanation that does not teach the fact or distractors",
+      "item": {
+        "question": "Where do the light-dependent reactions occur?",
+        "options": [
+          "Stroma",
+          "Thylakoid membranes",
+          "Cytoplasm",
+          "Mitochondria"
+        ],
+        "answer": 1,
+        "explanation": "The correct answer is Thylakoid membranes. The other options do not match the fact asked in the question.",
+        "question_format": "single_best",
+        "difficulty": "easy",
+        "cognitive_level": "recall"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "generic_explanation"
+        ]
+      }
+    },
+    {
+      "id": "bad_multi_question_bleed",
+      "description": "an option contains the next question and a blank prompt",
+      "item": {
+        "question": "Freight inward is shown in which account?",
+        "options": [
+          "Debit side of Trading",
+          "Credit side of Trading",
+          "Debit side of Profit and Loss",
+          "Or ___ is the portion of profit reserved for future?"
+        ],
+        "answer": 0,
+        "explanation": "Freight inward appears on the debit side of the Trading Account, while credit side entries and profit and loss entries record other items.",
+        "question_format": "single_best",
+        "difficulty": "easy",
+        "cognitive_level": "recall"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "multi_question_bleed"
+        ]
+      }
+    },
+    {
+      "id": "good_option_notes",
+      "description": "structured explanation with substantive option notes explains every distractor",
+      "item": {
+        "question": "Which article of the Indian Constitution guarantees equality before the law?",
+        "options": [
+          "Article 14",
+          "Article 15",
+          "Article 19",
+          "Article 21"
+        ],
+        "answer": 0,
+        "explanation": {
+          "core": "Article 14 guarantees equality before the law and equal protection of the laws within India.",
+          "option_notes": [
+            "Correct - Article 14 is the equality guarantee.",
+            "Incorrect - Article 15 prohibits discrimination on specified grounds.",
+            "Incorrect - Article 19 protects freedom of speech and other freedoms.",
+            "Incorrect - Article 21 protects life and personal liberty."
+          ],
+          "takeaway": "Article 14 is the equality guarantee."
+        },
+        "question_format": "single_best",
+        "difficulty": "easy",
+        "cognitive_level": "recall"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85,
+        "issues_exclude": [
+          "explanation_missing_distractor_analysis",
+          "generic_explanation"
+        ]
+      }
+    },
+    {
+      "id": "good_contrast_options",
+      "description": "parallel contrast options that differ in truth value are not overlapping",
+      "item": {
+        "question": "In the statement 'All engineers in the team are graduates', which option correctly states the converse and whether it must be true?",
+        "options": [
+          "All graduates in the team are engineers; it need not be true",
+          "All graduates in the team are engineers; it must be true",
+          "Some engineers in the team are graduates; it need not be true",
+          "Some graduates in the team are engineers; it must be true"
+        ],
+        "answer": 0,
+        "explanation": "The converse swaps the subject and predicate to say all graduates in the team are engineers, and it need not be true because the original statement does not require every graduate to be an engineer. Saying the converse must be true is wrong, and the options that weaken all engineers to some engineers or some graduates change the statement instead of forming its converse.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85,
+        "issues_exclude": [
+          "overlapping_options",
+          "explanation_missing_distractor_analysis"
+        ]
+      }
+    },
+    {
+      "id": "good_case_sensitive_options",
+      "description": "genotype options that differ only by letter case are distinct answers",
+      "item": {
+        "question": "In a cross between a black-furred rabbit (B) and a white-furred rabbit (b), all offspring were black-furred. What are the parent genotypes?",
+        "options": [
+          "BB X bb",
+          "Bb X Bb",
+          "Bb X bb",
+          "bb X bb"
+        ],
+        "answer": 0,
+        "explanation": "A cross of BB X bb produces only Bb black-furred offspring, while Bb X Bb can produce white offspring, Bb X bb can produce white offspring and bb X bb produces only white offspring.",
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "application"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85,
+        "issues_exclude": [
+          "overlapping_options",
+          "validation_error"
+        ]
+      }
+    },
+    {
+      "id": "bad_generic_placeholder_notes",
+      "description": "option notes use generic placeholder filler even when core text is present",
+      "item": {
+        "question": "Which molecules carry energy to the Calvin cycle?",
+        "options": [
+          "ATP and NADPH",
+          "Glucose and oxygen",
+          "Carbon dioxide and water",
+          "Chlorophyll and stroma"
+        ],
+        "answer": 0,
+        "explanation": {
+          "core": "ATP and NADPH carry energy to the Calvin cycle, while glucose and oxygen are products and carbon dioxide and water are inputs.",
+          "option_notes": [
+            "Correct - ATP and NADPH",
+            "Correct - this option is the accurate answer.",
+            "Incorrect - this option does not match the established fact.",
+            "Incorrect - this option does not match the established fact."
+          ],
+          "takeaway": "ATP and NADPH are the energy carriers."
+        },
+        "question_format": "single_best",
+        "difficulty": "easy",
+        "cognitive_level": "recall"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "generic_explanation"
+        ]
+      }
     }
   ]
 }

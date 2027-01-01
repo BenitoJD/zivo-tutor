@@ -20,6 +20,19 @@ import mcq_standalone
 OPTION_LETTERS = "ABCDE"
 _OPTION_PREFIX_RE = re.compile(r"^\s*(?:[\(\[]?[A-Ea-e][\)\].:])\s+")
 _NUMERIC_RE = re.compile(r"^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?$")
+_FORBIDDEN_OPTION_TEXTS = frozenset((
+    "all of the above", "none of the above", "all of these", "none of these",
+    "both a and b", "both a and c", "both a and d", "both b and c", "both b and d",
+    "both c and d",
+))
+_FORBIDDEN_PAIR_RE = re.compile(
+    r"^(?:both|neither)\s+(?:option\s+)?[a-d]\s+(?:and|nor)\s+(?:option\s+)?[a-d]$"
+)
+
+
+def _is_forbidden_option(option: Any) -> bool:
+    lowered = re.sub(r"\s+", " ", str(option or "").strip().casefold()).strip(" .;:")
+    return lowered in _FORBIDDEN_OPTION_TEXTS or bool(_FORBIDDEN_PAIR_RE.match(lowered))
 
 
 def _clean_text(value: Any, limit: int = 2000) -> str:
@@ -70,7 +83,7 @@ def validate_single_best(item: Dict[str, Any], *, option_count: int = 4,
     structure = mcq_standalone.item_structure_issue({"stem": question, "options": options})
     if structure:
         return None, structure
-    if len({o.casefold() for o in options}) != len(options):
+    if len({re.sub(r"\s+", " ", o).strip() for o in options}) != len(options):
         return None, "duplicate_option"
     answer = _norm_answer(item.get("answer"), len(options))
     if answer is None:
@@ -81,8 +94,7 @@ def validate_single_best(item: Dict[str, Any], *, option_count: int = 4,
     artifact = mcq_standalone.text_artifact_issue(explanation, role="explanation")
     if artifact:
         return None, artifact
-    lowered = {o.casefold().strip(" .") for o in options}
-    if "all of the above" in lowered or "none of the above" in lowered:
+    if any(_is_forbidden_option(o) for o in options):
         return None, "forbidden_option"
     return {
         "question": question,
@@ -197,7 +209,7 @@ def validate_multi_select(item: Dict[str, Any], *, option_count: int = 4,
         artifact = mcq_standalone.text_artifact_issue(option, role="option")
         if artifact:
             return None, artifact
-    if len({o.casefold() for o in options}) != len(options):
+    if len({re.sub(r"\s+", " ", o).strip() for o in options}) != len(options):
         return None, "duplicate_option"
     answer = _norm_multi_answer(item.get("answer"), len(options))
     if answer is None:
@@ -208,8 +220,7 @@ def validate_multi_select(item: Dict[str, Any], *, option_count: int = 4,
     artifact = mcq_standalone.text_artifact_issue(explanation, role="explanation")
     if artifact:
         return None, artifact
-    lowered = {o.casefold().strip(" .") for o in options}
-    if "all of the above" in lowered or "none of the above" in lowered:
+    if any(_is_forbidden_option(o) for o in options):
         return None, "forbidden_option"
     return {
         "question": question,

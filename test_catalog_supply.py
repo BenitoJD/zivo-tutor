@@ -409,6 +409,10 @@ class CatalogSupplyTests(unittest.TestCase):
             unique["question"] = "Which green pigment absorbs light energy inside chloroplasts?"
             unique["options"] = ["Chlorophyll", "Stomata", "Stroma", "Water"]
             unique["answer"] = 0
+            unique["explanation"] = (
+                "Chlorophyll absorbs light energy inside chloroplasts, while stomata are leaf pores, "
+                "the stroma is the fluid around the thylakoids and water is a reactant in photosynthesis."
+            )
             unique["source_quote"] = "Photosynthesis takes place in the chloroplasts of plant cells, where the green pigment chlorophyll absorbs light energy."
             with conn.transaction():
                 ids2, dup2 = catalog_supply._publish_items(
