@@ -13,6 +13,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import re
 
+# Reject exam-paper artifacts (marking annotations, nested option labels) in every
+# validated item, including callers that do not run the full standalone gate.
+import mcq_standalone
+
 OPTION_LETTERS = "ABCDE"
 _OPTION_PREFIX_RE = re.compile(r"^\s*(?:[\(\[]?[A-Ea-e][\)\].:])\s+")
 
@@ -49,12 +53,19 @@ def validate_single_best(item: Dict[str, Any], *, option_count: int = 4,
     question = _clean_text(item.get("question") or item.get("prompt"), max_stem)
     if not question:
         return None, "missing_question"
+    artifact = mcq_standalone.text_artifact_issue(question, role="stem")
+    if artifact:
+        return None, artifact
     raw_options = item.get("options")
     if not isinstance(raw_options, (list, tuple)) or len(raw_options) != int(option_count):
         return None, "option_count"
     options = [_norm_option(o) for o in raw_options]
     if any(not o for o in options):
         return None, "empty_option"
+    for option in options:
+        artifact = mcq_standalone.text_artifact_issue(option, role="option")
+        if artifact:
+            return None, artifact
     if len({o.casefold() for o in options}) != len(options):
         return None, "duplicate_option"
     answer = _norm_answer(item.get("answer"), len(options))
@@ -63,6 +74,9 @@ def validate_single_best(item: Dict[str, Any], *, option_count: int = 4,
     explanation = _clean_text(item.get("explanation"), max_explanation)
     if not explanation:
         return None, "missing_explanation"
+    artifact = mcq_standalone.text_artifact_issue(explanation, role="explanation")
+    if artifact:
+        return None, artifact
     lowered = {o.casefold().strip(" .") for o in options}
     if "all of the above" in lowered or "none of the above" in lowered:
         return None, "forbidden_option"
@@ -82,6 +96,43 @@ def validate_assertion_reason(item: Dict[str, Any], *, option_count: int = 4,
                                       max_explanation=max_explanation)
     if clean is None:
         return None, err
+    return clean, None
+
+
+_STEM_LETTER_LABEL_RE = re.compile(r"(?<![A-Za-z0-9])[\(\[]?([A-F])[\)\].:]\s+\S")
+_STEM_NUMBER_LABEL_RE = re.compile(r"(?<![A-Za-z0-9])[\(\[]?([1-6])[\)\].:]\s+\S")
+
+
+def validate_sentence_rearrangement(item: Dict[str, Any], *, option_count: int = 4,
+                                    max_stem: int = 1200, max_explanation: int = 1500
+                                    ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+    clean, err = validate_single_best(item, option_count=option_count, max_stem=max_stem,
+                                      max_explanation=max_explanation)
+    if clean is None:
+        return None, err
+    stem = clean["question"]
+    labels: List[str] = []
+    for match in _STEM_LETTER_LABEL_RE.finditer(stem):
+        label = match.group(1).upper()
+        if label not in labels:
+            labels.append(label)
+    numeric = False
+    if len(labels) < 3:
+        labels = []
+        numeric = True
+        for match in _STEM_NUMBER_LABEL_RE.finditer(stem):
+            label = match.group(1)
+            if label not in labels:
+                labels.append(label)
+    if len(labels) < 3:
+        return None, "sentence_rearrangement_parts"
+    label_set = set(labels)
+    for option in clean["options"]:
+        chars = re.findall(r"[0-9]", option) if numeric else re.findall(r"[A-Za-z]", option.upper())
+        if len(chars) < 3 or len(chars) != len(labels):
+            return None, "sentence_rearrangement_option"
+        if len(set(chars)) != len(chars) or not set(chars).issubset(label_set):
+            return None, "sentence_rearrangement_option"
     return clean, None
 
 
@@ -171,7 +222,7 @@ FORMAT_REGISTRY: Dict[str, FormatSpec] = {
     ),
     "sentence_rearrangement": FormatSpec(
         id="sentence_rearrangement", label="Sentence or paragraph rearrangement", enabled=True,
-        option_count_required=None, validator=validate_single_best, shuffle_options=False,
+        option_count_required=None, validator=validate_sentence_rearrangement, shuffle_options=False,
         max_stem=1200,
     ),
     "logical_puzzle": FormatSpec(

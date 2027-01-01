@@ -360,6 +360,24 @@ class CatalogVerifyTests(unittest.TestCase):
         )
         self.assertEqual(res["items"], [])
         self.assertEqual(res["rejected"][0]["reason"], "verify_wrong_answer")
+        # A pass verdict cannot bypass deterministic exam-paper artifact gates.
+        marked = dict(item, question=item["question"] + " (+2, -0.5)")
+        res = catalog_verify.apply_verify_reply(
+            json.dumps({"verifications": [_verify_entry(0, "pass", score=95)]}),
+            [marked], source_text=SOURCE_TEXT, profile=prof,
+        )
+        self.assertEqual(res["items"], [])
+        self.assertEqual(res["rejected"][0]["reason"], "verify_scoring_artifact")
+        embedded = dict(item, options=[
+            "ATP and NADPH", "Glucose and oxygen", "Carbon dioxide and water",
+            "Chlorophyll and stroma a. one b. two c. three d. four",
+        ])
+        res = catalog_verify.apply_verify_reply(
+            json.dumps({"verifications": [_verify_entry(0, "pass", score=95)]}),
+            [embedded], source_text=SOURCE_TEXT, profile=prof,
+        )
+        self.assertEqual(res["items"], [])
+        self.assertEqual(res["rejected"][0]["reason"], "verify_embedded_options")
         # Low score is rejected.
         res = catalog_verify.apply_verify_reply(
             json.dumps({"verifications": [_verify_entry(0, "pass", score=40)]}),

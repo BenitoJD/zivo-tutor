@@ -388,3 +388,47 @@ ZIVO_DATABASE_URL=postgresql:///zivo_tutor_test .venv/bin/python run_eta_schedul
 ```
 
 Production already runs these as separate `worker-io` and `scheduler` services/pods.
+
+## Exam-paper artifact gates and previous-year parser cleanup
+
+Catalog items from every source now pass one deterministic exam-artifact gate
+before publish and during review, verification, repair and legacy quality audit.
+`mcq_standalone.py` defines `text_artifact_issue`, `strip_scoring_annotations` and
+`item_artifact_issue`; `mcq_formats.py` calls the same checks from its shared
+validators.
+
+- Rejected stem, option and explanation artifacts: scoring metadata such as
+  `(+2, -0.5)`, `(+2, -2/3)`, `(+2/-0.5)`, `(2 marks)`, `[1 mark]` and
+  `Marks: 4` (code `scoring_artifact`).
+- Rejected option structure: a nested option-label run such as
+  `a. aecdb b. ecdba c. adebc d. edcba` inside one option (code
+  `embedded_options`).
+- `sentence_rearrangement` validates that the stem prints the labelled sentence
+  parts and that every option is a pure ordering code over those labels with no
+  repeated or unknown labels.
+- The gates run in `mcq_formats.validate_item`, `mcq_studio.parse_chunk_reply`
+  (including option self-containment), `mcq_studio.apply_review_reply` pass,
+  `catalog_supply._item_is_standalone`, `catalog_verify.apply_verify_reply`
+  pass and fix (with `scoring_artifact`, `embedded_options` and `format_error`
+  in `CRITICAL_ISSUES`), `catalog_repair.validate_fixed_item` and dismiss, and
+  `catalog_papers._is_objective_mcq`, `_normalize_options` and
+  `_publish_paper_items` including pending answer-key publishes.
+- `catalog_papers.py` strips scoring annotations during text normalization and
+  parsing, enumerates every sequential option-marker run and selects the
+  trailing answer-choice group. Sentence parts labelled A-E therefore stay in
+  the stem while the inline `a. ... b. ... c. ... d. ...` choices become the
+  four real options, with the answer key mapped to the ordering option.
+- Topic resolution detects English/verbal, reasoning and numerical CSAT cues
+  and routes those questions to `verbal-ability`, `reasoning` or `mathematics`
+  fallback topics instead of the first subject in the pool. `infer_exam`
+  recognises CSAT and Paper II papers, and `upsc-cse-prelims` lists the CSAT
+  subjects in both `exam_directory.py` and `catalog_seed.json`.
+- The legacy quality audit (`catalog_quality.py`) query now pre-filters stem,
+  option and explanation text for scoring tags and option-marker runs, and
+  prioritises those candidates. Scoring-only marks are stripped deterministically
+  with a `catalog.item_revisions` row; embedded option runs are quarantined and
+  queued to report triage repair. Report notes and the repair, review,
+  verification and authoring prompts all describe these defects.
+- Report notes and the repair, review, verification and authoring prompts all
+  describe these defects, and deploy verification asserts the two structural
+  gates are live on the production app container.

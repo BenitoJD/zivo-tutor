@@ -270,6 +270,68 @@ class ParserTests(unittest.TestCase):
         self.assertEqual([q["number"] for q in qs], [16])
         self.assertEqual(qs[0]["options"], ["Insulin", "Auxin", "Thyroxine", "Adrenaline"])
 
+    def test_scoring_mark_is_stripped_and_sentence_parts_stay_in_stem(self):
+        text = (
+            "1. Parts of a sentence are given below in jumbled order. Arrange the parts in "
+            "(+2, -0.5) the correct order to form a meaningful sentence:\n"
+            "A. throughout the past century\n"
+            "B. the use of animal research\n"
+            "C. and it continues to be used to understand many diseases\n"
+            "D. has been of considerable importance\n"
+            "E. in the field of scientific and medical advancements\n"
+            "a. aecdb b. ecdba c. adebc d. edcba\n"
+            "Ans. (b)\n"
+        )
+        qs = cp.parse_questions_from_text(text)
+        self.assertEqual(len(qs), 1)
+        question = qs[0]
+        self.assertNotIn("(+2, -0.5)", question["stem"])
+        self.assertIn("Arrange the parts in the correct order", question["stem"])
+        self.assertIn("throughout the past century", question["stem"])
+        self.assertIn("scientific and medical advancements", question["stem"])
+        self.assertEqual(question["options"], ["aecdb", "ecdba", "adebc", "edcba"])
+        self.assertEqual(question["answer_idx"], 1)
+        self.assertTrue(cp._is_objective_mcq({"stem": question["stem"], "options": question["options"]}))
+
+    def test_scoring_mark_variants_are_stripped_without_touching_numeric_options(self):
+        text = (
+            "1. Simplify the expression (+2, -2/3) and choose the value (2 marks):\n"
+            "A. 4\n"
+            "B. (2, 3)\n"
+            "C. CO2\n"
+            "D. BB X bb\n"
+            "Answer: A\n"
+            "2. Find the value [1 mark] of the expression shown.\n"
+            "A. 1\n"
+            "B. 2\n"
+            "C. 3\n"
+            "D. 4\n"
+            "Answer: B\n"
+        )
+        qs = cp.parse_questions_from_text(text)
+        self.assertEqual(len(qs), 2)
+        self.assertNotIn("+2", qs[0]["stem"])
+        self.assertNotIn("2 marks", qs[0]["stem"])
+        self.assertIn("Simplify the expression", qs[0]["stem"])
+        self.assertEqual(qs[0]["options"], ["4", "(2, 3)", "CO2", "BB X bb"])
+        self.assertNotIn("[1 mark]", qs[1]["stem"])
+        self.assertIn("Find the value", qs[1]["stem"])
+
+    def test_malformed_options_with_embedded_labels_are_rejected(self):
+        question = {
+            "stem": "Arrange the parts in the correct order to form a meaningful sentence.",
+            "options": [
+                "throughout the past century",
+                "the use of animal research",
+                "and it continues to be used",
+                "in the field of scientific and medical advancements a. aecdb b. ecdba c. adebc d. edcba",
+            ],
+        }
+        self.assertFalse(cp._is_objective_mcq(question))
+        options, idx = cp._normalize_options(question["options"], 0)
+        self.assertEqual(options, [])
+        self.assertEqual(idx, -1)
+
 
 class UrlAndDiscoveryTests(unittest.TestCase):
     def test_url_filters_and_trust(self):
@@ -292,6 +354,9 @@ class UrlAndDiscoveryTests(unittest.TestCase):
         self.assertEqual(cp.infer_exam("CBSE Class 10 Science paper", "", ""), "cbse-class-10")
         self.assertEqual(cp.infer_exam("CBSE Board Science paper", "", ""), "school-boards")
         self.assertEqual(cp.infer_exam("UPSC CSE Prelims 2024 GS Paper I", "", ""), "upsc-cse-prelims")
+        self.assertEqual(cp.infer_exam("UPSC Civil Services Prelims 2024 CSAT Paper II", "", ""), "upsc-csat")
+        self.assertEqual(cp.infer_exam("UPSC Civil Services Preliminary Examination 2024 Paper II", "", ""),
+                         "upsc-csat")
         self.assertEqual(cp.infer_exam("JEE Main 2024 session 1", "", ""), "jee-main")
         self.assertEqual(cp.infer_exam("UPPSC PCS 2024 paper", "", ""), "uppsc")
         self.assertEqual(cp.infer_exam("A random material page", "", ""), "")
@@ -454,6 +519,50 @@ class CrawlerPipelineTests(unittest.TestCase):
         self.assertEqual(stats["status"], "published")
         self.assertEqual(int(stats["item_count"]), 4)
 
+    def test_verbal_sentence_rearrangement_paper_publishes_four_code_options(self):
+        url = "https://upsc.gov.in/sites/default/files/upsc-prelims-2024-paper.pdf"
+        text = (
+            "UPSC Civil Services Prelims 2024\n"
+            "1. Parts of a sentence are given below in jumbled order. Arrange the parts in "
+            "(+2, -0.5) the correct order to form a meaningful sentence:\n"
+            "A. throughout the past century\n"
+            "B. the use of animal research\n"
+            "C. and it continues to be used to understand many diseases\n"
+            "D. has been of considerable importance\n"
+            "E. in the field of scientific and medical advancements\n"
+            "a. aecdb b. ecdba c. adebc d. edcba\n"
+            "Ans. (b)\n"
+        )
+        docs = {url: {"title": "UPSC Civil Services Prelims 2024 previous year paper", "text": text}}
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute("DELETE FROM catalog.paper_queries")
+                conn.execute("DELETE FROM catalog.paper_sources")
+                cp._enqueue_source(conn, url, kind="paper", exam_slug="upsc-cse-prelims",
+                                   year=2024, title="UPSC Civil Services Prelims 2024 paper")
+        cp.run_cycle(search_fn=lambda q, count=8: [], fetch_fn=_fake_fetch_factory(docs),
+                     query_limit=0, link_limit=1)
+        with history_db._raw_connect("public") as conn:
+            items = [dict(r) for r in conn.execute(
+                "SELECT stem, options, answer_idx, topic_id FROM catalog.items "
+                "WHERE source_ref->>'kind' = 'previous_year' ORDER BY id"
+            ).fetchall()]
+        self.assertEqual(len(items), 1)
+        item = items[0]
+        self.assertEqual(item["options"], ["aecdb", "ecdba", "adebc", "edcba"])
+        self.assertEqual(int(item["answer_idx"]), 1)
+        self.assertNotIn("(+2, -0.5)", item["stem"])
+        self.assertIn("throughout the past century", item["stem"])
+        self.assertIn("scientific and medical advancements", item["stem"])
+        with history_db._raw_connect("public") as conn:
+            topic = dict(conn.execute(
+                "SELECT t.slug, s.slug AS subject_slug FROM catalog.topics t "
+                "JOIN catalog.subjects s ON s.id = t.subject_id WHERE t.id = %s",
+                (int(item["topic_id"]),),
+            ).fetchone())
+        self.assertEqual(topic["subject_slug"], "verbal-ability")
+        self.assertEqual(topic["slug"], "previous-year-verbal-ability")
+
     def test_needs_key_then_separate_answer_key_publishes(self):
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
@@ -562,6 +671,32 @@ class CrawlerPipelineTests(unittest.TestCase):
         from eta.registry import get_handler
 
         self.assertIsNotNone(get_handler(cp.NODE_PAPERS_REFRESH))
+
+    def test_verbal_question_routes_to_verbal_ability_not_polity(self):
+        stem = (
+            "Parts of a sentence are given below in jumbled order. Arrange the parts in "
+            "the correct order to form a meaningful sentence: A. throughout the past century "
+            "B. the use of animal research C. and it continues to be used to understand many "
+            "diseases D. has been of considerable importance E. in the field of scientific and "
+            "medical advancements"
+        )
+        options = ["aecdb", "ecdba", "adebc", "edcba"]
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                catalog = cp._load_topic_catalog(conn)
+                topic = cp._resolve_topic(
+                    conn, catalog, "upsc-cse-prelims", stem, options,
+                    "UPSC Civil Services Prelims previous year paper",
+                )
+        self.assertIsNotNone(topic)
+        self.assertEqual(topic["subject_slug"], "verbal-ability")
+        self.assertEqual(topic["slug"], "previous-year-verbal-ability")
+        self.assertEqual(topic["title"], "Verbal Ability Previous Year Questions")
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                self.assertIsNone(conn.execute(
+                    "SELECT 1 AS hit FROM catalog.topics WHERE slug = 'previous-year-polity'"
+                ).fetchone())
 
 
 class PreviousYearShelfTests(unittest.TestCase):

@@ -55,6 +55,9 @@ CRITICAL_ISSUES = frozenset((
     "explanation_wrong",
     "explanation_mismatch",
     "arithmetic_error",
+    "scoring_artifact",
+    "embedded_options",
+    "format_error",
     "ambiguous_stem",
     "incomplete_item",
 ))
@@ -103,7 +106,13 @@ MCQ_VERIFY_SYSTEM = (
     "5. Options quality: four or the requested number of options, parallel in grammar and "
     "length, plausible distractors, no joke or all/none options, no answer clue or logical "
     "overlap that gives the answer away. Use weak_distractor or option_clue when needed.\n"
-    "6. Evidence rule: rely on SOURCE and WEB EVIDENCE first. If they are silent, use only "
+    "6. Exam-paper artifacts: stems, options, passages and explanations must contain no "
+    "scoring metadata such as (+2, -0.5), (2 marks) or Marks: 2, no question-paper instructions "
+    "or section headings, and no nested option list or option labels inside one option. For "
+    "sentence rearrangement, every labelled sentence part stays in the stem and each option "
+    "is a pure ordering code of those labels. Use scoring_artifact, embedded_options, "
+    "format_error or incomplete_item when these appear.\n"
+    "7. Evidence rule: rely on SOURCE and WEB EVIDENCE first. If they are silent, use only "
     "reliable textbook-level subject knowledge. When evidence contradicts the item, or the item "
     "cannot be verified reliably, never pass it. Never invent citations, dates, names, numbers "
     "or URLs.\n\n"
@@ -423,6 +432,15 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
                 continue
             if score < floor:
                 rejected.append(dict(base_reject, reason="verify_low_score"))
+                continue
+            artifact = mcq_standalone.item_artifact_issue(item)
+            if artifact:
+                code = artifact.split(":")[-1]
+                issue_list = list(issues)
+                if code not in issue_list:
+                    issue_list.append(code)
+                rejected.append(dict(base_reject, issues=issue_list,
+                                     reason="verify_%s" % code))
                 continue
             kept = json.loads(json.dumps(item, ensure_ascii=False))
             fp = str(kept.get("fingerprint") or quiz_packs.fingerprint(

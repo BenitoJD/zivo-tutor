@@ -79,6 +79,10 @@ MCQ_REPAIR_SYSTEM = (
     "sees the item's own reading passage above the stem and options, so choose fix and put the "
     "facts needed to answer into the corrected passage while keeping the stem, options and "
     "explanation free of unseen-source references.\n"
+    "- Exam-paper artifacts are also defects: scoring tags such as (+2, -0.5), (2 marks) or "
+    "Marks: 2 in the stem, options or explanation, option labels or a nested option list inside "
+    "one option, or sentence rearrangement parts misplaced into the options. Remove them in the "
+    "corrected item and keep labelled sentence parts in the stem with pure ordering-code options.\n"
     "- " + mcq_standalone.PASSAGE_FIRST_RULE + "\n"
     "- A fixed item must keep the same option count, have exactly one clearly correct option and set "
     "answer to its zero-based index. Keep existing options in place when possible.\n"
@@ -310,8 +314,8 @@ def build_repair_prompt(item: Dict[str, Any], report: Dict[str, Any], context: D
         "TASK: You are Zivo's MCQ repair agent. A learner or an automated completeness audit reported the catalog question below.",
         "Verify the report against the item and the supplied evidence, then choose one action: fix, dismiss or retire.",
         "DECISION RULES:",
-        "- choose \"fix\" when the item is flawed in a way you can correct (wrong answer key, multiple correct options, wrong explanation, ambiguous stem, typo, missing correct option, a distractor that is also correct, or a stem or explanation that refers to a source, passage, book, extract or other unseen material).",
-        "- choose \"dismiss\" only when the current item is already correct and unambiguous and the report is mistaken. Never dismiss an item whose stem or explanation mentions a source, passage, book, extract or other material the learner cannot see.",
+        "- choose \"fix\" when the item is flawed in a way you can correct (wrong answer key, multiple correct options, wrong explanation, ambiguous stem, typo, missing correct option, a distractor that is also correct, scoring marks or nested option labels in the text, or a stem or explanation that refers to a source, passage, book, extract or other unseen material).",
+        "- choose \"dismiss\" only when the current item is already correct and unambiguous and the report is mistaken. Never dismiss an item whose stem or explanation mentions a source, passage, book, extract or other material the learner cannot see, or that contains scoring marks or nested option labels.",
         "- choose \"retire\" when the item cannot be repaired reliably, is outdated, off topic, inappropriate, or duplicates another item.",
         "- Every fixed item must carry its own reading passage (60 to 120 words) rewritten from the EVIDENCE that supplies every fact needed to answer that item. The learner sees that passage above the fixed stem and options, never the EVIDENCE passages. Keep the fixed stem, options and explanation free of source, text, book, reference book, chapter, article, extract, document or material references, and keep data or code in the stem when the format needs it.",
         "- For \"fix\": return the COMPLETE corrected item in \"fixed\" with a corrected reading passage and the same number of options as the current item. Keep the existing options in the same order when possible and fix wrong text in place. Use exactly one clearly correct option and set answer to its zero-based index.",
@@ -422,7 +426,10 @@ def validate_fixed_item(
         option_count=option_count,
     )
     if clean is None:
-        raise RepairError("corrected item failed validation: %s" % (err or "invalid_item"), code="invalid_fixed_item")
+        err_code = "embedded_options" if err == "embedded_options" else (
+            "scoring_artifact" if err == "scoring_artifact" else "invalid_fixed_item"
+        )
+        raise RepairError("corrected item failed validation: %s" % (err or "invalid_item"), code=err_code)
     question = str(clean["question"])
     options = [str(o) for o in clean["options"]]
     answer = int(clean["answer"])

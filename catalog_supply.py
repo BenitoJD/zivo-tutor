@@ -955,6 +955,8 @@ def _explanation_is_standalone(payload: Any, fmt: str) -> bool:
 
 
 def _item_is_standalone(item: Dict[str, Any], fmt: str) -> bool:
+    if mcq_standalone.item_artifact_issue(item):
+        return False
     stem = str(item.get("stem") or item.get("question") or "")
     if mcq_standalone.standalone_issue(stem, role="stem", format_id=fmt):
         return False

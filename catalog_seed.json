@@ -120,6 +120,9 @@
         "geography",
         "economy",
         "science",
+        "verbal-ability",
+        "reasoning",
+        "mathematics",
         "current-affairs"
       ]
     },
