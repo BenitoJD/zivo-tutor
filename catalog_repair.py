@@ -454,6 +454,25 @@ def validate_fixed_item(
                           code="not_self_contained")
     if _OPTION_LABEL_RE.search(explanation):
         raise RepairError("explanation references option letters", code="option_label_reference")
+    try:
+        import mcq_eval
+
+        evaluation = mcq_eval.evaluate_item({
+            "question": question, "options": options, "answer": answer,
+            "explanation": explanation, "question_format": fmt,
+        })
+        blocking = [
+            code for code in evaluation.get("blocking_issues") or []
+            if code in ("validation_error", "negative_stem", "unfocused_stem",
+                        "overlapping_options", "weak_explanation",
+                        "option_label_reference",
+                        "markup_or_long_dash", "smart_quotes")
+        ]
+    except Exception:
+        blocking = []
+    if blocking:
+        raise RepairError("corrected item failed quality evaluation: %s" % blocking[0],
+                          code=blocking[0])
     import item_content
     old_payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
     old_passage = item_content.payload_passage(old_payload)

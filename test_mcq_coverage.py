@@ -71,6 +71,10 @@ def _point_reply(prompt, *, formats=None, option_count=4, variant="v1"):
             options = [text, "Claim one for %s" % tok1, "Claim two for %s" % tok2,
                        "Claim three for %s" % tok3]
             answer = 0
+            explanation = (
+                "%s This fact is correct, while claim one, claim two and claim three are wrong "
+                "and do not match it." % text
+            )
         elif chosen_fmt == "case_passage":
             question = ("A student reads the following case: %s The student must choose the conclusion that "
                         "matches the case. Which option is correct?" % text)
