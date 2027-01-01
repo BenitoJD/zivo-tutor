@@ -393,7 +393,7 @@ class PublicSiteSourceTests(unittest.TestCase):
             self.assertIn('<svg', (page_path.parent / 'cover.svg').read_text(encoding='utf-8'), slug)
             self.assertNotIn('{{SITE_BASE}}/site/', raw, slug)
             self.assertIn('class="mcq-quiz-card"', raw, slug)
-            self.assertIn('data-answer="%d"' % int(item['answer_idx']), raw, slug)
+            self.assertIn('data-answer="%d"' % int(item['answer']), raw, slug)
             self.assertIn('assets/mcq.js', raw, slug)
             page = _parse(page_path)
             self.assertEqual(page.html_lang, 'en', slug)
@@ -430,7 +430,7 @@ class PublicSiteSourceTests(unittest.TestCase):
             question = quiz['hasPart'][0]
             self.assertEqual(question['@type'], 'Question', slug)
             self.assertEqual(question['name'], item['stem'], slug)
-            answer_opt = item['options'][int(item['answer_idx'])]
+            answer_opt = item['options'][int(item['answer'])]
             self.assertIn(str(answer_opt).split('\n')[0][:24], question['acceptedAnswer']['text'], slug)
             self.assertEqual(len(question['suggestedAnswer']), 3, slug)
             breadcrumb = _node_for(nodes, 'BreadcrumbList')

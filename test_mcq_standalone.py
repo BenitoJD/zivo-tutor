@@ -16,6 +16,7 @@ import catalog_seed  # noqa: E402
 import catalog_supply  # noqa: E402
 import exam_profiles  # noqa: E402
 import history_db  # noqa: E402
+import mcq_formats  # noqa: E402
 import mcq_public  # noqa: E402
 import mcq_standalone  # noqa: E402
 import mcq_studio  # noqa: E402
@@ -119,6 +120,85 @@ class StandaloneDetectorTests(unittest.TestCase):
         )
         self.assertIsNotNone(mcq_standalone.standalone_issue("It is stated in the source", role="option"))
 
+    def test_rejects_exam_paper_artifacts(self):
+        for text in (
+            "Arrange the parts in (+2, -0.5) the correct order to form a meaningful sentence.",
+            "Arrange the parts in (+2, -2/3) the correct order.",
+            "Choose the correct option (2 marks).",
+            "Choose the correct option [1 mark].",
+            "Marks: 4 Which option is correct?",
+        ):
+            self.assertEqual(
+                mcq_standalone.standalone_issue(text, role="stem"), "scoring_artifact", text
+            )
+        self.assertEqual(
+            mcq_standalone.standalone_issue(
+                "in the field of scientific and medical advancements a. aecdb b. ecdba c. adebc d. edcba",
+                role="option",
+            ),
+            "embedded_options",
+        )
+        self.assertEqual(
+            mcq_standalone.standalone_issue("(a) one (b) two (c) three", role="option"),
+            "embedded_options",
+        )
+        self.assertEqual(
+            mcq_standalone.text_artifact_issue("(+2, -0.5)", role="option"),
+            "scoring_artifact",
+        )
+        for text in ("CO2", "BB X bb", "(2, 3)", "What is +2 plus 3?"):
+            self.assertIsNone(mcq_standalone.text_artifact_issue(text, role="option"), text)
+        self.assertEqual(
+            mcq_standalone.strip_scoring_annotations(
+                "Arrange the parts in (+2, -0.5) the correct order (2 marks)."
+            ),
+            "Arrange the parts in the correct order.",
+        )
+        for value, expected in (
+            ("Use (2, 3) as coordinates.", "Use (2, 3) as coordinates."),
+            ("The value is +2 and -0.5.", "The value is +2 and -0.5."),
+            ("Option BB X bb is correct.", "Option BB X bb is correct."),
+        ):
+            self.assertEqual(mcq_standalone.strip_scoring_annotations(value), expected)
+
+    def test_sentence_rearrangement_validator(self):
+        stem = (
+            "Parts of a sentence are given below in jumbled order. Arrange the parts in "
+            "the correct order to form a meaningful sentence: A. throughout the past century "
+            "B. the use of animal research C. and it continues to be used to understand many "
+            "diseases D. has been of considerable importance E. in the field of scientific and "
+            "medical advancements"
+        )
+        good = {
+            "question": stem,
+            "options": ["aecdb", "ecdba", "adebc", "edcba"],
+            "answer": 0,
+            "explanation": "The order aecdb forms the sentence, while the other orders are incorrect.",
+        }
+        clean, err = mcq_formats.validate_item(good, "sentence_rearrangement", option_count=4)
+        self.assertIsNone(err, err)
+        self.assertEqual(clean["options"], ["aecdb", "ecdba", "adebc", "edcba"])
+        bad_options = dict(good, options=[
+            "throughout the past century",
+            "the use of animal research",
+            "and it continues to be used to understand many diseases",
+            "has been of considerable importance",
+        ])
+        self.assertEqual(
+            mcq_formats.validate_item(bad_options, "sentence_rearrangement", option_count=4),
+            (None, "sentence_rearrangement_option"),
+        )
+        missing_parts = dict(good, question="Arrange these sentences in the correct order.")
+        self.assertEqual(
+            mcq_formats.validate_item(missing_parts, "sentence_rearrangement", option_count=4),
+            (None, "sentence_rearrangement_parts"),
+        )
+        scoring = dict(good, question=stem.replace("in the correct", "in (+2, -0.5) the correct"))
+        self.assertEqual(
+            mcq_formats.validate_item(scoring, "sentence_rearrangement", option_count=4),
+            (None, "scoring_artifact"),
+        )
+
     def test_format_payload_requirements(self):
         self.assertEqual(
             mcq_standalone.standalone_issue("Which of the statements given above is/are correct?",
@@ -192,6 +272,17 @@ class StandaloneGateTests(unittest.TestCase):
         parsed2 = mcq_studio.parse_chunk_reply(json.dumps({"items": [bad_exp]}), chunk, profile)
         self.assertEqual(parsed2["items"], [])
         self.assertIn("explanation_source_reference", parsed2["errors"])
+        bad_option = _item(
+            options=["Stroma", "Thylakoid membranes", "Cytoplasm",
+                     "Mitochondrial matrix a. one b. two c. three d. four"],
+        )
+        parsed3 = mcq_studio.parse_chunk_reply(json.dumps({"items": [bad_option]}), chunk, profile)
+        self.assertEqual(parsed3["items"], [])
+        self.assertIn("embedded_options", parsed3["errors"])
+        bad_marks = _item(question="Where do the light reactions occur (+2, -0.5) in a plant cell?")
+        parsed4 = mcq_studio.parse_chunk_reply(json.dumps({"items": [bad_marks]}), chunk, profile)
+        self.assertEqual(parsed4["items"], [])
+        self.assertIn("scoring_artifact", parsed4["errors"])
 
     def test_catalog_explanation_builder_is_clean(self):
         payload = catalog_supply._explanation_for_catalog(
@@ -219,11 +310,30 @@ class StandaloneGateTests(unittest.TestCase):
         self.assertIsNotNone(catalog_supply._prepare_catalog_item(clean, doc=doc, chunk=chunk, profile=profile))
         bad = dict(clean, question="According to the passage, what does photosynthesis convert light energy into?")
         self.assertIsNone(catalog_supply._prepare_catalog_item(bad, doc=doc, chunk=chunk, profile=profile))
+        marked = dict(clean, question=clean["question"] + " (+2, -0.5)")
+        self.assertIsNone(catalog_supply._prepare_catalog_item(marked, doc=doc, chunk=chunk, profile=profile))
+        embedded = dict(clean, options=[
+            "Chemical energy", "Sound energy", "Nuclear energy",
+            "Kinetic energy a. one b. two c. three d. four",
+        ])
+        self.assertIsNone(catalog_supply._prepare_catalog_item(embedded, doc=doc, chunk=chunk, profile=profile))
+
+    def test_review_pass_rejects_exam_paper_artifacts(self):
+        profile = {"id": "custom", "options_count": 4, "min_quality": 45,
+                   "formats": {"single_best": 1.0}, "difficulty": {"medium": 1},
+                   "cognitive": {"recall": 1}}
+        chunk = {"chunk_id": "c1",
+                 "text": "Photosynthesis converts light energy into chemical energy in chloroplasts."}
+        item = _item(question="What does photosynthesis convert light energy into? (+2, -0.5)")
+        pass_reply = {"reviews": [{"index": 0, "verdict": "pass", "score": 92, "issues": []}]}
+        result = mcq_studio.apply_review_reply(json.dumps(pass_reply), [item], chunk, profile)
+        self.assertEqual(result["items"], [])
+        self.assertEqual(result["rejected"][0]["reason"], "review_scoring_artifact")
 
     def test_repair_validation_rejects_non_standalone_fix(self):
         item = {
             "id": 1, "format": "single_best", "stem": "Old stem?",
-            "options": ["A", "B", "C", "D"], "answer_idx": 0, "explanation": {"core": "Old."},
+            "options": ["A", "B", "C", "D"], "answer": 0, "explanation": {"core": "Old."},
         }
         fixed = {
             "question": "According to the source, what is photosynthesis?",
@@ -238,6 +348,31 @@ class StandaloneGateTests(unittest.TestCase):
                          "topic": {"id": 1, "title": "Biology", "slug": "biology"}},
             )
         self.assertEqual(ctx.exception.code, "not_self_contained")
+
+    def test_fix_rejects_exam_paper_artifacts_in_corrected_item(self):
+        item = {
+            "id": 1, "format": "single_best", "stem": "Old stem?",
+            "options": ["A", "B", "C", "D"], "answer": 0, "explanation": {"core": "Old."},
+        }
+        base_fixed = {
+            "question": "What is photosynthesis?",
+            "options": ["Chemical energy", "Sound energy", "Nuclear energy", "Kinetic energy"],
+            "answer": 0,
+            "explanation": "Photosynthesis converts light energy into chemical energy.",
+        }
+        context = {"sources": [], "points": [], "other_items": [], "existing_fps": set(),
+                   "topic": {"id": 1, "title": "Biology", "slug": "biology"}}
+        marked = dict(base_fixed, question="What is photosynthesis (+2, -0.5)?")
+        with self.assertRaises(catalog_repair.RepairError) as ctx:
+            catalog_repair.validate_fixed_item(marked, item=item, context=context)
+        self.assertEqual(ctx.exception.code, "scoring_artifact")
+        embedded = dict(base_fixed, options=[
+            "Chemical energy", "Sound energy", "Nuclear energy",
+            "Kinetic energy a. one b. two c. three d. four",
+        ])
+        with self.assertRaises(catalog_repair.RepairError) as ctx2:
+            catalog_repair.validate_fixed_item(embedded, item=item, context=context)
+        self.assertEqual(ctx2.exception.code, "embedded_options")
 
     def test_review_rejects_incomplete_fix_and_accepts_complete_pass(self):
         profile = {"id": "custom", "options_count": 4, "min_quality": 45, "formats": {"single_best": 1.0},
@@ -352,11 +487,11 @@ class CatalogQualityTests(unittest.TestCase):
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
                 row = conn.execute(
-                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
                     "explanation, source_ref, difficulty, cognitive, status, quality) "
                     "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, '{}'::jsonb, 'medium', 'recall', "
                     "'approved', 80) RETURNING id",
-                    (fp, self.topic_id, stem, history_db._jsonb(options), int(answer_idx),
+                    (fp, self.topic_id, stem, history_db._jsonb(options), history_db._jsonb(int(answer_idx)),
                      history_db._jsonb(expl)),
                 ).fetchone()
         iid = int(row["id"])
@@ -374,7 +509,7 @@ class CatalogQualityTests(unittest.TestCase):
         )
         with history_db._raw_connect("public") as conn:
             rows = [dict(r) for r in conn.execute(
-                "SELECT id, topic_id, format, stem, options, answer_idx, explanation, source_ref, "
+                "SELECT id, topic_id, format, stem, options, answer, explanation, source_ref, "
                 "payload, status, quality, fingerprint FROM catalog.items "
                 "WHERE id = ANY(%s::bigint[])", ([explain_id, stem_id],),
             ).fetchall()]
@@ -422,7 +557,7 @@ class CatalogQualityTests(unittest.TestCase):
                 )
         with history_db._raw_connect("public") as conn:
             rows = [dict(r) for r in conn.execute(
-                "SELECT id, topic_id, format, stem, options, answer_idx, explanation, source_ref, "
+                "SELECT id, topic_id, format, stem, options, answer, explanation, source_ref, "
                 "payload, status, quality, fingerprint FROM catalog.items WHERE id = %s", (item_id,),
             ).fetchall()]
             with conn.transaction():
@@ -472,6 +607,58 @@ class CatalogQualityTests(unittest.TestCase):
         self.assertEqual(row["payload"].get("public_slug"), "old-photosynthesis-slug")
         self.assertEqual(report["resolution"], "auto_fixed")
 
+    def test_artifact_items_are_audited_fixed_or_quarantined(self):
+        marks_id = self._make_item(
+            stem="What is the value of 2 + 2 (+2, -0.5) in this calculation?",
+            explanation="2 + 2 equals 4, while the other options are incorrect.",
+        )
+        broken_id = self._make_item(
+            stem="Arrange the parts in (+2, -0.5) the correct order to form a meaningful sentence.",
+            options=[
+                "throughout the past century",
+                "the use of animal research",
+                "and it continues to be used",
+                "in the field of scientific and medical advancements a. aecdb b. ecdba c. adebc d. edcba",
+            ],
+            explanation="The correct order is aecdb, while the other orders are incorrect.",
+        )
+        with history_db._raw_connect("public") as conn:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT id, topic_id, format, stem, options, answer, explanation, source_ref, "
+                "payload, status, quality, fingerprint FROM catalog.items WHERE id = ANY(%s::bigint[]) "
+                "ORDER BY id", ([marks_id, broken_id],),
+            ).fetchall()]
+            self.assertEqual(catalog_quality.audit_item(rows[0])["stem"], ["scoring_artifact"])
+            self.assertTrue(any("embedded_options" in c for c in catalog_quality.audit_item(rows[1])["options"]))
+            with conn.transaction():
+                with mock.patch.object(catalog_quality, "_coarse_candidates", return_value=rows):
+                    plan = catalog_quality.plan_audit_repairs(conn)
+        self.assertEqual(int(plan.get("fixed") or 0), 1, plan)
+        self.assertEqual(int(plan.get("enqueued") or 0), 1, plan)
+        self.assertEqual(int(plan.get("flagged") or 0), 1, plan)
+        with history_db._raw_connect("public") as conn:
+            fixed_row = conn.execute("SELECT stem, status FROM catalog.items WHERE id = %s", (marks_id,)).fetchone()
+            broken_row = conn.execute("SELECT status FROM catalog.items WHERE id = %s", (broken_id,)).fetchone()
+        self.assertEqual(str(fixed_row["status"]), "approved")
+        self.assertNotIn("(+2", str(fixed_row["stem"]))
+        self.assertEqual(str(broken_row["status"]), "quarantined")
+
+    def test_coarse_candidates_include_structural_artifacts(self):
+        item_id = self._make_item(
+            stem="Arrange the parts in (+2, -0.5) the correct order to form a meaningful sentence.",
+            options=[
+                "throughout the past century",
+                "the use of animal research",
+                "and it continues to be used",
+                "in the field of scientific and medical advancements a. aecdb b. ecdba c. adebc d. edcba",
+            ],
+            explanation="The correct order is aecdb.",
+        )
+        with history_db._raw_connect("public") as conn:
+            rows = catalog_quality._coarse_candidates(conn, limit=200)
+        ids = {int(r["id"]) for r in rows}
+        self.assertIn(item_id, ids)
+
     def test_scan_reports_flagged_items_without_changing_them(self):
         bad_id = self._make_item(
             stem="The source states the answer. Which option is correct?",
@@ -479,7 +666,7 @@ class CatalogQualityTests(unittest.TestCase):
         )
         with history_db._raw_connect("public") as conn:
             rows = [dict(r) for r in conn.execute(
-                "SELECT id, topic_id, format, stem, options, answer_idx, explanation, source_ref, "
+                "SELECT id, topic_id, format, stem, options, answer, explanation, source_ref, "
                 "payload, status, quality, fingerprint FROM catalog.items WHERE id = %s",
                 (bad_id,),
             ).fetchall()]

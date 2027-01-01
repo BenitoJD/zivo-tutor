@@ -697,7 +697,7 @@ class SharingDatabaseTests(unittest.TestCase):
             for i in range(13):
                 conn.execute(
                     "INSERT INTO question_bank (fingerprint, kind, topic, prompt, options, answer, explanation, source, pack_id, tags) "
-                    "VALUES (%s, 'quiz', 'Cells', %s, %s, 0, 'Because.', 'quiz_pack', %s, '[]'::jsonb)",
+                    "VALUES (%s, 'quiz', 'Cells', %s, %s, '0'::jsonb, 'Because.', 'quiz_pack', %s, '[]'::jsonb)",
                     ('extra-fp-%d' % i, 'Extra question %d?' % i,
                      history_db._jsonb(['a%d' % i, 'b%d' % i, 'c%d' % i, 'd%d' % i]), pack_id),
                 )

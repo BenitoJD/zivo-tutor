@@ -515,6 +515,18 @@ def seed_quiz_pack_items_conn(conn, pack_id: Any) -> Dict[str, Any]:
         )
         key = "b:" + fp
         payload = {}
+        answer_raw = row.get("answer")
+        fmt = str(row.get("format") or "single_best")
+        if kind == "quiz":
+            if fmt != "single_best" or isinstance(answer_raw, bool) or not isinstance(answer_raw, (int, float)):
+                existing += 1
+                continue
+            ans_val = int(answer_raw)
+            if ans_val < 0 or ans_val > 3:
+                existing += 1
+                continue
+        else:
+            ans_val = None
         result = conn.execute(
             "INSERT INTO review_items (item_key, kind, source_session_id, topic, prompt, answer_text, "
             "options, answer, explanation, card_type, payload, fingerprint) "
@@ -523,7 +535,7 @@ def seed_quiz_pack_items_conn(conn, pack_id: Any) -> Dict[str, Any]:
             (key, kind, row.get("source_session_id"), _clean_text(row.get("topic") or "General", 120) or "General",
              _clean_text(row.get("prompt") or "", 1000), str(row.get("answer_text") or "")[:1000],
              history_db._jsonb(row.get("options")) if isinstance(row.get("options"), list) else None,
-             int(row["answer"]) if row.get("answer") is not None and kind == "quiz" else None,
+             ans_val,
              _clean_text(row.get("explanation") or "", 2000),
              "choice" if kind == "quiz" else "basic", history_db._jsonb(payload), fp),
         ).fetchone()
@@ -1302,12 +1314,15 @@ def enriched_bank(kind: Any = None, topic: Any = None, q: Any = None,
         while len(counts) < 4:
             counts.append(0)
         options = entry.get("options") if isinstance(entry.get("options"), list) else []
-        answer_idx = entry.get("answer")
+        answer_raw = entry.get("answer")
+        answer_idx = None
+        if str(entry.get("format") or "single_best") == "single_best" and isinstance(answer_raw, (int, float)) and not isinstance(answer_raw, bool):
+            answer_idx = int(answer_raw)
         top_wrong = None
         best_count = 0
         best_idx = -1
         for idx, count in enumerate(counts):
-            if answer_idx is not None and idx == int(answer_idx):
+            if answer_idx is not None and idx == answer_idx:
                 continue
             if count > best_count:
                 best_count = count

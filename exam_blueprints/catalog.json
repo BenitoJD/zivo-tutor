@@ -63,7 +63,7 @@
       "exam_slug": "jee-main",
       "title": "JEE Main",
       "profile_id": "jee-main",
-      "notes": "JEE Main Paper 1 2026/2027: 75Q/300M/3h, +4/-1, 60 four-option SBA plus 15 compulsory integer NAT; Paper 2A/2B 400 marks with Maths 25, Aptitude 50, Drawing 2 or Planning 25; NAT rendered as 4-option MCQ here.",
+      "notes": "JEE Main Paper 1 2026/2027: 75Q/300M/3h, +4/-1, 60 four-option SBA plus 15 compulsory integer NAT; Paper 2A/2B 400 marks with Maths 25, Aptitude 50, Drawing 2 or Planning 25; NAT authored as real integer numerical-entry items.",
       "source_urls": [
         "https://jeemain.nta.nic.in/"
       ],
@@ -126,7 +126,7 @@
       "exam_slug": "gate",
       "title": "GATE",
       "profile_id": "gate",
-      "notes": "GATE 2026: 65Q/100M/3h, GA 10Q/15M plus subject 55Q/85M; 1/2-mark SBA, MSQ (one-or-more, no partial) and NAT; SBA negative 1/3 or 2/3; MSQ/NAT emulated as statement-combination and 4-option calculation because those capabilities are disabled.",
+      "notes": "GATE 2026: 65Q/100M/3h, GA 10Q/15M plus subject 55Q/85M; 1/2-mark SBA, multi-select MSQ (one or more correct, no partial) and numeric-entry NAT; SBA negative 1/3 or 2/3; MSQ and NAT no negative.",
       "source_urls": [
         "https://gate2026.iitg.ac.in/question-paper-pattern.html"
       ],
@@ -138,7 +138,7 @@
       "exam_slug": "cat",
       "title": "CAT",
       "profile_id": "cat",
-      "notes": "CAT 2026: 68Q/204M/120m, VARC 24/DILR 22/QA 22 in three 40-minute sections; +3/-1 MCQ, +3/0 TITA rendered as 4-option MCQ because numeric entry is disabled.",
+      "notes": "CAT 2026: 68Q/204M/120m, VARC 24/DILR 22/QA 22 in three 40-minute sections; +3/-1 MCQ and +3/0 TITA; TITA authored as real numeric-entry items.",
       "source_urls": [
         "https://iimcat.ac.in/per/g06/pub/32842/EForms/image/CAT2026/CAT_2026_Media_Release_30-Nov-2026.pdf"
       ],
@@ -1193,7 +1193,7 @@
       "exam_slug": "jee-advanced",
       "title": "JEE Advanced",
       "profile_id": "jee-advanced",
-      "notes": "JEE Advanced 2026: two 3-hour papers, 48+54 questions, 360 marks total; SBA, MSQ, NAT and match-list/paragraph sets; pattern changes yearly; MSQ/NAT emulated as statement-combination and 4-option calculation because multi-select/numeric-entry are disabled.",
+      "notes": "JEE Advanced 2026: two 3-hour papers, 48+54 questions, 360 marks total; SBA, multi-select MSQ, numeric-entry NAT and match-list or paragraph sets; pattern changes yearly; MSQ has partial marking.",
       "source_urls": [
         "https://jeeadv.ac.in/documents/IBEnglish_2026.pdf"
       ],
@@ -1253,7 +1253,7 @@
       "exam_slug": "wbjee",
       "title": "WBJEE",
       "profile_id": "wbjee",
-      "notes": "WBJEE 2026: 155Q/200M/4h, 4 options; Cat I 110Q one mark with -1/4, Cat II 25Q two marks with -1/2, Cat III 20Q MSQ two marks with partial marking; no NAT; MSQ emulated as statement-combination SBA.",
+      "notes": "WBJEE 2026: 155Q/200M/4h, 4 options; Cat I 110Q one mark with -1/4, Cat II 25Q two marks with -1/2, Cat III 20Q multi-select MSQ two marks with partial marking; no NAT.",
       "source_urls": [
         "https://cdnbbsr.s3waas.gov.in/s3d2a27e83d429f0dcae6b937cf440aeb1/uploads/2026/03/202603091037766684.pdf"
       ],
@@ -1469,7 +1469,7 @@
       "exam_slug": "uceed",
       "title": "UCEED",
       "profile_id": "uceed",
-      "notes": "UCEED 2026: 300M/3h; Part A 200M/2h with 14 NAT, 15 MSQ and 28 SBA; Part B 2 drawing/100M/1h; NAT/MSQ emulated as 4-option single-best because numeric-entry and multi-select are disabled.",
+      "notes": "UCEED 2026: 300M/3h; Part A 200M/2h with 14 numeric-entry NAT, 15 multi-select MSQ and 28 single-best SBA; Part B 2 drawing/100M/1h; drawing not generated.",
       "source_urls": [
         "https://www.uceed.iitb.ac.in/2026/question-paper.html"
       ],
@@ -1481,7 +1481,7 @@
       "exam_slug": "nata",
       "title": "NATA",
       "profile_id": "nata",
-      "notes": "NATA 2026: 200M/3h; Part A 3 drawing questions 80M/90m; Part B adaptive 50Q 120M/90m with 42 SBA and 8 numeric-entry; NCQ emulated as 4-option single-best because numeric entry is disabled.",
+      "notes": "NATA 2026: 200M/3h; Part A 3 drawing questions 80M/90m; Part B adaptive 50Q 120M/90m with 42 single-best SBA and 8 numeric-entry NCQ.",
       "source_urls": [
         "https://www.nata.in/assets/pdf/nata-brochure-final.pdf"
       ],

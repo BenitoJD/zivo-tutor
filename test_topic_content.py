@@ -356,9 +356,9 @@ class TopicContentTests(unittest.TestCase):
             with conn.transaction():
                 fp = self.slug + "-item"
                 row = conn.execute(
-                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
                     "explanation, payload, source_ref, difficulty, cognitive, status, quality) "
-                    "VALUES (%s, %s, 'single_best', %s, %s, 0, %s, '{}'::jsonb, %s::jsonb, 'medium', "
+                    "VALUES (%s, %s, 'single_best', %s, %s, '0'::jsonb, %s, '{}'::jsonb, %s::jsonb, 'medium', "
                     "'recall', 'approved', 80) RETURNING id",
                     (
                         fp, self.topic_id, VALID_ITEM["question"], json.dumps(VALID_ITEM["options"]),
@@ -456,9 +456,9 @@ class TopicContentTests(unittest.TestCase):
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
                 conn.execute(
-                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
                     "explanation, payload, source_ref, difficulty, cognitive, status, quality) "
-                    "VALUES (%s, %s, 'single_best', %s, %s, 0, %s, '{}'::jsonb, '{}'::jsonb, "
+                    "VALUES (%s, %s, 'single_best', %s, %s, '0'::jsonb, %s, '{}'::jsonb, '{}'::jsonb, "
                     "'medium', 'recall', 'approved', 80)",
                     (
                         self.slug + "-fallback-item", self.topic_id, VALID_ITEM["question"],

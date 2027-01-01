@@ -259,8 +259,8 @@ class CatalogNewsTests(unittest.TestCase):
                 ).fetchone()
                 old_id = int(old_doc["id"])
                 item_row = conn.execute(
-                    "INSERT INTO catalog.items (fingerprint, topic_id, stem, options, answer_idx, "
-                    "explanation, source_ref, status) VALUES (%s, %s, 'Old news question?', %s, 1, %s, %s, 'approved') "
+                    "INSERT INTO catalog.items (fingerprint, topic_id, stem, options, answer, "
+                    "explanation, source_ref, status) VALUES (%s, %s, 'Old news question?', %s, '1'::jsonb, %s, %s, 'approved') "
                     "RETURNING id",
                     (
                         "qa-old-" + uuid.uuid4().hex, self.topic_id,
@@ -429,6 +429,7 @@ class CatalogNewsTests(unittest.TestCase):
 
         os.environ["ZIVO_CATALOG_COVERAGE"] = "1"
         os.environ["ZIVO_CATALOG_REFILL_BATCH"] = "12"
+        os.environ["ZIVO_CATALOG_NEWS_TODAY"] = "2026-12-31"
         self._mock_web(articles=[
             ("https://www.thehindu.com/news/national/article123456.ece", "Cabinet approves renewable energy scheme", ARTICLE_TEXT),
         ])

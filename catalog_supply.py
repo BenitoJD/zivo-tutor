@@ -898,9 +898,13 @@ def _content_tokens(text: Any) -> set:
     return {w for w in words if len(w) >= 4}
 
 
-def _explanation_for_catalog(core: str, options: Sequence[str], answer_idx: int) -> Dict[str, Any]:
+def _explanation_for_catalog(core: str, options: Sequence[str], answer: Any) -> Dict[str, Any]:
     clean_core = _narrow(mcq_standalone.strip_source_attribution(_narrow(core, 1000)), 1000)
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_core) if s.strip()]
+    if isinstance(answer, dict) or not options:
+        takeaway = _narrow(sentences[-1] if sentences else clean_core, 240)
+        return {"core": clean_core, "option_notes": [], "takeaway": takeaway}
+    correct_indices = set(mcq_formats.answer_indices(answer))
     used_sentences: set = set()
     notes: List[str] = []
     for idx, option in enumerate(options):
@@ -914,7 +918,7 @@ def _explanation_for_catalog(core: str, options: Sequence[str], answer_idx: int)
             if overlap > best_overlap:
                 best_overlap = overlap
                 best_idx = sidx
-        if idx == answer_idx:
+        if idx in correct_indices:
             if best_idx >= 0 and best_overlap >= 1:
                 used_sentences.add(best_idx)
                 note = sentences[best_idx]
@@ -955,6 +959,8 @@ def _explanation_is_standalone(payload: Any, fmt: str) -> bool:
 
 
 def _item_is_standalone(item: Dict[str, Any], fmt: str) -> bool:
+    if mcq_standalone.item_artifact_issue(item):
+        return False
     stem = str(item.get("stem") or item.get("question") or "")
     if mcq_standalone.standalone_issue(stem, role="stem", format_id=fmt):
         return False
@@ -979,18 +985,37 @@ def _prepare_catalog_item(
             return None
         clean, err = spec.validate({
             "question": item.get("question") or item.get("prompt") or "",
-            "options": item.get("options") or [],
+            "options": item.get("options") if item.get("options") is not None else [],
             "answer": item.get("answer"),
+            "tolerance": item.get("tolerance"),
             "explanation": item.get("explanation") or "",
         }, option_count=option_count)
         if clean is None:
             return None
+        kind = mcq_formats.answer_kind(fmt)
         options = [_narrow(o, 500) for o in clean["options"]]
-        if len(options) != option_count or any(not o for o in options):
+        if kind == "numeric":
+            options = []
+        elif len(options) != option_count or any(not o for o in options):
             return None
-        answer_idx = int(clean["answer"])
-        if not 0 <= answer_idx < option_count:
-            return None
+        answer = clean["answer"]
+        if kind == "single":
+            try:
+                answer_idx = int(answer)
+            except (TypeError, ValueError):
+                return None
+            if not 0 <= answer_idx < option_count:
+                return None
+            answer = answer_idx
+        elif kind == "multi":
+            answer = mcq_formats.answer_indices(answer)
+            if not answer or any(not 0 <= idx < option_count for idx in answer):
+                return None
+        else:
+            pair = mcq_formats.numeric_answer(answer)
+            if pair is None:
+                return None
+            answer = {"value": pair[0], "tolerance": pair[1]}
         stem = _narrow(clean["question"], 1200)
         if not stem:
             return None
@@ -1007,7 +1032,7 @@ def _prepare_catalog_item(
             return None
         if any(mcq_standalone.standalone_issue(o, role="option", format_id=fmt) for o in options):
             return None
-        explanation_payload = _explanation_for_catalog(core, options, answer_idx)
+        explanation_payload = _explanation_for_catalog(core, options, answer)
         if not _explanation_is_standalone(explanation_payload, fmt):
             return None
         core = str(explanation_payload.get("core") or core)
@@ -1074,7 +1099,7 @@ def _prepare_catalog_item(
             "format": fmt,
             "stem": stem,
             "options": options,
-            "answer_idx": answer_idx,
+            "answer": answer,
             "passage": passage,
             "core": core,
             "quality": quality,
@@ -1143,13 +1168,13 @@ def _publish_items(
         if row.get("passage"):
             payload["passage"] = str(row["passage"])[:1250]
         inserted = conn.execute(
-            "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+            "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
             "explanation, payload, source_ref, difficulty, cognitive, language, status, quality, as_of_date) "
             "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'en', 'approved', %s, %s) "
             "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
             (
                 row["fingerprint"], tid, row.get("format") or "single_best", row["stem"],
-                _jsonb(row["options"]), row["answer_idx"],
+                _jsonb(row["options"]), _jsonb(row["answer"]),
                 _jsonb(row["explanation"]), _jsonb(payload), _jsonb(row["source_ref"]),
                 row["difficulty"], row["cognitive"], row["quality"], row.get("as_of_date"),
             ),

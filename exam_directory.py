@@ -137,7 +137,9 @@ def _curated_exams() -> Tuple[Dict[str, Any], ...]:
     rows.extend([
         _exam("upsc-cse-prelims", "UPSC Civil Services - Prelims", "civil",
               ("UPSC CSE Prelims", "UPSC Prelims"), official_domains=("upsc.gov.in",),
-              profile="upsc-cse-prelims", priority=100, years_back=9),
+              profile="upsc-cse-prelims", priority=100, years_back=9,
+              subjects=("polity", "history", "geography", "economy", "science",
+                        "verbal-ability", "reasoning", "mathematics", "current-affairs")),
         _exam("state-psc", "State PSC - General Studies", "civil",
               ("State PSC", "State Public Service Commission"), profile="psc-general", priority=92),
         _exam("ssc-cgl", "SSC CGL / CHSL", "ssc", ("SSC CGL", "SSC Combined Graduate Level"),

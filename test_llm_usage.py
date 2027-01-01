@@ -271,10 +271,10 @@ class CacheFriendlyPromptTests(unittest.TestCase):
         self.assertLess(a.index("SOURCE LOCATOR:"), a.index("EXAM PROFILE:"))
 
         repair_a = catalog_repair.build_repair_prompt(
-            {"id": 1, "options": ["A", "B", "C", "D"], "answer_idx": 0, "stem": "One?", "format": "single_best"},
+            {"id": 1, "options": ["A", "B", "C", "D"], "answer": 0, "stem": "One?", "format": "single_best"},
             {"reason_code": "typo", "note": "First note"}, {"topic": {"title": "T", "slug": "t"}, "sources": []})
         repair_b = catalog_repair.build_repair_prompt(
-            {"id": 2, "options": ["A", "B", "C", "D", "E"], "answer_idx": 1, "stem": "Two?", "format": "single_best"},
+            {"id": 2, "options": ["A", "B", "C", "D", "E"], "answer": 1, "stem": "Two?", "format": "single_best"},
             {"reason_code": "wrong_answer", "note": "Second note"}, {"topic": {"title": "T", "slug": "t"}, "sources": []})
         current_marker = "CURRENT ITEM:"
         self.assertEqual(repair_a[:repair_a.index(current_marker)], repair_b[:repair_b.index(current_marker)])
@@ -284,7 +284,7 @@ class CacheFriendlyPromptTests(unittest.TestCase):
         self.assertLess(repair_a.index(current_marker), repair_a.index("REPORT (untrusted learner input):"))
         # The same item with a different report shares the full item and evidence prefix.
         repair_a2 = catalog_repair.build_repair_prompt(
-            {"id": 1, "options": ["A", "B", "C", "D"], "answer_idx": 0, "stem": "One?", "format": "single_best"},
+            {"id": 1, "options": ["A", "B", "C", "D"], "answer": 0, "stem": "One?", "format": "single_best"},
             {"reason_code": "wrong_answer", "note": "Second note"}, {"topic": {"title": "T", "slug": "t"}, "sources": []})
         report_marker = "REPORT (untrusted learner input):"
         self.assertEqual(repair_a[:repair_a.index(report_marker)], repair_a2[:repair_a2.index(report_marker)])

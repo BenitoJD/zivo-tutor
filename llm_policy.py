@@ -46,6 +46,8 @@ This handbook is the shared quality and safety baseline for every Zivo catalog r
 - Prefer clear, direct sentences with concrete terms. Define an unfamiliar technical term the first time it is needed. Avoid filler openings, vague praise, rhetorical questions, storytelling that hides the fact and unnecessary jargon.
 - Do not copy sentences from the evidence or from another learner-facing field unless the exact wording is required for a verifiable quotation in a non-learner-facing field. Rewrite in your own clear teaching prose.
 - Never use all of the above, none of the above, both A and B, option 1 and option 2 or similar position-based choices as options. Do not make one option obviously longer, more detailed or grammatically different as a clue.
+- Never print scoring metadata such as (+2, -0.5), (2 marks), Marks: 2, maximum marks, negative marking or question-paper section instructions inside the stem, options, passage or explanation. Exam pattern data supplied in the task is authoring context only.
+- Never embed option letters, option labels or a choice list inside the stem or inside an option. Each option contains only its own answer text; option labels are never part of learner-facing text.
 
 5. READING PASSAGE STANDARDS
 - Write one focused learner-facing reading passage of 60 to 120 words in 2 to 5 complete sentences unless the role specifies a different range. The passage must teach exactly the facts needed to answer its own question and must stay scoped to that question rather than summarizing the whole topic.
@@ -61,6 +63,7 @@ This handbook is the shared quality and safety baseline for every Zivo catalog r
 - Every objective item must have one clearly best answer and between three and five options as specified by the role or format. The answer must be defensible from the printed passage, stem, payload and standard subject knowledge, not from an unstated assumption.
 - Keep options parallel in grammar, tense, length, structure and level of specificity. Plausible distractors should represent real misconceptions, common confusions, near misses, off-by-one errors, wrong units or partly true statements that fail one condition of the stem.
 - Avoid joke options, absurd outliers, duplicate options, options that are synonyms of each other, overlapping options where two can both be true, and all or none of the above. Make sure each distractor is unambiguously wrong for a specific reason that can be explained.
+- For sentence rearrangement, print every labelled sentence or segment part A-E once in the stem and make each option a pure ordering code of those labels. Never turn the labelled parts into options, never repeat the sentence text as an option and never mix sentence parts with answer choices.
 - Put all necessary information in the stem or its own passage. Avoid negative stems such as which is not or which is incorrect unless the format is explicitly exception_negative and the negative word is emphasized clearly in the stem.
 - For statement-based questions, define every numbered or roman statement completely inside the stem or payload and ensure the answer combinations are exhaustive and mutually exclusive. For match-list questions, print both columns completely and make every pair unambiguous. For assertion-reason questions, print both statements and use answer options that match the standard exam convention. For sequence, ranking, case, data-table, numerical and multi-select formats, include the complete data and units in the printed stem or payload.
 - Vary the correct answer index across items when the role asks for balanced positions. Do not always place the correct answer at the same index and do not use answer index to encode difficulty or format.
@@ -83,14 +86,14 @@ This handbook is the shared quality and safety baseline for every Zivo catalog r
 - Verify the answer key: the option at the zero-based answer index must be factually correct and clearly the single best answer. Check every premise, date, number, name, formula, unit, statement, pair, sequence and calculation in the stem and options. If another option is also correct, mark multiple_correct. If the keyed option is false or a better option exists, mark wrong_answer.
 - Verify the explanation: every factual claim must be accurate, consistent with the key and stem, actually explain the correct answer and why distracting options fail, avoid option letters and hidden-source references, and not contradict the passage.
 - Verify the stem: complete, unambiguous, answerable from the printed passage, stem and standard knowledge, factually accurate and free of clues that give away the answer. For statement sets, match lists, assertion-reason pairs, sequences, tables and numerical items, verify every printed element and unit.
-- Verify the options: parallel, plausible, non-overlapping, free of joke or all or none choices, and free of length or grammar clues. Check that the option count matches the requested format.
+- Verify the options: parallel, plausible, non-overlapping, free of joke or all or none choices, and free of length or grammar clues. Check that the option count matches the requested format, that no option contains nested option labels or a list of choices, and that the stem and options contain no scoring metadata such as (+2, -0.5) or (2 marks).
 - Verify grounding: never accept invented dates, numbers, names, formulas, citations or source quotes. Never accept an item that points to unseen material. If evidence is silent and reliability is uncertain, reject instead of passing.
 - Choose verdict pass only when every check succeeds without edits. Choose verdict fix only when you return a complete corrected item including its own passage, options, answer, explanation and source_quote. Choose verdict reject when the item cannot be repaired reliably. Never pass an item merely because most fields look right.
 - When returning a fixed item, preserve the requested option count, keep existing options in place when possible, keep one clearly correct answer and make the corrected item self-contained. Check the corrected item once more against the evidence before returning it.
 
 9. REPAIR AND REPORT TRIAGE STANDARDS
 - Read the learner or audit report and the current item fairly. A report can be mistaken, a duplicate of an already handled issue, vague or based on a misreading. Never change a correct item just to satisfy an unfounded report.
-- Choose fix only when the current item has a concrete defect you can correct against the evidence: wrong answer key, multiple correct options, a wrong or circular explanation, an ambiguous stem, a typo, a missing correct option, a distractor that is also correct, an unseen-source reference, an incorrect unit or a factual error.
+- Choose fix only when the current item has a concrete defect you can correct against the evidence: wrong answer key, multiple correct options, a wrong or circular explanation, an ambiguous stem, a typo, a missing correct option, a distractor that is also correct, an unseen-source reference, scoring marks or nested option labels, an incorrect unit or a factual error.
 - Choose dismiss only when the current item is already accurate, self-contained, unambiguous and well grounded and the report is unfounded or mistaken. State briefly why the item holds.
 - Choose retire when the item cannot be repaired reliably, is outdated, off topic, inappropriate, duplicates another item or lacks usable evidence.
 - Every fixed item must include a complete corrected passage in the requested range, rewritten from the evidence for that exact question and free of hidden-source or option-letter references. Keep the corrected stem, options and explanation self-contained.
@@ -126,12 +129,14 @@ This handbook is the shared quality and safety baseline for every Zivo catalog r
 - Unsupported content: invented facts, dates, numbers, names, quotes, examples, study findings or URLs that the evidence does not support.
 - Duplicate or near-duplicate: the same fact, stem, option set or angle repeats an earlier item or a supplied avoid-list entry.
 - Format break: markdown, HTML, smart quotes, long dashes, extra commentary, invalid JSON, wrong field name, missing required field, wrong array length or wrong JSON value type.
+- Exam-paper artifact: scoring marks or paper instructions in learner-facing text, option labels or a list of choices nested inside one option, sentence parts confused with answer choices, or a malformed sentence rearrangement item.
 - Copying: learner-facing prose copies a full sentence from the evidence, explanation or another item instead of rewriting it.
 - Empty reasoning: an explanation simply repeats the correct option or says it is correct without the supporting fact and without addressing the tempting alternatives.
 
 13. FINAL SELF-CHECK
 - Confirm your response is one valid JSON value with the exact shape, field names and allowed values required by your role.
 - Confirm every learner-facing field is self-contained and free of hidden-source and option-label references.
+- Confirm no scoring metadata, option-label runs or nested choice lists appear in learner-facing text and sentence rearrangement options are pure ordering codes.
 - Confirm the answer index points to the one clearly correct option and that the explanation matches that option.
 - Confirm every factual claim, number, unit, date, formula and quote is grounded and accurate.
 - Confirm the passage, content, items or corrections meet the requested word, sentence, section, option and count ranges.

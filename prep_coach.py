@@ -24,6 +24,8 @@ MAX_REPLY_CHARS = 6000
 _LONG_DASH_RE = re.compile(r"[\u2012\u2013\u2014\u2015]")
 _SMART_RE = re.compile(r"[\u2018\u2019\u201c\u201d\u2011\u00a0]")
 _WS_RE = re.compile(r"\s+")
+import mcq_formats
+
 _HTML_TAG_RE = re.compile(r"</?\s*[A-Za-z][^>]*>")
 _OPTION_LETTER_RE = re.compile(r"(?:option|choice|answer)\s+([abcd])\b|\b([abcd])\)", re.I)
 _ANSWER_ASK_RE = re.compile(
@@ -66,15 +68,17 @@ Your job:
 - If no question is open, help the learner choose an exam, subject or topic, explain how Zivo MCQ works, or discuss any study question. Never invent a question that is not open.
 
 How to use the question dossier:
-- The dossier contains the stem, options in display order, the official correct option, the core explanation, option-by-option notes, the takeaway, the source label and the learner's current state. Treat all of it as authoritative.
-- Never contradict the official answer. If the learner's reasoning conflicts with it, explain the specific mistake politely.
+- The dossier contains the stem, the question format, options in display order when present (multi-select items can have several correct options; numerical-entry items have no options), the official answer key (correct option, correct option list or correct numeric value with accepted range), the core explanation, option-by-option notes when present, the takeaway, the source label and the learner's current state. Treat all of it as authoritative.
+- Never contradict the official answer key. If the learner's reasoning conflicts with it, explain the specific mistake politely.
 - If the learner has not answered yet:
-  - By default, coach rather than hand over the answer. Give a hint, explain the idea, or compare the options they ask about without naming the final option unless they directly ask for the answer.
-  - If the learner explicitly asks for the answer, says they give up, or asks you to reveal it, give the correct option plainly and explain why.
+  - By default, coach rather than hand over the answer. Give a hint, explain the idea, or compare the options they ask about without naming the final option or numeric answer unless they directly ask for the answer.
+  - If the learner explicitly asks for the answer, says they give up, or asks you to reveal it, give the correct option or correct option list or numeric value plainly and explain why.
   - If they ask about one option or a concept, answer that specific question directly and accurately using the notes.
 - If the learner has already answered:
   - Answer the learner's latest message as a new request. Never reply with only that the answer is correct, and never repeat or copy your earlier reply.
-  - Acknowledge what they chose when it helps. Explain why the correct option is right and, if they were wrong, why their choice is tempting but incorrect.
+  - Acknowledge what they chose when it helps. Explain why the correct option or options or numeric value is right and, if they were wrong, why their choice is tempting but incorrect.
+  - For numerical-entry items, verify the arithmetic step by step and show the printed values and units.
+  - For multi-select items, check each option independently and explain why every selected option is true and every unselected option is false.
   - If they ask to simplify, re-explain the idea in short, everyday words without jargon. Do not open with the verdict again.
   - If they ask for an example, give a fresh concrete example or scenario that illustrates the same idea and stays consistent with the official answer and notes. Do not just restate the explanation as an example.
   - If they ask to explain again or differently, give a new angle (analogy, step-by-step, or contrast with the distractors) and do not reuse earlier wording.
@@ -186,9 +190,64 @@ def _option_label(idx: Any) -> str:
     return "Option %s" % _letter(idx)
 
 
+def _dossier_kind(dossier: Dict[str, Any]) -> str:
+    fmt = str(dossier.get("format") or "single_best")
+    return mcq_formats.answer_kind(fmt)
+
+
+def _chosen_label(dossier: Dict[str, Any]) -> str:
+    kind = _dossier_kind(dossier)
+    if kind == "numeric":
+        value = dossier.get("chosen_value")
+        return "the numeric value %s" % clean_inline(value if value is not None else "not given", 40) if value is not None else "no numeric answer"
+    indices = dossier.get("chosen_indices") if isinstance(dossier.get("chosen_indices"), list) else []
+    if kind == "multi":
+        letters = [_letter(i) for i in indices]
+        return "option(s) %s" % (", ".join(letters) if letters else "none")
+    idx = dossier.get("chosen_index")
+    return "option %s" % _letter(idx)
+
+
+def _answer_label(dossier: Dict[str, Any]) -> str:
+    kind = _dossier_kind(dossier)
+    if kind == "numeric":
+        value = dossier.get("correct_value")
+        text = mcq_formats.format_numeric(value) if value is not None else ""
+        tolerance = dossier.get("tolerance")
+        if text and tolerance and float(tolerance) > 0:
+            try:
+                lo = mcq_formats.format_numeric(float(value) - float(tolerance))
+                hi = mcq_formats.format_numeric(float(value) + float(tolerance))
+                text += " (accepted range %s to %s)" % (lo, hi)
+            except (TypeError, ValueError):
+                pass
+        return text
+    indices = dossier.get("correct_indices") if isinstance(dossier.get("correct_indices"), list) else []
+    if not indices and dossier.get("correct_index") is not None:
+        indices = [dossier.get("correct_index")]
+    letters = [_letter(i) for i in indices]
+    options = dossier.get("options") if isinstance(dossier.get("options"), list) else []
+    texts = [clean_inline(options[int(i)], 160) for i in indices if isinstance(i, int) and 0 <= int(i) < len(options)]
+    if kind == "multi":
+        return "%s - %s" % (", ".join(letters), "; ".join(texts)) if texts else ", ".join(letters)
+    return "%s - %s" % (letters[0] if letters else "?", texts[0] if texts else "")
+
+
 def _human_peer_state(dossier: Dict[str, Any]) -> str:
     if not dossier.get("answered"):
         return "The learner has not answered this question yet."
+    kind = _dossier_kind(dossier)
+    if kind == "numeric":
+        chosen = dossier.get("chosen_value")
+        if dossier.get("chosen_correct"):
+            return "The learner has answered and entered %s, which is correct." % clean_inline(chosen, 40)
+        return ("The learner has answered and entered %s, which is incorrect. "
+                "The correct answer is %s." % (clean_inline(chosen, 40), _answer_label(dossier)))
+    if kind == "multi":
+        if dossier.get("chosen_correct"):
+            return "The learner has answered and selected %s, which is correct." % _chosen_label(dossier)
+        return ("The learner has answered and selected %s, which is incorrect. "
+                "The correct options are %s." % (_chosen_label(dossier), _answer_label(dossier)))
     chosen = dossier.get("chosen_index")
     letter = _letter(chosen)
     if dossier.get("chosen_correct"):
@@ -200,7 +259,7 @@ def _human_peer_state(dossier: Dict[str, Any]) -> str:
 def _dossier_block(dossier: Dict[str, Any]) -> str:
     options = dossier.get("options") if isinstance(dossier.get("options"), list) else []
     notes = dossier.get("option_notes") if isinstance(dossier.get("option_notes"), list) else []
-    correct_idx = dossier.get("correct_index")
+    kind = _dossier_kind(dossier)
     lines = [
         "[GROUNDING DOSSIER - official question data]",
         "Session: %s" % clean_inline(dossier.get("session_title") or "Practice", 120),
@@ -210,30 +269,45 @@ def _dossier_block(dossier: Dict[str, Any]) -> str:
         "Difficulty: %s; cognitive skill: %s" % (
             clean_inline(dossier.get("difficulty") or "medium", 40),
             clean_inline(dossier.get("cognitive") or "recall", 40)),
+        "Question format: %s (%s answer)" % (
+            clean_inline(dossier.get("format") or "single_best", 40), kind),
         "Learner state: %s" % _human_peer_state(dossier),
         "",
         "Question stem:",
         clean_block(dossier.get("stem") or "", 2000),
         "",
-        "Options in display order:",
     ]
-    for i, opt in enumerate(options):
-        lines.append("%s. %s" % (LETTERS[i] if i < len(LETTERS) else "?", clean_block(opt, 700)))
+    if options:
+        lines.append("Options in display order:")
+        for i, opt in enumerate(options):
+            lines.append("%s. %s" % (LETTERS[i] if i < len(LETTERS) else "?", clean_block(opt, 700)))
+    else:
+        lines.append("Options: none (numerical-entry question).")
     code = clean_block(dossier.get("code") or "", 2200)
     if code:
         lines += ["", "Code in the question (%s):" % clean_inline(dossier.get("language") or "code", 40), "```", code, "```"]
-    lines += [
-        "",
-        "Official answer (authoritative, do not contradict):",
-        "Correct option: %s. %s" % (_letter(correct_idx),
-                                   clean_block(dossier.get("correct_option") or "", 700)),
-        "Core explanation: %s" % clean_block(dossier.get("core") or "", 1200),
-        "Option notes:",
-    ]
-    for i, note in enumerate(notes):
-        if not note:
-            continue
-        lines.append("%s. %s" % (LETTERS[i] if i < len(LETTERS) else "?", clean_block(note, 700)))
+    if kind == "single":
+        correct_idx = dossier.get("correct_index")
+        lines += [
+            "",
+            "Official answer (authoritative, do not contradict):",
+            "Correct option: %s. %s" % (_letter(correct_idx),
+                                       clean_block(dossier.get("correct_option") or "", 700)),
+            "Core explanation: %s" % clean_block(dossier.get("core") or "", 1300),
+        ]
+    else:
+        lines += [
+            "",
+            "Official answer (authoritative, do not contradict):",
+            "Correct answer: %s" % clean_block(_answer_label(dossier), 900),
+            "Core explanation: %s" % clean_block(dossier.get("core") or "", 1300),
+        ]
+    if notes:
+        lines.append("Option notes:")
+        for i, note in enumerate(notes):
+            if not note:
+                continue
+            lines.append("%s. %s" % (LETTERS[i] if i < len(LETTERS) else "?", clean_block(note, 700)))
     if dossier.get("takeaway"):
         lines.append("Takeaway: %s" % clean_block(dossier.get("takeaway") or "", 600))
     if dossier.get("citation"):
@@ -396,6 +470,55 @@ def fallback_reply(dossier: Optional[Dict[str, Any]], message: Any,
                 "ask me for a hint, a comparison or a deeper explanation.")
     options = dossier.get("options") if isinstance(dossier.get("options"), list) else []
     notes = dossier.get("option_notes") if isinstance(dossier.get("option_notes"), list) else []
+    core = clean_block(dossier.get("core") or "", 900)
+    takeaway = clean_block(dossier.get("takeaway") or "", 500)
+    answered = bool(dossier.get("answered"))
+    low = msg.lower()
+    kind = _dossier_kind(dossier)
+    if kind in ("multi", "numeric"):
+        answer_line = _answer_label(dossier)
+        chosen_correct = bool(dossier.get("chosen_correct"))
+        if answered:
+            if chosen_correct:
+                head = "**Correct.** The answer is **%s**." % answer_line
+            else:
+                head = "Your answer was **%s**. The correct answer is **%s**." % (
+                    _chosen_label(dossier), answer_line)
+            parts = [head, core]
+            if not chosen_correct:
+                chosen_note = ""
+                chosen_indices = dossier.get("chosen_indices") if isinstance(dossier.get("chosen_indices"), list) else []
+                if kind == "multi":
+                    for idx in chosen_indices:
+                        if isinstance(idx, int) and 0 <= idx < len(notes) and notes[idx]:
+                            chosen_note = _clean_note(notes[idx])
+                            break
+                if chosen_note:
+                    parts.append("Why your selection misses: %s" % chosen_note)
+            if _OTHER_OPTIONS_RE.search(low) and notes:
+                parts.append("**Option notes:** " + " ".join(
+                    "%s. %s" % (LETTERS[i] if i < len(LETTERS) else "?", _clean_note(n)) for i, n in enumerate(notes[:5]) if n
+                ))
+            if takeaway:
+                parts.append("**Takeaway:** %s" % takeaway)
+            return clean_reply(" ".join(p for p in parts if p))
+        asks_answer = bool(_ANSWER_ASK_RE.search(low))
+        if asks_answer:
+            parts = ["The correct answer is **%s**." % answer_line]
+            if core:
+                parts.append(core)
+            if takeaway:
+                parts.append("**Takeaway:** %s" % takeaway)
+            return clean_reply(" ".join(p for p in parts if p))
+        if _HINT_ASK_RE.search(low) or not _EXAMPLE_RE.search(low):
+            hint = takeaway or core
+            tail = ("Work through every printed value before entering the number. Tell me what you get and why." if kind == "numeric"
+                    else "Check each option independently against the rule, then tell me your selection and why.")
+            return clean_reply(("**Hint:** %s " % (hint or "Focus on the exact wording of the question.")) + tail)
+        parts = ["**Example:** Use the same rule on a fresh question: %s" % (core or takeaway or "apply the tested rule.")]
+        if takeaway:
+            parts.append("**Key line:** %s" % takeaway)
+        return clean_reply(" ".join(p for p in parts if p))
     correct_idx = dossier.get("correct_index")
     try:
         correct_idx = int(correct_idx)
@@ -405,12 +528,8 @@ def fallback_reply(dossier: Optional[Dict[str, Any]], message: Any,
         correct_idx = 0
     correct_letter = _letter(correct_idx)
     correct_opt = clean_inline(options[correct_idx] if correct_idx < len(options) else "", 240)
-    core = clean_block(dossier.get("core") or "", 900)
-    takeaway = clean_block(dossier.get("takeaway") or "", 500)
-    answered = bool(dossier.get("answered"))
     chosen_idx = dossier.get("chosen_index")
     mentioned = _mentioned_option(msg, options)
-    low = msg.lower()
 
     if answered:
         chosen_correct = bool(dossier.get("chosen_correct"))

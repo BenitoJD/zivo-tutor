@@ -136,6 +136,33 @@ class ExamBlueprintCatalogTests(unittest.TestCase):
         self.assertEqual(neet["formats"], exam_profiles.load_profile("neet-ug")["formats"])
         self.assertIn("paper", neet)
 
+    def test_affected_exams_use_real_multi_select_and_numerical_entry_formats(self):
+        expected = {
+            "jee-main": {"numerical_entry"},
+            "jee-advanced": {"multi_select", "numerical_entry"},
+            "wbjee": {"multi_select"},
+            "gate": {"multi_select", "numerical_entry"},
+            "uceed": {"multi_select", "numerical_entry"},
+            "nata": {"numerical_entry"},
+            "cat": {"numerical_entry"},
+        }
+        for slug, formats in expected.items():
+            bp = exam_blueprints.load_blueprint(slug)
+            profile = exam_profiles.load_profile(bp["profile_id"])
+            merged = exam_blueprints.apply_to_profile(profile, slug)
+            for fid in formats:
+                self.assertTrue(mcq_formats.get_format(fid).enabled, (slug, fid))
+                self.assertGreater(merged["formats"].get(fid, 0), 0, (slug, fid))
+            self.assertNotIn("disabled", bp.get("notes", "").lower(), slug)
+            self.assertNotIn("emulat", bp.get("notes", "").lower(), slug)
+            self.assertNotIn("disabled", profile.get("notes", "").lower(), slug)
+            self.assertNotIn("emulat", profile.get("notes", "").lower(), slug)
+            for text in list(bp.get("directives") or []) + list(profile.get("directives") or []):
+                low = text.lower()
+                if "disabled here" in low or "emulate " in low or "emulated" in low:
+                    self.fail("%s still has emulation directive: %s" % (slug, text))
+        self.assertNotIn("multi_select", exam_profiles.load_profile("jee-main")["formats"])
+
     def test_blueprint_overrides_are_used_in_generated_prompt(self):
         import mcq_studio
 

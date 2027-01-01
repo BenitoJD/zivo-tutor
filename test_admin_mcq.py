@@ -84,9 +84,9 @@ class AdminDataTests(unittest.TestCase):
                 ).fetchone()
                 self.doc_id = int(doc["id"])
                 item = conn.execute(
-                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
                     "explanation, payload, source_ref, difficulty, status) "
-                    "VALUES (%s, %s, 'single_best', %s, %s::jsonb, 0, %s::jsonb, '{}'::jsonb, '{}'::jsonb, "
+                    "VALUES (%s, %s, 'single_best', %s, %s::jsonb, '0'::jsonb, %s::jsonb, '{}'::jsonb, '{}'::jsonb, "
                     "'medium', 'approved') RETURNING id",
                     ("qa-admin-fp-" + self.slug, self.topic_id, "Where does photosynthesis happen?",
                      json.dumps(["Chloroplasts", "Nucleus", "Ribosome", "Vacuole"]),
@@ -209,7 +209,7 @@ class AdminDataTests(unittest.TestCase):
                     "INSERT INTO catalog.item_revisions (item_id, report_id, task_id, action, issue, confidence, "
                     "summary, reasoning, model, before_state, after_state) "
                     "VALUES (%s, %s, 1, 'fixed', 'wrong_answer', 0.91, 'Corrected answer key.', "
-                    "'source proves it', 'test:model', '{\"answer_idx\": 0}'::jsonb, '{\"answer_idx\": 1}'::jsonb)",
+                    "'source proves it', 'test:model', '{\"answer\": 0}'::jsonb, '{\"answer\": 1}'::jsonb)",
                     (self.item_id, report_id),
                 )
         snap = admin_mcq.snapshot(recent_limit=20, active_limit=20)

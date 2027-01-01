@@ -46,16 +46,30 @@ blueprint for exam-scoped refill tasks. The MCQ authoring prompt now includes
 alongside the profile directives. Exam detail and analysis API responses include
 the merged `blueprint` for the learner-facing shelf.
 
-The format registry additionally enables `fill_blank`, `error_spotting`,
-`sentence_rearrangement` and `logical_puzzle` alongside single-best,
-assertion-reason, statement, match-list, sequence, exception, case/passage,
-numerical-calculation and data-interpretation items. Assertion-reason items
-accept both four-option and five-option papers (five-option states use five
-choices including a not-known fifth option where notified). Multi-select and
-numeric-entry remain disabled because the current item schema stores one
-answer index; profiles for JEE Advanced, WBJEE, GATE, UCEED, NATA and CAT
-emulate those question types with statement-combination or four-option
-calculation items and document the limitation in their notes.
+The format registry enables `fill_blank`, `error_spotting`,
+`sentence_rearrangement`, `logical_puzzle`, `multi_select` and
+`numerical_entry` alongside single-best, assertion-reason, statement,
+match-list, sequence, exception, case/passage, numerical-calculation and
+data-interpretation items. Assertion-reason items accept both four-option and
+five-option papers (five-option states use five choices including a not-known
+fifth option where notified).
+
+`multi_select` (MSQ) items store their answer as a sorted JSON array of all
+correct option indexes, with one or more correct options. `numerical_entry`
+(NAT/TITA/NCQ) items have no options and store `{"value": number, "tolerance":
+number}` so decimal answers and rounding ranges are graded consistently.
+
+Public migration `p0042` replaces the old single `catalog.items.answer_idx`
+column with canonical JSONB `answer` storage. Tenant migration `t0033`
+generalizes `prep_session_items.correct_display`, `prep_session_items.response`
+and `prep_item_history.last_response` to the same canonical shapes, and gives
+`question_bank` a `format` column with JSONB `answer` so MCQ Studio packs and
+bulk export/import preserve every format. Profiles and blueprints for JEE Main,
+JEE Advanced, WBJEE, GATE, UCEED, NATA and CAT now author these question types
+directly instead of emulating them with statement-combination or four-option
+single-best items. Prep practice renders multi-select checkbox-style controls
+and numeric-entry input, grades both formats, and public explainer pages render
+the same answers and self-check controls.
 
 ## Autonomous exam discovery
 

@@ -95,7 +95,7 @@ def slug_for_item(stem: Any, options: Any, seed_path: Path = SEED_PATH) -> str:
     opts = options if isinstance(options, list) else []
     opts_s = [str(o) for o in opts]
     stem_s = str(stem or "")
-    if not stem_s.strip() or not opts_s:
+    if not stem_s.strip():
         return ""
     maps = _load_slug_maps(Path(seed_path))
     fp = quiz_packs.fingerprint({"question": stem_s, "options": opts_s})
@@ -127,7 +127,7 @@ def public_slug_for_item(stem: Any, options: Any, seed_path: Path = SEED_PATH, *
     if stored:
         return stored
     opts = [str(o) for o in options] if isinstance(options, list) else []
-    if not str(stem or "").strip() or not any(o.strip() for o in opts):
+    if not str(stem or "").strip():
         return ""
     return fallback_slug(stem, opts)
 
@@ -346,11 +346,11 @@ def public_catalog(seed_path: Path = SEED_PATH) -> Dict[str, Any]:
         item["scope_summary"] = topic.get("scope_summary") or ""
         item["path"] = question_url(slug)
         item["cover_path"] = item["path"] + "cover.svg"
+        item["format"] = str(raw.get("format") or raw.get("question_format") or "single_best").strip().lower() or "single_best"
         item["options"] = [str(o) for o in item.get("options") or []]
         payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
         item["passage"] = clean_public_text(item.get("passage") or payload.get("passage") or "")
         item["explanation"] = item.get("explanation") if isinstance(item.get("explanation"), dict) else {}
-        item["answer_idx"] = int(raw.get("answer_idx") if raw.get("answer_idx") is not None else -1)
         item["source_info"] = source_info_for_item(item)
         topic["questions"].append(item)
         published.append(item)

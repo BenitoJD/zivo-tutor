@@ -52,6 +52,7 @@ _TENANT_LEGACY_REVISIONS = (
     (29, "t0029"),
     (30, "t0030"),
     (31, "t0031"),
+    (32, "t0032"),
 )
 _PUBLIC_LEGACY_REVISIONS = (
     (18, "p0018"),

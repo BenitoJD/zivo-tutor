@@ -534,7 +534,7 @@ def _claim_batch(conn: Any, session_id: Any, scope: Dict[str, Any], limit: int) 
     if not claimed:
         return []
     item_rows = conn.execute(
-        "SELECT id, options, answer_idx FROM catalog.items WHERE id = ANY(%s::bigint[])",
+        "SELECT id, format, options, answer FROM catalog.items WHERE id = ANY(%s::bigint[])",
         (claimed,),
     ).fetchall()
     by_id = {int(r["id"]): r for r in item_rows}
@@ -543,23 +543,42 @@ def _claim_batch(conn: Any, session_id: Any, scope: Dict[str, Any], limit: int) 
         item = by_id.get(item_id)
         if not item:
             continue
-        options = item.get("options") if isinstance(item.get("options"), list) else []
-        option_count = len(options)
-        if option_count < 4 or option_count > 5:
+        fmt = str(item.get("format") or "single_best").strip().lower() or "single_best"
+        spec = mcq_formats.get_format(fmt)
+        if spec is None or not spec.enabled:
             continue
-        try:
-            answer_idx = int(item["answer_idx"])
-        except (TypeError, ValueError):
-            continue
-        if answer_idx < 0 or answer_idx >= option_count:
-            continue
-        order = list(range(option_count))
-        rng.shuffle(order)
-        correct_display = order.index(answer_idx)
+        kind = mcq_formats.answer_kind(fmt)
+        raw_answer = item.get("answer")
+        if kind == "numeric":
+            pair = mcq_formats.numeric_answer(raw_answer)
+            if pair is None:
+                continue
+            options = item.get("options") if isinstance(item.get("options"), list) else []
+            if options:
+                continue
+            order: List[int] = []
+            correct_display = {"value": pair[0], "tolerance": pair[1]}
+        else:
+            options = item.get("options") if isinstance(item.get("options"), list) else []
+            option_count = len(options)
+            if option_count not in (4, 5):
+                continue
+            indices = mcq_formats.answer_indices(raw_answer)
+            if not indices or any(idx < 0 or idx >= option_count for idx in indices):
+                continue
+            if kind == "single" and len(indices) != 1:
+                continue
+            order = list(range(option_count))
+            if spec.shuffle_options:
+                rng.shuffle(order)
+            if kind == "multi":
+                correct_display = sorted(order.index(idx) for idx in indices)
+            else:
+                correct_display = order.index(indices[0])
         conn.execute(
-            "INSERT INTO prep_session_items (session_id, ord, catalog_item_id, option_order, correct_display_idx) "
+            "INSERT INTO prep_session_items (session_id, ord, catalog_item_id, option_order, correct_display) "
             "VALUES (%s, %s, %s, %s, %s) ON CONFLICT (session_id, ord) DO NOTHING",
-            (sid, next_ord, item_id, history_db._jsonb(order), correct_display),
+            (sid, next_ord, item_id, history_db._jsonb(order), history_db._jsonb(correct_display)),
         )
         new_ords.append(next_ord)
         next_ord += 1
@@ -657,10 +676,12 @@ def _question_public(row: Dict[str, Any]) -> Dict[str, Any]:
         public_slug = mcq_public.public_slug_for_row(row, stem=row.get("stem"), options=options)
     except Exception:
         public_slug = ""
+    fmt = str(row.get("format") or "single_best").strip().lower() or "single_best"
     return {
         "ord": int(row["ord"]),
         "item_id": int(row["catalog_item_id"]),
-        "format": row.get("format") or "single_best",
+        "format": fmt,
+        "input_mode": mcq_formats.input_mode(fmt),
         "stem": _clean_dashes(row.get("stem") or ""),
         "options": display_options,
         "difficulty": row.get("difficulty") or "medium",
@@ -1439,11 +1460,12 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
         raise PrepError(400, "invalid_request", "ord and item_id are invalid.")
     with _connect() as conn:
         row = conn.execute(
-            "SELECT psi.ord, psi.catalog_item_id, psi.option_order, psi.correct_display_idx, "
-            "psi.response_idx, psi.correct AS stored_correct, psi.answered_at, "
+            "SELECT psi.ord, psi.catalog_item_id, psi.option_order, psi.correct_display, "
+            "psi.response, psi.correct AS stored_correct, psi.answered_at, "
             "ps.title AS session_title, ps.scope_kind, "
-            "ci.stem, ci.options, ci.explanation, ci.source_ref, ci.payload, ci.difficulty, ci.cognitive, "
-            "ci.topic_id, t.title AS topic_title, t.slug AS topic_slug, t.subject_id, s.title AS subject_title "
+            "ci.format, ci.stem, ci.options, ci.answer, ci.explanation, ci.source_ref, ci.payload, "
+            "ci.difficulty, ci.cognitive, ci.topic_id, t.title AS topic_title, t.slug AS topic_slug, "
+            "t.subject_id, s.title AS subject_title "
             "FROM prep_session_items psi "
             "JOIN prep_sessions ps ON ps.id = psi.session_id "
             "JOIN catalog.items ci ON ci.id = psi.catalog_item_id "
@@ -1455,6 +1477,8 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
         if not row:
             raise PrepError(409, "context_changed",
                             "The question changed. Ask again and I will use the new one.")
+        fmt = str(row.get("format") or "single_best").strip().lower() or "single_best"
+        kind = mcq_formats.answer_kind(fmt)
         raw_options = row.get("options") if isinstance(row.get("options"), list) else []
         order = row.get("option_order") if isinstance(row.get("option_order"), list) else list(range(len(raw_options)))
         display_options = []
@@ -1463,8 +1487,9 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
                 display_options.append(_clean_dashes(raw_options[int(idx)])[:700])
             except Exception:
                 display_options.append("")
-        while len(display_options) < 4:
-            display_options.append("")
+        if kind != "numeric":
+            while len(display_options) < 4:
+                display_options.append("")
         explanation = row.get("explanation") if isinstance(row.get("explanation"), dict) else {}
         notes = explanation.get("option_notes") if isinstance(explanation.get("option_notes"), list) else []
         display_notes = []
@@ -1473,18 +1498,70 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
                 display_notes.append(_clean_text(notes[int(idx)] or "", 600))
             except Exception:
                 display_notes.append("")
-        correct_display = row.get("correct_display_idx")
-        try:
-            correct_display = int(correct_display)
-        except (TypeError, ValueError):
-            correct_display = 0
-        if not 0 <= correct_display < len(display_options):
-            correct_display = 0
-        answered = row.get("answered_at") is not None and row.get("response_idx") is not None
-        try:
-            chosen_display = int(row.get("response_idx")) if answered else None
-        except (TypeError, ValueError):
-            chosen_display = None
+        correct_display = row.get("correct_display")
+        response = row.get("response")
+        answered = row.get("answered_at") is not None and response is not None
+        correct_indices: List[int] = []
+        chosen_indices: List[int] = []
+        correct_value: Optional[float] = None
+        tolerance: Optional[float] = None
+        chosen_value: Optional[float] = None
+        if kind == "numeric":
+            pair = mcq_formats.numeric_answer(correct_display)
+            if pair is not None:
+                correct_value, tolerance = pair
+            if answered and not isinstance(response, bool):
+                try:
+                    chosen_value = float(response)
+                except (TypeError, ValueError):
+                    chosen_value = None
+            correct_index = None
+            chosen_index = None
+            correct_option = mcq_formats.format_numeric(correct_value) if correct_value is not None else ""
+            chosen_option = mcq_formats.format_numeric(chosen_value) if chosen_value is not None else ""
+        else:
+            if isinstance(correct_display, list):
+                correct_indices = sorted(
+                    int(x) for x in correct_display
+                    if not isinstance(x, bool) and isinstance(x, (int, float))
+                    and 0 <= int(x) < len(display_options)
+                )
+            elif correct_display is not None and not isinstance(correct_display, bool):
+                try:
+                    cd = int(correct_display)
+                except (TypeError, ValueError):
+                    cd = 0
+                if not 0 <= cd < len(display_options):
+                    cd = 0
+                correct_indices = [cd]
+            if not correct_indices:
+                correct_indices = [0]
+            if answered:
+                if isinstance(response, list):
+                    chosen_indices = sorted(
+                        int(x) for x in response
+                        if not isinstance(x, bool) and isinstance(x, (int, float))
+                        and 0 <= int(x) < len(display_options)
+                    )
+                elif response is not None and not isinstance(response, bool):
+                    try:
+                        ci = int(response)
+                    except (TypeError, ValueError):
+                        ci = -1
+                    if 0 <= ci < len(display_options):
+                        chosen_indices = [ci]
+            correct_index = correct_indices[0] if kind == "single" else None
+            chosen_index = chosen_indices[0] if kind == "single" and len(chosen_indices) == 1 else None
+            if kind == "single":
+                correct_option = display_options[correct_index] if correct_index is not None and 0 <= correct_index < len(display_options) else ""
+                chosen_option = (display_options[chosen_index] if chosen_index is not None and 0 <= chosen_index < len(display_options) else "")
+            else:
+                correct_option = "; ".join(
+                    display_options[idx] for idx in correct_indices if 0 <= idx < len(display_options)
+                )
+                chosen_option = "; ".join(
+                    display_options[idx] for idx in chosen_indices if 0 <= idx < len(display_options)
+                )
         payload = row.get("payload") if isinstance(row.get("payload"), dict) else {}
         source_ref = row.get("source_ref") if isinstance(row.get("source_ref"), dict) else {}
         public_slug = ""
@@ -1503,15 +1580,22 @@ def coach_dossier(session_id: Any, ord_value: Any, item_id: Any) -> Dict[str, An
             "subject": _clean_text(row.get("subject_title") or "General", 180),
             "difficulty": _clean_text(row.get("difficulty") or "medium", 40),
             "cognitive": _clean_text(row.get("cognitive") or "recall", 40),
+            "format": fmt,
+            "input_mode": mcq_formats.input_mode(fmt),
             "stem": _clean_dashes(row.get("stem") or "")[:2400],
             "passage": item_content.payload_passage(payload),
             "options": display_options,
             "option_notes": display_notes,
-            "correct_index": correct_display,
-            "correct_option": display_options[correct_display],
+            "correct_index": correct_index,
+            "correct_indices": correct_indices,
+            "correct_option": correct_option,
+            "correct_value": correct_value,
+            "tolerance": tolerance,
             "answered": bool(answered),
-            "chosen_index": chosen_display,
-            "chosen_option": (display_options[chosen_display] if chosen_display is not None and 0 <= chosen_display < len(display_options) else ""),
+            "chosen_index": chosen_index,
+            "chosen_indices": chosen_indices,
+            "chosen_value": chosen_value,
+            "chosen_option": chosen_option,
             "chosen_correct": (bool(row.get("stored_correct")) if answered else None),
             "core": _clean_text(explanation.get("core") or "", 1200),
             "takeaway": _clean_text(explanation.get("takeaway") or "", 600),
@@ -1533,12 +1617,7 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
         raise PrepError(400, "invalid_request", "ord is required.")
     if isinstance(data.get("ord"), bool) or ord_i < 0:
         raise PrepError(400, "invalid_request", "ord is invalid.")
-    try:
-        choice = int(data.get("choice"))
-    except (TypeError, ValueError):
-        raise PrepError(400, "invalid_request", "Select an option to answer.")
-    if isinstance(data.get("choice"), bool) or choice < 0 or choice > 4:
-        raise PrepError(400, "invalid_request", "choice must be between 0 and 4.")
+    raw_choice = data.get("choice")
     elapsed_raw = data.get("elapsed_ms")
     try:
         elapsed = int(elapsed_raw) if elapsed_raw is not None else 0
@@ -1551,8 +1630,9 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
             if (session.get("status") or "active") != "active":
                 raise PrepError(409, "session_ended", "This session has ended. Continue it to keep practising.")
             row = conn.execute(
-                "SELECT psi.ord, psi.option_order, psi.correct_display_idx, psi.response_idx, psi.correct AS stored_correct, "
-                "psi.catalog_item_id, ci.stem, ci.options, ci.answer_idx, ci.explanation, ci.source_ref, "
+                "SELECT psi.ord, psi.option_order, psi.correct_display, psi.response, psi.answered_at, "
+                "psi.correct AS stored_correct, "
+                "psi.catalog_item_id, ci.format, ci.stem, ci.options, ci.answer, ci.explanation, ci.source_ref, "
                 "ci.topic_id, t.title AS topic_title, t.slug AS topic_slug "
                 "FROM prep_session_items psi JOIN catalog.items ci ON ci.id = psi.catalog_item_id "
                 "JOIN catalog.topics t ON t.id = ci.topic_id "
@@ -1561,45 +1641,81 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
             ).fetchone()
             if not row:
                 raise PrepError(404, "question_not_found", "Question not found in this session.")
-            options = row.get("options") if isinstance(row.get("options"), list) else []
-            if len(options) not in (4, 5):
+            fmt = str(row.get("format") or "single_best").strip().lower() or "single_best"
+            spec = mcq_formats.get_format(fmt)
+            if spec is None or not spec.enabled:
                 raise PrepError(409, "invalid_item", "This question is malformed and cannot be graded.")
-            if choice >= len(options):
-                raise PrepError(400, "invalid_request", "choice must match an option.")
-            correct_display = int(row.get("correct_display_idx") or 0)
-            if not 0 <= correct_display < len(options):
-                correct_display = 0
-            already = row.get("response_idx") is not None
+            kind = mcq_formats.answer_kind(fmt)
+            options = row.get("options") if isinstance(row.get("options"), list) else []
+            if kind != "numeric" and len(options) not in (4, 5):
+                raise PrepError(409, "invalid_item", "This question is malformed and cannot be graded.")
+            if raw_choice is None:
+                if kind == "numeric":
+                    raise PrepError(400, "invalid_request", "Type a numeric answer.")
+                raise PrepError(400, "invalid_request", "Select an option to answer.")
+            option_count = len(options) if kind != "numeric" else 0
+            try:
+                response = mcq_formats.normalize_response(fmt, raw_choice, option_count=option_count)
+            except ValueError as exc:
+                msg = str(exc)
+                if kind == "single":
+                    msg = "choice must match an option."
+                elif kind == "multi":
+                    msg = "choice must be a non-empty list of valid option indexes."
+                raise PrepError(400, "invalid_request", msg)
+            correct_display = row.get("correct_display")
+            if kind == "numeric":
+                pair = mcq_formats.numeric_answer(correct_display)
+                if pair is None:
+                    raise PrepError(409, "invalid_item", "This question is malformed and cannot be graded.")
+                correct_display = {"value": pair[0], "tolerance": pair[1]}
+            else:
+                correct_indices = mcq_formats.answer_indices(correct_display)
+                correct_indices = [idx for idx in correct_indices if 0 <= idx < len(options)]
+                if not correct_indices or (kind == "single" and len(correct_indices) != 1):
+                    raise PrepError(409, "invalid_item", "This question is malformed and cannot be graded.")
+                correct_display = correct_indices[0] if kind == "single" else sorted(correct_indices)
+            already = row.get("answered_at") is not None and row.get("response") is not None
             if already:
-                chosen = int(row["response_idx"])
+                try:
+                    chosen = mcq_formats.normalize_response(
+                        fmt, row.get("response"), option_count=option_count,
+                    )
+                except ValueError:
+                    chosen = response
                 is_correct = bool(row.get("stored_correct"))
             else:
-                chosen = choice
-                is_correct = chosen == correct_display
+                chosen = response
+                is_correct = mcq_formats.answer_is_correct(fmt, correct_display, chosen)
                 conn.execute(
-                    "UPDATE prep_session_items SET response_idx = %s, correct = %s, answered_at = now(), elapsed_ms = %s "
+                    "UPDATE prep_session_items SET response = %s, correct = %s, answered_at = now(), elapsed_ms = %s "
                     "WHERE session_id = %s AND ord = %s AND answered_at IS NULL",
-                    (chosen, is_correct, elapsed, sid, ord_i),
+                    (history_db._jsonb(chosen), is_correct, elapsed, sid, ord_i),
                 )
                 conn.execute(
                     "UPDATE prep_item_history SET state = 'answered', answered_at = now(), correct = %s, "
                     "correct_count = correct_count + %s, wrong_count = wrong_count + %s, last_response = %s "
                     "WHERE catalog_item_id = %s",
-                    (is_correct, 1 if is_correct else 0, 0 if is_correct else 1, chosen, int(row["catalog_item_id"])),
+                    (is_correct, 1 if is_correct else 0, 0 if is_correct else 1,
+                     history_db._jsonb(chosen), int(row["catalog_item_id"])),
                 )
                 conn.execute(
                     "INSERT INTO catalog.item_events (item_id, session_ref, correct, elapsed_ms) VALUES (%s, %s, %s, %s)",
                     (int(row["catalog_item_id"]), sid, is_correct, elapsed),
                 )
-                if not is_correct:
+                if not is_correct and kind == "single":
                     explanation = row.get("explanation") if isinstance(row.get("explanation"), dict) else {}
                     core = _clean_text(explanation.get("core") or "", 1000)
+                    original_answer = mcq_formats.answer_indices(row.get("answer"))
+                    original_idx = original_answer[0] if original_answer else 0
                     conn.execute(
                         "INSERT INTO review_items (item_key, kind, topic, prompt, options, answer, explanation, card_type) "
                         "VALUES (%s, 'quiz', %s, %s, %s, %s, %s, 'choice') ON CONFLICT (item_key) DO NOTHING",
-                        ("catalog:%d" % int(row["catalog_item_id"]), _clamp_text(row.get("topic_title") or "General", 120) or "General",
-                         _clamp_text(row.get("stem") or "", 1000), history_db._jsonb([_clean_dashes(o) for o in options]),
-                         int(row["answer_idx"]), core),
+                        ("catalog:%d" % int(row["catalog_item_id"]),
+                         _clamp_text(row.get("topic_title") or "General", 120) or "General",
+                         _clamp_text(row.get("stem") or "", 1000),
+                         history_db._jsonb([_clean_dashes(o) for o in options]),
+                         int(original_idx), core),
                     )
                 conn.execute(
                     "UPDATE prep_sessions SET updated_at = now(), last_active_at = now() WHERE id = %s", (sid,)
@@ -1619,16 +1735,26 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
                 public_slug = mcq_public.public_slug_for_row(row, stem=row.get("stem"), options=options)
             except Exception:
                 public_slug = ""
+            correct_indices_out = [] if kind == "numeric" else (
+                [correct_display] if kind == "single" else list(correct_display)
+            )
+            chosen_indices_out = [] if kind == "numeric" else (
+                [chosen] if kind == "single" else list(chosen)
+            )
             updated = _session_row(conn, sid)
-            return {
+            payload_out: Dict[str, Any] = {
                 "ok": True,
                 "ord": ord_i,
                 "item_id": int(row["catalog_item_id"]),
+                "format": fmt,
+                "input_mode": mcq_formats.input_mode(fmt),
                 "slug": public_slug,
                 "public_url": ("/site/mcq/%s/" % public_slug) if public_slug else "",
                 "correct": bool(is_correct),
-                "correct_index": correct_display,
-                "chosen_index": chosen,
+                "correct_index": correct_display if kind == "single" else None,
+                "chosen_index": chosen if kind == "single" else None,
+                "correct_indices": correct_indices_out,
+                "chosen_indices": chosen_indices_out,
                 "explanation": {
                     "core": _clean_text(explanation.get("core") or "", 1000),
                     "option_notes": display_notes,
@@ -1639,6 +1765,13 @@ def answer_question(session_id: Any, data: Any) -> Dict[str, Any]:
                 "already_answered": bool(already),
                 "session": _session_public(updated),
             }
+            if kind == "numeric":
+                payload_out.update({
+                    "correct_value": correct_display.get("value"),
+                    "tolerance": correct_display.get("tolerance"),
+                    "chosen_value": chosen,
+                })
+            return payload_out
 
 
 def end_session(session_id: Any) -> Dict[str, Any]:

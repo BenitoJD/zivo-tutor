@@ -92,15 +92,43 @@ class PureCoreTests(unittest.TestCase):
             "single_best", option_count=5)
         self.assertIsNone(err)
         self.assertEqual(clean["answer"], 4)
-        bad, err = mcq_formats.validate_item(
-            {"question": "Q?", "options": ["A", "B", "C", "D"], "answer": 0, "explanation": "x"},
-            "multi_select")
-        self.assertIsNone(bad)
-        self.assertEqual(err, "format_disabled")
+        clean_m, err_m = mcq_formats.validate_item(
+            {"question": "Which of these are prime numbers?", "options": ["2", "4", "5", "9"],
+             "answer": [0, 2], "explanation": "2 and 5 are prime."},
+            "multi_select", option_count=4)
+        self.assertIsNone(err_m)
+        self.assertEqual(clean_m["answer"], [0, 2])
+        bad_m, err_bad_m = mcq_formats.validate_item(
+            {"question": "Which are prime?", "options": ["2", "4", "5", "9"],
+             "answer": [], "explanation": "None chosen."},
+            "multi_select", option_count=4)
+        self.assertIsNone(bad_m)
+        self.assertEqual(err_bad_m, "invalid_answer")
+        clean_n, err_n = mcq_formats.validate_item(
+            {"question": "A body travels 120 m in 6 s. What is its speed in m/s?", "options": [],
+             "answer": 20, "explanation": "Speed equals 120 divided by 6, which is 20 m/s."},
+            "numerical_entry", option_count=4)
+        self.assertIsNone(err_n)
+        self.assertEqual(clean_n["options"], [])
+        self.assertEqual(clean_n["answer"], {"value": 20.0, "tolerance": 0.0})
+        clean_nt, err_nt = mcq_formats.validate_item(
+            {"question": "A circle has radius 7 cm. What is its area in square cm rounded to two decimals?", "options": [],
+             "answer": 153.94, "tolerance": 0.05,
+             "explanation": "The area is 22/7 times 49, which rounds to 153.94 square cm."},
+            "numerical_entry", option_count=4)
+        self.assertIsNone(err_nt)
+        self.assertEqual(clean_nt["answer"], {"value": 153.94, "tolerance": 0.05})
+        bad_n, err_bad_n = mcq_formats.validate_item(
+            {"question": "What is 2 plus 2?", "options": ["1", "2", "3", "4"],
+             "answer": 4, "explanation": "2 plus 2 equals 4."},
+            "numerical_entry", option_count=4)
+        self.assertIsNone(bad_n)
+        self.assertEqual(err_bad_n, "options_not_allowed")
         # Real paper formats used by government exams and school boards are enabled.
         for fid in ("statement_based", "match_list", "sequence_order", "exception_negative",
                     "case_passage", "numerical_calculation", "data_interpretation",
-                    "fill_blank", "error_spotting", "sentence_rearrangement", "logical_puzzle"):
+                    "fill_blank", "error_spotting", "sentence_rearrangement", "logical_puzzle",
+                    "multi_select", "numerical_entry"):
             self.assertTrue(mcq_formats.get_format(fid).enabled, fid)
         clean_fb, err_fb = mcq_formats.validate_item(
             {"question": "The capital of France is ____.",
@@ -121,6 +149,12 @@ class PureCoreTests(unittest.TestCase):
         self.assertGreaterEqual(upsc["formats"]["statement_based"], 0.5)
         self.assertEqual(upsc["paper"]["questions"], 100)
         self.assertEqual(upsc["paper"]["marks"], 200)
+        jee_adv = exam_profiles.load_profile("jee-advanced")
+        self.assertGreater(jee_adv["formats"].get("multi_select", 0), 0)
+        self.assertGreater(jee_adv["formats"].get("numerical_entry", 0), 0)
+        gate = exam_profiles.load_profile("gate")
+        self.assertGreater(gate["formats"].get("multi_select", 0), 0)
+        self.assertGreater(gate["formats"].get("numerical_entry", 0), 0)
         tnpsc = exam_profiles.load_profile("tnpsc-prelims")
         self.assertEqual(tnpsc["options_count"], 5)
         self.assertIn("assertion_reason", tnpsc["formats"])
@@ -147,6 +181,86 @@ class PureCoreTests(unittest.TestCase):
             "assertion_reason", option_count=4)
         self.assertIsNone(err)
         self.assertEqual(len(clean_ar["options"]), 4)
+
+    def test_multi_select_and_numeric_entry_generation_and_selection(self):
+        gate = exam_profiles.load_profile("gate")
+        chunk = {
+            "chunk_id": "c1",
+            "text": (
+                "Two and five are prime numbers, while four and nine are composite. "
+                "A body that travels 120 metres in 6 seconds moves at 20 metres per second."
+            ),
+            "kind": "prose",
+        }
+        prompt = mcq_studio.build_chunk_prompt(
+            chunk, gate, 2, nonce="nonce-fmt",
+            blueprint={
+                "formats": {"multi_select": 1, "numerical_entry": 1},
+                "cognitive": {"application": 2},
+                "difficulty": {"medium": 2},
+            },
+        )
+        self.assertIn("multi_select:", prompt)
+        self.assertIn("numerical_entry:", prompt)
+        self.assertIn("ANSWER FORMATS:", prompt)
+        self.assertIn("JSON array of ALL correct", prompt)
+        self.assertIn("numeric value", prompt)
+        reply = {
+            "concepts": [{"id": "c1", "label": "formats"}],
+            "items": [
+                {
+                    "concept_id": "c1",
+                    "question": "Which of these numbers are prime?",
+                    "options": ["2", "4", "5", "9"],
+                    "answer": [0, 2],
+                    "explanation": (
+                        "Two and five are prime numbers because each has only two positive factors, while "
+                        "four and nine are incorrect because each has additional factors beyond one and itself."
+                    ),
+                    "topic": "Number theory",
+                    "difficulty": "medium",
+                    "question_format": "multi_select",
+                    "cognitive_level": "application",
+                    "source_quote": "Two and five are prime numbers, while four and nine are composite.",
+                },
+                {
+                    "concept_id": "c1",
+                    "question": "A body travels 120 metres in 6 seconds. What is its speed in metres per second?",
+                    "options": [],
+                    "answer": 20,
+                    "explanation": (
+                        "Speed equals distance divided by time, so 120 divided by 6 gives 20 metres per second. "
+                        "The other common slips are incorrect because they add, subtract or invert the given quantities."
+                    ),
+                    "topic": "Motion",
+                    "difficulty": "medium",
+                    "question_format": "numerical_entry",
+                    "cognitive_level": "application",
+                    "source_quote": "A body that travels 120 metres in 6 seconds moves at 20 metres per second.",
+                },
+            ],
+        }
+        parsed = mcq_studio.parse_chunk_reply(json.dumps(reply), chunk, gate)
+        self.assertEqual(len(parsed["items"]), 2, parsed)
+        by_fmt = {item["question_format"]: item for item in parsed["items"]}
+        self.assertEqual(by_fmt["multi_select"]["answer"], [0, 2])
+        self.assertEqual(by_fmt["numerical_entry"]["options"], [])
+        self.assertEqual(by_fmt["numerical_entry"]["answer"], {"value": 20.0, "tolerance": 0.0})
+        selected = mcq_studio.select_items(parsed["items"], 2, gate, seed="fmt")
+        self.assertEqual(len(selected["items"]), 2)
+        self.assertEqual(selected["report"]["format_distribution"], {"multi_select": 1, "numerical_entry": 1})
+        sel_multi = next(i for i in selected["items"] if i["question_format"] == "multi_select")
+        correct_texts = sorted(sel_multi["options"][i] for i in sel_multi["answer"])
+        self.assertEqual(correct_texts, ["2", "5"])
+        sel_num = next(i for i in selected["items"] if i["question_format"] == "numerical_entry")
+        self.assertEqual(sel_num["options"], [])
+        self.assertEqual(sel_num["answer"], {"value": 20.0, "tolerance": 0.0})
+        self.assertEqual(mcq_formats.answer_text("multi_select", sel_multi["answer"], sel_multi["options"]).count(" - "), 2)
+        self.assertTrue(mcq_formats.answer_is_correct("numerical_entry", sel_num["answer"], 20.0))
+        self.assertTrue(mcq_formats.answer_is_correct("numerical_entry", {"value": 20.0, "tolerance": 0.1}, 20.08))
+        self.assertFalse(mcq_formats.answer_is_correct("numerical_entry", sel_num["answer"], 20.01))
+        self.assertTrue(mcq_formats.answer_is_correct("multi_select", [0, 2], [2, 0]))
+        self.assertFalse(mcq_formats.answer_is_correct("multi_select", [0, 2], [0]))
 
     def test_capacity_and_allocation(self):
         prof = exam_profiles.load_profile("neet-ug")
@@ -466,6 +580,69 @@ class MCQIntegrationTests(unittest.TestCase):
         cm_sent = self._as_scoped(cm_call)
         self.assertEqual(cm_sent["code"], 200)
         self.assertEqual(cm_sent["body"]["content_map"]["primary_axis"], "pages")
+
+    def test_formats_pack_export_import_round_trip(self):
+        items = [
+            {
+                "question": "Which of these are prime numbers?",
+                "options": ["2", "4", "5", "9"],
+                "answer": [0, 2],
+                "format": "multi_select",
+                "explanation": "Two and five are prime while four and nine are composite.",
+                "topic": "Math",
+            },
+            {
+                "question": "A body travels 120 m in 6 s. What is its speed in m/s?",
+                "options": [],
+                "answer": {"value": 20.0, "tolerance": 0.0},
+                "format": "numerical_entry",
+                "explanation": "Speed equals 120 divided by 6, which is 20 m/s.",
+                "topic": "Physics",
+            },
+        ]
+
+        def create_pack():
+            created = history_db.create_mcq_pack(
+                "Formats mix", "Mix", "notes.txt", status="generating",
+                exam_profile="gate", difficulty="standard",
+            )
+            pid = int(created["pack"]["id"])
+            appended = history_db.append_quiz_pack_items(pid, items)
+            history_db.finalize_mcq_pack(pid, status="ready")
+            return pid, appended
+
+        pid, appended = self._as_scoped(create_pack)
+        self.assertEqual(int(appended.get("saved") or 0), 2, appended)
+        stored = self._as_scoped(lambda: history_db.get_quiz_pack(pid, include_items=True))
+        self.assertEqual(len(stored["items"]), 2)
+        by_fmt = {item["format"]: item for item in stored["items"]}
+        self.assertEqual(by_fmt["multi_select"]["answer"], [0, 2])
+        self.assertEqual(by_fmt["multi_select"]["options"], ["2", "4", "5", "9"])
+        self.assertEqual(by_fmt["numerical_entry"]["options"], [])
+        self.assertEqual(by_fmt["numerical_entry"]["answer"], {"value": 20.0, "tolerance": 0.0})
+        exported = self._as_scoped(lambda: sharing.export_quiz_pack(pid))
+        self.assertTrue(exported.get("bulk"))
+        exp_by_fmt = {item["format"]: item for item in exported["items"]}
+        self.assertEqual(exp_by_fmt["multi_select"]["answer"], [0, 2])
+        self.assertEqual(exp_by_fmt["numerical_entry"]["answer"], {"value": 20.0, "tolerance": 0.0})
+        other = "u_mcq_fmt_" + uuid.uuid4().hex[:8]
+        tokens = tenant.activate(other, None)
+        try:
+            history_db.ensure_user_schema(other)
+            imported = sharing.import_quiz_pack(json.loads(json.dumps(exported)))
+            self.assertTrue(imported["ok"])
+            self.assertEqual(int(imported["added"]), 2, imported)
+            self.assertEqual(int(imported["total_items"]), 2, imported)
+            imported_pack = history_db.get_quiz_pack(imported["pack"]["id"], include_items=True)
+            imp_by_fmt = {item["format"]: item for item in imported_pack["items"]}
+            self.assertEqual(imp_by_fmt["multi_select"]["answer"], [0, 2])
+            self.assertEqual(imp_by_fmt["numerical_entry"]["answer"], {"value": 20.0, "tolerance": 0.0})
+        finally:
+            tenant.reset(tokens)
+            history_db._SCHEMA_READY.discard((history_db.database_url(), other))
+            with history_db._raw_connect("public") as conn:
+                conn.execute('DROP SCHEMA IF EXISTS "%s" CASCADE' % other)
+                conn.commit()
 
     def test_cancel_pending_and_resume(self):
         body = {

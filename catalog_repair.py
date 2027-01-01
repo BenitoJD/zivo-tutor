@@ -69,7 +69,7 @@ MCQ_REPAIR_SYSTEM = (
     "{\"action\":\"fix|dismiss|retire\",\"issue\":\"short_code\",\"confidence\":0.0,"
     "\"reasoning\":\"why you decided this\",\"summary\":\"one line admin summary\","
     "\"fixed\":{\"passage\":\"complete corrected reading passage\",\"question\":\"complete corrected stem\","
-    "\"options\":[\"...\"],\"answer\":0,"
+    "\"options\":[\"...\"],\"answer\":0,\"tolerance\":0,"
     "\"explanation\":\"complete corrected explanation\",\"source_quote\":\"verbatim quote from evidence\"}}\n\n"
     "Rules:\n"
     "- Choose fix when the item has a defect you can correct, dismiss only when the current item is "
@@ -79,12 +79,18 @@ MCQ_REPAIR_SYSTEM = (
     "sees the item's own reading passage above the stem and options, so choose fix and put the "
     "facts needed to answer into the corrected passage while keeping the stem, options and "
     "explanation free of unseen-source references.\n"
+    "- Exam-paper artifacts are also defects: scoring tags such as (+2, -0.5), (2 marks) or "
+    "Marks: 2 in the stem, options or explanation, option labels or a nested option list inside "
+    "one option, or sentence rearrangement parts misplaced into the options. Remove them in the "
+    "corrected item and keep labelled sentence parts in the stem with pure ordering-code options.\n"
     "- " + mcq_standalone.PASSAGE_FIRST_RULE + "\n"
-    "- A fixed item must keep the same option count, have exactly one clearly correct option and set "
-    "answer to its zero-based index. Keep existing options in place when possible.\n"
-    "- The explanation must justify the correct option and the wrong options by text or key term, "
-    "never by option letter or number, and must never cite a source, passage, book or answer key. "
-    + mcq_standalone.EXPLANATION_RULE + "\n"
+    "- A fixed item must keep the same format, option count and answer shape. Use one clearly "
+    "correct option index for single-answer formats, an array of all correct option indexes for "
+    "multi_select, or a numeric answer value with optional tolerance and no options for "
+    "numerical_entry. Keep existing options in place when possible.\n"
+    "- The explanation must justify the correct option or options and the wrong options by text "
+    "or key term, never by option letter or number, and must never cite a source, passage, book "
+    "or answer key. " + mcq_standalone.EXPLANATION_RULE + "\n"
     "- The source quote must be copied verbatim from an evidence passage. Never invent facts, dates, "
     "numbers or names outside the evidence.\n"
     "- Use plain ASCII punctuation. Never use markup, code fences, smart quotes, em dashes, en dashes, "
@@ -164,7 +170,7 @@ def _item_state(row: Dict[str, Any]) -> Dict[str, Any]:
         "status": str(row.get("status") or ""),
         "stem": str(row.get("stem") or ""),
         "options": row.get("options") if isinstance(row.get("options"), list) else [],
-        "answer_idx": int(row.get("answer_idx") or 0),
+        "answer": row.get("answer"),
         "explanation": explanation,
         "passage": _narrow((row.get("payload") or {}).get("passage") if isinstance(row.get("payload"), dict) else "", 1250),
         "source_ref": row.get("source_ref") if isinstance(row.get("source_ref"), dict) else {},
@@ -297,7 +303,7 @@ def _load_context(conn: Any, item: Dict[str, Any], report: Dict[str, Any]) -> Di
 
 def build_repair_prompt(item: Dict[str, Any], report: Dict[str, Any], context: Dict[str, Any]) -> str:
     options = [str(o) for o in (item.get("options") if isinstance(item.get("options"), list) else [])]
-    answer_idx = int(item.get("answer_idx") or 0)
+    answer_key = item.get("answer")
     letters = mcq_formats.OPTION_LETTERS
     explanation = item.get("explanation") if isinstance(item.get("explanation"), dict) else {}
     core = str(explanation.get("core") or "")
@@ -310,11 +316,11 @@ def build_repair_prompt(item: Dict[str, Any], report: Dict[str, Any], context: D
         "TASK: You are Zivo's MCQ repair agent. A learner or an automated completeness audit reported the catalog question below.",
         "Verify the report against the item and the supplied evidence, then choose one action: fix, dismiss or retire.",
         "DECISION RULES:",
-        "- choose \"fix\" when the item is flawed in a way you can correct (wrong answer key, multiple correct options, wrong explanation, ambiguous stem, typo, missing correct option, a distractor that is also correct, or a stem or explanation that refers to a source, passage, book, extract or other unseen material).",
-        "- choose \"dismiss\" only when the current item is already correct and unambiguous and the report is mistaken. Never dismiss an item whose stem or explanation mentions a source, passage, book, extract or other material the learner cannot see.",
+        "- choose \"fix\" when the item is flawed in a way you can correct (wrong answer key, multiple correct options, wrong explanation, ambiguous stem, typo, missing correct option, a distractor that is also correct, scoring marks or nested option labels in the text, or a stem or explanation that refers to a source, passage, book, extract or other unseen material).",
+        "- choose \"dismiss\" only when the current item is already correct and unambiguous and the report is mistaken. Never dismiss an item whose stem or explanation mentions a source, passage, book, extract or other material the learner cannot see, or that contains scoring marks or nested option labels.",
         "- choose \"retire\" when the item cannot be repaired reliably, is outdated, off topic, inappropriate, or duplicates another item.",
         "- Every fixed item must carry its own reading passage (60 to 120 words) rewritten from the EVIDENCE that supplies every fact needed to answer that item. The learner sees that passage above the fixed stem and options, never the EVIDENCE passages. Keep the fixed stem, options and explanation free of source, text, book, reference book, chapter, article, extract, document or material references, and keep data or code in the stem when the format needs it.",
-        "- For \"fix\": return the COMPLETE corrected item in \"fixed\" with a corrected reading passage and the same number of options as the current item. Keep the existing options in the same order when possible and fix wrong text in place. Use exactly one clearly correct option and set answer to its zero-based index.",
+        "- For \"fix\": return the COMPLETE corrected item in \"fixed\" with a corrected reading passage and the same format, option count and answer shape as the current item. Keep the existing options in the same order when possible and fix wrong text in place. Use one clearly correct option index for single-answer formats, an array of all correct option indexes for multi_select, or a numeric answer with optional tolerance and no options for numerical_entry.",
         "- For \"fix\": explanation must state the supporting fact directly and explain why the correct option is right and why the other options are wrong, using option text or key terms, never \"Option A\" or \"Option B\" and never the source, passage or book.",
         "- For \"fix\": source_quote must be an exact contiguous quote from an EVIDENCE passage that supports the corrected answer. If the evidence supports the existing quote and the tested fact did not change, you may return the current quote verbatim.",
         "- Never use markup, code fences, smart quotes, em dashes, en dashes or all/none of the above options.",
@@ -328,7 +334,7 @@ def build_repair_prompt(item: Dict[str, Any], report: Dict[str, Any], context: D
         "\"reasoning\":\"why you decided this\","
         "\"summary\":\"one line admin summary\","
         "\"fixed\":{\"passage\":\"complete corrected reading passage\",\"question\":\"complete corrected stem\","
-        "\"options\":[\"...\"],\"answer\":0,"
+        "\"options\":[\"...\"],\"answer\":0,\"tolerance\":0,"
         "\"explanation\":\"complete corrected explanation\",\"source_quote\":\"verbatim quote from evidence\"}}",
         "",
         "TOPIC: %s" % topic_label,
@@ -354,10 +360,11 @@ def build_repair_prompt(item: Dict[str, Any], report: Dict[str, Any], context: D
         "topic: %s" % topic_label,
         "format: %s" % fmt,
         "option_count: %d" % opt_count,
-        "answer_index: %d (%s) = %s" % (
-            answer_idx,
-            letters[answer_idx] if 0 <= answer_idx < len(letters) else "?",
-            options[answer_idx] if 0 <= answer_idx < len(options) else "",
+        "answer_key: %s" % mcq_formats.answer_text(fmt, answer_key, options),
+        "answer_shape: %s" % (
+            "numeric value with optional tolerance and no options" if mcq_formats.answer_kind(fmt) == "numeric"
+            else ("JSON array of all correct zero-based option indexes" if mcq_formats.answer_kind(fmt) == "multi"
+                  else "one zero-based option index")
         ),
         "stem: %s" % str(item.get("stem") or ""),
         "current_passage: %s" % _narrow(((item.get("payload") or {}).get("passage") if isinstance(item.get("payload"), dict) else ""), 1250),
@@ -416,16 +423,20 @@ def validate_fixed_item(
             "question": fixed.get("question") or fixed.get("stem"),
             "options": fixed.get("options"),
             "answer": fixed.get("answer"),
+            "tolerance": fixed.get("tolerance"),
             "explanation": fixed.get("explanation"),
         },
         fmt,
         option_count=option_count,
     )
     if clean is None:
-        raise RepairError("corrected item failed validation: %s" % (err or "invalid_item"), code="invalid_fixed_item")
+        err_code = "embedded_options" if err == "embedded_options" else (
+            "scoring_artifact" if err == "scoring_artifact" else "invalid_fixed_item"
+        )
+        raise RepairError("corrected item failed validation: %s" % (err or "invalid_item"), code=err_code)
     question = str(clean["question"])
     options = [str(o) for o in clean["options"]]
-    answer = int(clean["answer"])
+    answer = clean["answer"]
     explanation = str(clean["explanation"])
     if _MARKUP_RE.search(question) or "```" in question or _LONG_DASH_RE.search(question):
         raise RepairError("corrected stem has markup or long dash", code="invalid_fixed_item")
@@ -512,7 +523,7 @@ def validate_fixed_item(
         changed.append("stem")
     if [o.strip().casefold() for o in options] != [o.strip().casefold() for o in old_options]:
         changed.append("options")
-    if answer != int(item.get("answer_idx") or 0):
+    if answer != item.get("answer"):
         changed.append("answer")
     if explanation.strip() != str(old_explanation.get("core") or "").strip():
         changed.append("explanation")
@@ -728,13 +739,16 @@ def _merge_source_ref(conn: Any, current: Dict[str, Any], fixed: Dict[str, Any])
 def _sync_unanswered_sessions(
     item_id: int,
     old_options: List[str],
-    old_answer: int,
+    old_answer: Any,
     new_options: List[str],
-    new_answer: int,
+    new_answer: Any,
 ) -> int:
     """Keep claimed but unanswered session snapshots aligned after an in-place fix."""
     if old_options == new_options and old_answer == new_answer:
         return 0
+    kind = "numeric" if (not old_options and isinstance(old_answer, dict)) or (
+        not new_options and isinstance(new_answer, dict)
+    ) else ("multi" if isinstance(old_answer, list) or isinstance(new_answer, list) else "single")
     old_text_map = _unique([str(o).strip() for o in old_options])
     new_text_map = _unique([str(o).strip() for o in new_options])
     idx_map: Dict[int, int] = {i: i for i in range(len(old_options))}
@@ -750,11 +764,21 @@ def _sync_unanswered_sessions(
             with history_db._raw_connect(schema) as conn:
                 with conn.transaction():
                     rows = conn.execute(
-                        "SELECT id, option_order, correct_display_idx FROM prep_session_items "
+                        "SELECT id, option_order, correct_display FROM prep_session_items "
                         "WHERE catalog_item_id = %s AND answered_at IS NULL",
                         (int(item_id),),
                     ).fetchall()
                     for row in rows:
+                        if kind == "numeric":
+                            correct_display = new_answer
+                            if row.get("correct_display") == correct_display:
+                                continue
+                            conn.execute(
+                                "UPDATE prep_session_items SET option_order = %s, correct_display = %s WHERE id = %s",
+                                (_jsonb([]), _jsonb(correct_display), int(row["id"])),
+                            )
+                            updated += 1
+                            continue
                         raw_order = row.get("option_order") if isinstance(row.get("option_order"), list) else list(range(len(old_options)))
                         order: List[int] = []
                         for raw_idx in raw_order:
@@ -767,12 +791,19 @@ def _sync_unanswered_sessions(
                                 order.append(new_idx)
                         if not order:
                             order = list(range(len(new_options)))
-                        correct_display = order.index(new_answer) if new_answer in order else 0
-                        if order == raw_order and int(row.get("correct_display_idx") or 0) == correct_display:
+                        if kind == "multi":
+                            new_indices = mcq_formats.answer_indices(new_answer)
+                            correct_display = sorted(
+                                order.index(idx) for idx in new_indices if idx in order
+                            )
+                        else:
+                            new_idx = int(new_answer) if isinstance(new_answer, int) else new_answer
+                            correct_display = order.index(new_idx) if new_idx in order else 0
+                        if order == raw_order and row.get("correct_display") == correct_display:
                             continue
                         conn.execute(
-                            "UPDATE prep_session_items SET option_order = %s, correct_display_idx = %s WHERE id = %s",
-                            (_jsonb(order), int(correct_display), int(row["id"])),
+                            "UPDATE prep_session_items SET option_order = %s, correct_display = %s WHERE id = %s",
+                            (_jsonb(order), _jsonb(correct_display), int(row["id"])),
                         )
                         updated += 1
         except Exception:
@@ -795,8 +826,8 @@ def _apply_decision(
     action = str(decision["action"])
     fixed = decision.get("fixed") if isinstance(decision.get("fixed"), dict) else None
     old_options = [str(o) for o in (item.get("options") if isinstance(item.get("options"), list) else [])]
-    old_answer = int(item.get("answer_idx") or 0)
-    sync_payload: Optional[Tuple[List[str], int, List[str], int]] = None
+    old_answer = item.get("answer")
+    sync_payload: Optional[Tuple[List[str], Any, List[str], Any]] = None
     with history_db._raw_connect("public") as conn:
         with conn.transaction():
             conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", ("catalog_item_repair:%d" % item_id,))
@@ -865,7 +896,7 @@ def _apply_decision(
                 duplicate_id = _find_duplicate(conn, item_id, int(current.get("topic_id") or 0), fixed)
             if action == "fix" and fixed is not None and duplicate_id is None:
                 explanation = catalog_supply_explanation(
-                    str(fixed["explanation"]), fixed["options"], int(fixed["answer"])
+                    str(fixed["explanation"]), fixed["options"], fixed["answer"]
                 )
                 source_ref = _merge_source_ref(conn, current, fixed)
                 prev_status = str(current.get("status") or "")
@@ -888,12 +919,12 @@ def _apply_decision(
                 payload.pop("verification", None)
                 stable_fingerprint = str(current.get("fingerprint") or fixed["fingerprint"])
                 conn.execute(
-                    "UPDATE catalog.items SET fingerprint = %s, stem = %s, options = %s, answer_idx = %s, "
+                    "UPDATE catalog.items SET fingerprint = %s, stem = %s, options = %s, answer = %s, "
                     "explanation = %s, source_ref = %s, payload = %s, quality = %s, status = %s, "
                     "updated_at = now() WHERE id = %s",
                     (
                         stable_fingerprint, str(fixed["question"]), _jsonb(fixed["options"]),
-                        int(fixed["answer"]), _jsonb(explanation), _jsonb(source_ref), _jsonb(payload),
+                        _jsonb(fixed["answer"]), _jsonb(explanation), _jsonb(source_ref), _jsonb(payload),
                         int(fixed["quality"]), new_status, item_id,
                     ),
                 )
@@ -905,7 +936,7 @@ def _apply_decision(
                 if prev_status in ("approved", "quarantined"):
                     sync_payload = (
                         old_options, old_answer,
-                        [str(o) for o in fixed["options"]], int(fixed["answer"]),
+                        [str(o) for o in fixed["options"]], fixed["answer"],
                     )
             elif action == "fix" and fixed is not None and duplicate_id is not None:
                 stmt = (
@@ -1005,7 +1036,7 @@ def _apply_decision(
     return result
 
 
-def catalog_supply_explanation(core: str, options: List[str], answer: int) -> Dict[str, Any]:
+def catalog_supply_explanation(core: str, options: List[str], answer: Any) -> Dict[str, Any]:
     import catalog_supply
 
     return catalog_supply._explanation_for_catalog(core, options, answer)

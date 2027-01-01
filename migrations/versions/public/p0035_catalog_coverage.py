@@ -39,8 +39,18 @@ _STATEMENTS = (
     """,
     "CREATE INDEX IF NOT EXISTS idx_catalog_item_points_point ON catalog.item_points (point_id)",
     "ALTER TABLE catalog.source_docs ADD COLUMN IF NOT EXISTS points_checksum TEXT NOT NULL DEFAULT ''",
-    "ALTER TABLE catalog.items DROP CONSTRAINT IF EXISTS items_answer_idx_check",
-    "ALTER TABLE catalog.items ADD CONSTRAINT items_answer_idx_check CHECK (answer_idx BETWEEN 0 AND 4)",
+    """
+    DO $$
+    BEGIN
+        IF EXISTS (
+            SELECT 1 FROM information_schema.columns
+            WHERE table_schema = 'catalog' AND table_name = 'items' AND column_name = 'answer_idx'
+        ) THEN
+            ALTER TABLE catalog.items DROP CONSTRAINT IF EXISTS items_answer_idx_check;
+            ALTER TABLE catalog.items ADD CONSTRAINT items_answer_idx_check CHECK (answer_idx BETWEEN 0 AND 4);
+        END IF;
+    END $$
+    """,
 )
 
 

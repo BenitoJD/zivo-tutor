@@ -93,7 +93,7 @@ trusted web evidence when available, and applies the same verifier:
 - `pass`: stamps verification metadata, raises quality to the verified score
   and records a `verified` row in `catalog.item_revisions`.
 - `fix`: revalidates the replacement, rejects duplicates, updates the item in
-  place (stem, options, answer index, rebuilt explanation payload, source quote,
+  place (stem, options, canonical answer key, rebuilt explanation payload, source quote,
   quality, verification metadata), remaps unanswered session snapshots and
   records a `fixed` revision row.
 - `reject` or failed fix validation: sets verification status

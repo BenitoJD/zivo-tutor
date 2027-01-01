@@ -46,25 +46,25 @@ class AlembicMigrationTests(unittest.TestCase):
     def test_heads_and_configs_are_single_linear_histories(self):
         tenant_head = schema_migrations.head_revision("tenant")
         public_head = schema_migrations.head_revision("public")
-        self.assertEqual(tenant_head, "t0032")
-        self.assertEqual(public_head, "p0041")
+        self.assertEqual(tenant_head, "t0033")
+        self.assertEqual(public_head, "p0042")
         for scope, ini_name in (("tenant", "alembic.ini"), ("public", "alembic-public.ini")):
             cfg = alembic.config.Config(str(ROOT / ini_name))
             cfg.set_main_option("script_location", str(ROOT / "migrations"))
             cfg.set_main_option("version_locations", str(ROOT / "migrations" / "versions" / scope))
             script = ScriptDirectory.from_config(cfg)
             self.assertEqual(script.get_heads(), [schema_migrations.head_revision(scope)])
-            self.assertEqual(len(list(script.walk_revisions())), 13 if scope == "tenant" else 17)
+            self.assertEqual(len(list(script.walk_revisions())), 14 if scope == "tenant" else 18)
 
     def test_fresh_tenant_schema_upgrades_to_alembic_head(self):
         result = schema_migrations.ensure_tenant_schema(self.schema)
         self.assertTrue(result["ok"])
-        self.assertEqual(result["revision"], "t0032")
+        self.assertEqual(result["revision"], "t0033")
         tokens = tenant.activate(self.schema, None)
         try:
             with history_db._raw_connect(self.schema) as conn:
-                self.assertEqual(int(conn.execute("SELECT version FROM schema_state WHERE id = 1").fetchone()["version"]), 32)
-                self.assertEqual(conn.execute("SELECT version_num FROM alembic_version").fetchone()["version_num"], "t0032")
+                self.assertEqual(int(conn.execute("SELECT version FROM schema_state WHERE id = 1").fetchone()["version"]), 33)
+                self.assertEqual(conn.execute("SELECT version_num FROM alembic_version").fetchone()["version_num"], "t0033")
                 cols = {r["column_name"] for r in conn.execute(
                     "SELECT column_name FROM information_schema.columns "
                     "WHERE table_schema = %s AND table_name = 'review_items'", (self.schema,)
@@ -86,7 +86,7 @@ class AlembicMigrationTests(unittest.TestCase):
         finally:
             tenant.reset(tokens)
         # A second ensure is an idempotent no-op.
-        self.assertEqual(schema_migrations.ensure_tenant_schema(self.schema)["revision"], "t0032")
+        self.assertEqual(schema_migrations.ensure_tenant_schema(self.schema)["revision"], "t0033")
         self.assertEqual(schema_migrations.pending_revisions("tenant", self.schema), ())
 
     def test_legacy_v18_schema_is_stamped_then_upgraded(self):
@@ -106,10 +106,10 @@ class AlembicMigrationTests(unittest.TestCase):
                     conn.execute("INSERT INTO schema_state (id, version) VALUES (1, 18)")
             self.assertIsNone(schema_migrations.current_revision(self.legacy, "tenant"))
             result = schema_migrations.ensure_tenant_schema(self.legacy)
-            self.assertEqual(result["revision"], "t0032")
+            self.assertEqual(result["revision"], "t0033")
             with history_db._raw_connect(self.legacy) as conn:
-                self.assertEqual(int(conn.execute("SELECT version FROM schema_state WHERE id = 1").fetchone()["version"]), 32)
-                self.assertEqual(conn.execute("SELECT version_num FROM alembic_version").fetchone()["version_num"], "t0032")
+                self.assertEqual(int(conn.execute("SELECT version FROM schema_state WHERE id = 1").fetchone()["version"]), 33)
+                self.assertEqual(conn.execute("SELECT version_num FROM alembic_version").fetchone()["version_num"], "t0033")
                 msg_cols = {r["column_name"] for r in conn.execute(
                     "SELECT column_name FROM information_schema.columns "
                     "WHERE table_schema = %s AND table_name = 'messages'", (self.legacy,)
@@ -130,19 +130,19 @@ class AlembicMigrationTests(unittest.TestCase):
             conn.execute("UPDATE schema_state SET version = 30 WHERE id = 1")
             conn.commit()
         result = schema_migrations.ensure_tenant_schema(self.sentinel)
-        self.assertEqual(result["revision"], "t0032")
+        self.assertEqual(result["revision"], "t0033")
         with history_db._raw_connect(self.sentinel) as conn:
             row = conn.execute("SELECT title, preview FROM chat_sessions WHERE id = 'sentinel-chat'").fetchone()
             self.assertEqual(row["title"], "Keep me")
             self.assertEqual(row["preview"], "preserved")
-            self.assertEqual(conn.execute("SELECT version_num FROM alembic_version").fetchone()["version_num"], "t0032")
+            self.assertEqual(conn.execute("SELECT version_num FROM alembic_version").fetchone()["version_num"], "t0033")
 
     def test_public_control_plane_uses_alembic_version_table(self):
         history_db._ensure_auth_tables(force=True)
-        self.assertEqual(schema_migrations.current_revision("public", "public"), "p0041")
+        self.assertEqual(schema_migrations.current_revision("public", "public"), "p0042")
         self.assertEqual(schema_migrations.pending_revisions("public"), ())
         with history_db._raw_connect("public") as conn:
-            self.assertEqual(conn.execute("SELECT version_num FROM public.alembic_version_public").fetchone()["version_num"], "p0041")
+            self.assertEqual(conn.execute("SELECT version_num FROM public.alembic_version_public").fetchone()["version_num"], "p0042")
             self.assertEqual(int(conn.execute("SELECT version FROM public.auth_schema_state WHERE id = 1").fetchone()["version"]), history_db.SCHEMA_VERSION)
             tables = {r["tablename"] for r in conn.execute(
                 "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"

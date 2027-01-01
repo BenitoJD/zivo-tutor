@@ -508,7 +508,7 @@ class CoverageDatabaseTests(unittest.TestCase):
         self.assertEqual(len(ids), 2, dup)
         with history_db._raw_connect("public") as conn:
             rows = conn.execute(
-                "SELECT id, stem, format, options, answer_idx FROM catalog.items WHERE id = ANY(%s::bigint[])",
+                "SELECT id, stem, format, options, answer FROM catalog.items WHERE id = ANY(%s::bigint[])",
                 (ids,),
             ).fetchall()
             by_format = {r["format"]: dict(r) for r in rows}

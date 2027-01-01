@@ -145,7 +145,7 @@ CBSE patterns observed:
 ### Format registry (`mcq_formats.py`)
 
 - Enabled real paper formats that share the single-best answer shape: `statement_based`, `match_list`, `sequence_order`, `exception_negative`, `case_passage`, `numerical_calculation` and `data_interpretation`.
-- Kept `multi_select` and `numerical_entry` disabled because the current item bank and grader do not support their answer shapes.
+- The original research pass kept `multi_select` and `numerical_entry` disabled while the old single-index schema was still in use. Both are now enabled with canonical JSONB answers (option-index arrays for MSQ and value/tolerance objects for NAT/TITA/NCQ) across Studio, Prep, verification, repair and public explainers.
 - Set fixed option order for statement, match and sequence formats; shuffleable formats keep answer balancing.
 - Raised stem limits from 400 to 700-1200 characters by format and explanation limit from 900 to 1500 characters so valid exam-style stems and explanations are not silently truncated.
 
@@ -158,7 +158,7 @@ CBSE patterns observed:
 - Updated Banking PO and Clerk: five options, direct, case passage, data interpretation and numerical calculation; 0.25 negative marking and sectional timing directives.
 - Updated RRB NTPC: direct, numerical, statement, match and sequence with one-third negative marking and three-section directives.
 - Updated School Board Class 9-10 and 11-12: direct, assertion-reason, case passage, match-list and statement-based mixes based on CBSE 2025-26 sample papers; no negative marking and no internal choice OR in atomic items.
-- Updated NEET UG to direct single-best plus numerical calculation; JEE Main and Advanced to use the supported objective formats and explicitly avoid disabled numeric-entry and multi-select shapes; updated CUET, CAT, GATE, professional certification, school 6-8 and custom profiles.
+- Updated NEET UG to direct single-best plus numerical calculation; JEE Main and Advanced to use the supported objective formats; updated CUET, CAT, GATE, professional certification, school 6-8 and custom profiles. A later pass enabled canonical multi-select and numeric-entry storage and updated JEE Main, JEE Advanced, WBJEE, GATE, UCEED, NATA and CAT to author those formats directly instead of emulating them.
 - Added `defence-cds-nda` and `teaching-ctet-tet` profiles so the profile catalog covers the defence and teaching exam cards already present in the product.
 
 ### Tests

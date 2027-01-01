@@ -20,6 +20,7 @@ import llm_policy
 
 import flags
 import history_db
+import mcq_formats
 import mcq_standalone
 
 KIND_PASSAGE = "item_passage"
@@ -469,7 +470,8 @@ def evidence_checksum(evidence: str, item: Dict[str, Any]) -> str:
         sort_keys=True, ensure_ascii=False,
     ).encode("utf-8"))
     h.update(b"\x00")
-    h.update(str(item.get("answer_idx") if item.get("answer_idx") is not None else "").encode("utf-8"))
+    answer = item.get("answer")
+    h.update(json.dumps(answer, sort_keys=True, ensure_ascii=False, default=str).encode("utf-8"))
     h.update(b"\x00")
     h.update(_explanation_core(item.get("explanation")).encode("utf-8"))
     return h.hexdigest()[:32]
@@ -478,11 +480,9 @@ def evidence_checksum(evidence: str, item: Dict[str, Any]) -> str:
 def build_passage_prompt(item: Dict[str, Any], evidence: str, *, topic_title: str = "",
                          topic_content: str = "") -> str:
     options = [str(o) for o in (item.get("options") or []) if str(o).strip()]
-    try:
-        answer_idx = int(item.get("answer_idx") if item.get("answer_idx") is not None else 0)
-    except (TypeError, ValueError):
-        answer_idx = 0
-    answer = options[answer_idx] if 0 <= answer_idx < len(options) else ""
+    fmt = str(item.get("question_format") or item.get("format") or "single_best")
+    raw_answer = item.get("answer")
+    answer = mcq_formats.answer_text(fmt, raw_answer, options)
     explanation = _explanation_core(item.get("explanation"))
     lines = [
         "TASK: Write the reading passage that appears above this objective question. "
@@ -502,8 +502,9 @@ def build_passage_prompt(item: Dict[str, Any], evidence: str, *, topic_title: st
         "</EVIDENCE>",
         "",
         "<QUESTION>",
+        "FORMAT: " + fmt,
         "STEM: " + _clean_text(item.get("stem") or "", 2400),
-        "OPTIONS: " + " | ".join(_clean_text(o, 400) for o in options[:5]),
+        "OPTIONS: " + (" | ".join(_clean_text(o, 400) for o in options[:5]) if options else "(no options; numeric entry)"),
         "CORRECT ANSWER (reference only; never name its letter): " + _clean_text(answer, 400),
         "EXPLANATION (reference only; rewrite the supporting facts, do not copy this text): "
         + _clean_text(explanation, 1500),
@@ -589,7 +590,7 @@ def ensure_item_passage(item: Dict[str, Any], *, force: bool = False,
     existing = _clean_text(payload.get("passage") or "")
     with history_db._raw_connect("public") as conn:
         row = conn.execute(
-            "SELECT id, topic_id, stem, options, answer_idx, explanation, payload, source_ref "
+            "SELECT id, topic_id, stem, options, answer, explanation, payload, source_ref "
             "FROM catalog.items WHERE id = %s",
             (item_id,),
         ).fetchone()
@@ -878,7 +879,7 @@ def handle_item_passage_task(payload: Dict[str, Any]) -> Dict[str, Any]:
             target = task.get("target") if isinstance(task.get("target"), dict) else {}
             item_id = int(target.get("item_id") or 0)
             item_row = conn.execute(
-                "SELECT id, topic_id, stem, options, answer_idx, explanation, payload, source_ref "
+                "SELECT id, topic_id, stem, options, answer, explanation, payload, source_ref "
                 "FROM catalog.items WHERE id = %s",
                 (item_id,),
             ).fetchone() if item_id > 0 else None

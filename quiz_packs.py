@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import random
 import re
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
@@ -103,21 +104,87 @@ def build_pack_prompt(source_text: Any, count: int = 5, topic: str = "", difficu
 def _normalize_item(raw: Any, topic_fallback: str = "", *, shuffle: bool = False) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     if not isinstance(raw, dict):
         return None, "item is not an object"
-    quiz, err = learning_blocks.normalize_quiz(raw)
-    if quiz is None:
-        return None, err or "invalid quiz item"
-    issue = mcq_standalone.standalone_issue(quiz.get("question"), role="stem")
+    import mcq_formats
+
+    raw_fmt = raw.get("question_format") or raw.get("format")
+    raw_opts = raw.get("options")
+    needs_extended = bool(raw_fmt) or isinstance(raw.get("answer"), (list, dict)) or (
+        isinstance(raw_opts, list) and len(raw_opts) != 4
+    ) or raw_opts in (None, [])
+    if needs_extended:
+        fmt = str(raw_fmt or "single_best").strip().lower() or "single_best"
+        spec = mcq_formats.get_format(fmt)
+        if spec is None or not spec.enabled:
+            return None, "unsupported question format: %s" % fmt
+        kind = mcq_formats.answer_kind(fmt)
+        if kind == "numeric":
+            opts = []
+            option_count = 4
+        else:
+            if not isinstance(raw_opts, list) or len(raw_opts) not in (4, 5):
+                return None, "question must have four or five options"
+            opts = raw_opts
+            option_count = len(opts)
+        clean, err = mcq_formats.validate_item(
+            {
+                "question": raw.get("question") or raw.get("prompt"),
+                "options": opts,
+                "answer": raw.get("answer"),
+                "tolerance": raw.get("tolerance"),
+                "explanation": raw.get("explanation"),
+            },
+            fmt, option_count=option_count,
+        )
+        if clean is None:
+            return None, err or "invalid quiz item"
+        quiz = {
+            "question": clean["question"],
+            "options": clean["options"],
+            "answer": clean["answer"],
+            "explanation": clean["explanation"],
+            "format": fmt,
+        }
+        if kind == "numeric":
+            quiz["answer"] = clean["answer"]
+    else:
+        quiz, err = learning_blocks.normalize_quiz(raw)
+        if quiz is None:
+            return None, err or "invalid quiz item"
+        quiz["format"] = "single_best"
+    issue = mcq_standalone.standalone_issue(quiz.get("question"), role="stem", format_id=quiz["format"])
     if issue:
         return None, "question is not self-contained: %s" % issue
-    issue = mcq_standalone.standalone_issue(quiz.get("explanation"), role="explanation")
+    issue = mcq_standalone.standalone_issue(quiz.get("explanation"), role="explanation", format_id=quiz["format"])
     if issue:
         return None, "explanation is not self-contained: %s" % issue
-    if shuffle:
-        quiz = learning_blocks.shuffle_quiz_options(quiz)
+    if shuffle and quiz.get("format") in ("single_best", "multi_select"):
+        quiz = _shuffle_options(quiz)
     item = dict(quiz)
     topic = _clean(raw.get("topic") or topic_fallback or "General", 80)
     item["topic"] = topic
     return item, None
+
+
+def _shuffle_options(quiz: Dict[str, Any]) -> Dict[str, Any]:
+    import mcq_formats
+
+    options = quiz.get("options")
+    if not isinstance(options, list) or not options:
+        return quiz
+    fmt = str(quiz.get("format") or "single_best")
+    indices = mcq_formats.answer_indices(quiz.get("answer"))
+    if fmt == "single_best" and (len(options) != 4 or len(indices) != 1 or not 0 <= indices[0] < len(options)):
+        return learning_blocks.shuffle_quiz_options(quiz)
+    order = list(range(len(options)))
+    random.SystemRandom().shuffle(order)
+    pos = {old: new for new, old in enumerate(order)}
+    out = dict(quiz)
+    out["options"] = [options[i] for i in order]
+    if fmt == "multi_select":
+        out["answer"] = sorted(pos[i] for i in indices if i in pos)
+    elif indices:
+        out["answer"] = pos.get(indices[0], quiz.get("answer"))
+    return out
 
 
 def parse_pack(raw: Any, *, default_title: str = "Quiz pack", default_topic: str = "General",

@@ -25,6 +25,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from datetime import tzinfo as _tzinfo_cls
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+import mcq_formats
+
 _LONG_DASH_RE = __import__("re").compile(r"[\u2012\u2013\u2014\u2015]")
 
 
@@ -47,20 +49,48 @@ def _item_front_back(item: Dict[str, Any]) -> Tuple[str, str]:
         return front, back
     kind = str(item.get("kind") or item.get("type") or "").lower()
     prompt = _clean_text(item.get("prompt") or item.get("question") or item.get("title") or "")
+    fmt = str(item.get("format") or item.get("question_format") or "single_best").strip().lower() or "single_best"
+    answer_kind = mcq_formats.answer_kind(fmt)
+    if answer_kind == "numeric" or (kind == "quiz" and not item.get("options")):
+        pair = mcq_formats.numeric_answer(item.get("answer"))
+        front_parts = [prompt or "Quick check", "Numerical answer (no options)."]
+        back_parts = []
+        if pair is not None:
+            value, tolerance = pair
+            text = mcq_formats.format_numeric(value)
+            if tolerance > 0:
+                text += " (accepted range %s to %s)" % (
+                    mcq_formats.format_numeric(value - tolerance),
+                    mcq_formats.format_numeric(value + tolerance),
+                )
+            back_parts.append("Correct answer: %s." % text)
+        expl = _clean_text(item.get("explanation"), 1200)
+        if expl:
+            back_parts.append(expl)
+        return "\n".join(front_parts), "\n\n".join(back_parts) or _clean_text(item.get("answer_text") or "See chat.")
     if kind == "quiz" or (item.get("options") and item.get("answer") is not None):
         options = [str(o) for o in (item.get("options") or []) if str(o).strip()]
-        letters = "ABCD"
+        letters = "ABCDE"
         front_parts = [prompt or "Quick check"]
-        for i, opt in enumerate(options[:4]):
+        for i, opt in enumerate(options[:5]):
             front_parts.append("%s. %s" % (letters[i], _clean_text(opt, 400)))
         front = "\n".join(front_parts)
         back_parts = []
-        try:
-            ans = int(item.get("answer"))
-            if 0 <= ans < len(options):
-                back_parts.append("Correct answer: %s. %s" % (letters[ans], _clean_text(options[ans], 400)))
-        except (TypeError, ValueError):
-            pass
+        if answer_kind == "multi":
+            indices = mcq_formats.answer_indices(item.get("answer"))
+            answers = []
+            for idx in indices:
+                if 0 <= idx < len(options):
+                    answers.append("%s. %s" % (letters[idx], _clean_text(options[idx], 400)))
+            if answers:
+                back_parts.append("Correct answers: %s" % "; ".join(answers))
+        else:
+            try:
+                ans = int(item.get("answer"))
+                if 0 <= ans < len(options):
+                    back_parts.append("Correct answer: %s. %s" % (letters[ans], _clean_text(options[ans], 400)))
+            except (TypeError, ValueError):
+                pass
         expl = _clean_text(item.get("explanation"), 1200)
         if expl:
             back_parts.append(expl)

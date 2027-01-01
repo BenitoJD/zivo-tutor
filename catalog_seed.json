@@ -120,6 +120,9 @@
         "geography",
         "economy",
         "science",
+        "verbal-ability",
+        "reasoning",
+        "mathematics",
         "current-affairs"
       ]
     },
@@ -1365,7 +1368,6 @@
         "Article 19",
         "Article 21"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "Article 14 guarantees equality before the law and equal protection of the laws within India.",
         "option_notes": [
@@ -1379,7 +1381,8 @@
       "source_ref": {
         "label": "NCERT Indian Polity, Fundamental Rights"
       },
-      "passage": "Part III of the Indian Constitution protects Fundamental Rights. Article 14 guarantees equality before the law and equal protection of the laws within the territory of India. It bars the State from denying any person equality before the law or equal protection of the laws. Articles 15 and 16 add specific protections against discrimination and in public employment."
+      "passage": "Part III of the Indian Constitution protects Fundamental Rights. Article 14 guarantees equality before the law and equal protection of the laws within the territory of India. It bars the State from denying any person equality before the law or equal protection of the laws. Articles 15 and 16 add specific protections against discrimination and in public employment.",
+      "answer": 0
     },
     {
       "slug": "article-19-freedom-of-speech",
@@ -1393,7 +1396,6 @@
         "Article 19",
         "Article 21"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "Article 19 protects six freedoms, including freedom of speech and expression.",
         "option_notes": [
@@ -1407,7 +1409,8 @@
       "source_ref": {
         "label": "NCERT Indian Polity, Fundamental Rights"
       },
-      "passage": "Article 19 of the Indian Constitution guarantees six freedoms to citizens: speech and expression, peaceful assembly, association, movement, residence and practising any profession. These freedoms are not absolute and are subject to reasonable restrictions stated in the Constitution. Article 19 sits in Part III among the Fundamental Rights enforceable through constitutional remedies."
+      "passage": "Article 19 of the Indian Constitution guarantees six freedoms to citizens: speech and expression, peaceful assembly, association, movement, residence and practising any profession. These freedoms are not absolute and are subject to reasonable restrictions stated in the Constitution. Article 19 sits in Part III among the Fundamental Rights enforceable through constitutional remedies.",
+      "answer": 2
     },
     {
       "slug": "article-21-right-to-life",
@@ -1421,7 +1424,6 @@
         "Article 21",
         "Article 32"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "Article 21 says no person shall be deprived of life or personal liberty except according to procedure established by law.",
         "option_notes": [
@@ -1435,7 +1437,8 @@
       "source_ref": {
         "label": "NCERT Indian Polity, Fundamental Rights"
       },
-      "passage": "Article 21 of the Indian Constitution protects the right to life and personal liberty. It provides that no person shall be deprived of life or personal liberty except according to procedure established by law. The Supreme Court has read this guarantee widely to include dignity, livelihood, health, privacy and a clean environment. It is one of the most important Fundamental Rights in Part III."
+      "passage": "Article 21 of the Indian Constitution protects the right to life and personal liberty. It provides that no person shall be deprived of life or personal liberty except according to procedure established by law. The Supreme Court has read this guarantee widely to include dignity, livelihood, health, privacy and a clean environment. It is one of the most important Fundamental Rights in Part III.",
+      "answer": 2
     },
     {
       "slug": "article-32-heart-and-soul-constitution",
@@ -1449,7 +1452,6 @@
         "Article 51A",
         "Article 21"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "Article 32 gives the right to move the Supreme Court for enforcement of Fundamental Rights, which Ambedkar called the heart and soul of the Constitution.",
         "option_notes": [
@@ -1463,7 +1465,8 @@
       "source_ref": {
         "label": "NCERT Indian Polity, Fundamental Rights"
       },
-      "passage": "Article 32 gives every person the right to move the Supreme Court directly for the enforcement of Fundamental Rights. The Supreme Court can issue writs such as habeas corpus, mandamus, prohibition, certiorari and quo warranto. Dr B. R. Ambedkar described this Article as the heart and soul of the Constitution because it makes the other Fundamental Rights effective."
+      "passage": "Article 32 gives every person the right to move the Supreme Court directly for the enforcement of Fundamental Rights. The Supreme Court can issue writs such as habeas corpus, mandamus, prohibition, certiorari and quo warranto. Dr B. R. Ambedkar described this Article as the heart and soul of the Constitution because it makes the other Fundamental Rights effective.",
+      "answer": 0
     },
     {
       "slug": "article-15-prohibition-of-discrimination",
@@ -1477,7 +1480,6 @@
         "Article 16",
         "Article 17"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "Article 15 prohibits discrimination on five grounds: religion, race, caste, sex and place of birth.",
         "option_notes": [
@@ -1491,7 +1493,8 @@
       "source_ref": {
         "label": "NCERT Indian Polity, Fundamental Rights"
       },
-      "passage": "Article 15 of the Indian Constitution prohibits the State from discriminating against any citizen only on grounds of religion, race, caste, sex or place of birth. It also allows special provisions for women and children, and for socially and educationally backward classes, Scheduled Castes and Scheduled Tribes. It is a key equality right in Part III."
+      "passage": "Article 15 of the Indian Constitution prohibits the State from discriminating against any citizen only on grounds of religion, race, caste, sex or place of birth. It also allows special provisions for women and children, and for socially and educationally backward classes, Scheduled Castes and Scheduled Tribes. It is a key equality right in Part III.",
+      "answer": 1
     },
     {
       "slug": "article-17-abolition-of-untouchability",
@@ -1505,7 +1508,6 @@
         "Article 17",
         "Article 18"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "Article 17 abolishes untouchability and forbids its practice in any form.",
         "option_notes": [
@@ -1519,7 +1521,8 @@
       "source_ref": {
         "label": "NCERT Indian Polity, Fundamental Rights"
       },
-      "passage": "Article 17 of the Indian Constitution abolishes untouchability in every form. It forbids the practice of untouchability and makes any disability arising from it an offence punishable according to law. The Protection of Civil Rights Act, 1955 gives effect to this constitutional ban. Article 17 is part of the right to equality in Part III."
+      "passage": "Article 17 of the Indian Constitution abolishes untouchability in every form. It forbids the practice of untouchability and makes any disability arising from it an offence punishable according to law. The Protection of Civil Rights Act, 1955 gives effect to this constitutional ban. Article 17 is part of the right to equality in Part III.",
+      "answer": 2
     },
     {
       "slug": "ambedkar-drafting-committee-chairman",
@@ -1533,7 +1536,6 @@
         "Dr. B. R. Ambedkar",
         "Sardar Vallabhbhai Patel"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "Dr. B. R. Ambedkar chaired the Drafting Committee that prepared the draft text of the Constitution.",
         "option_notes": [
@@ -1547,7 +1549,8 @@
       "source_ref": {
         "label": "NCERT Indian Constitution"
       },
-      "passage": "The Constituent Assembly formed a Drafting Committee on 29 August 1947 to prepare the text of the Indian Constitution. Dr B. R. Ambedkar was its Chairman. The Committee had seven members and worked on the draft clauses, which the Constituent Assembly debated clause by clause before adopting the Constitution in 1949."
+      "passage": "The Constituent Assembly formed a Drafting Committee on 29 August 1947 to prepare the text of the Indian Constitution. Dr B. R. Ambedkar was its Chairman. The Committee had seven members and worked on the draft clauses, which the Constituent Assembly debated clause by clause before adopting the Constitution in 1949.",
+      "answer": 2
     },
     {
       "slug": "constitution-adopted-date-constituent-assembly",
@@ -1561,7 +1564,6 @@
         "26 January 1950",
         "9 December 1946"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "The Constituent Assembly adopted the Constitution on 26 November 1949, and it came into force on 26 January 1950.",
         "option_notes": [
@@ -1575,7 +1577,8 @@
       "source_ref": {
         "label": "NCERT Indian Constitution"
       },
-      "passage": "The Constituent Assembly adopted the Constitution of India on 26 November 1949. The Constitution came into force on 26 January 1950, which is celebrated as Republic Day. The Constituent Assembly took almost three years to frame the document, and Dr Rajendra Prasad was its President. 26 November is observed as Constitution Day."
+      "passage": "The Constituent Assembly adopted the Constitution of India on 26 November 1949. The Constitution came into force on 26 January 1950, which is celebrated as Republic Day. The Constituent Assembly took almost three years to frame the document, and Dr Rajendra Prasad was its President. 26 November is observed as Constitution Day.",
+      "answer": 1
     },
     {
       "slug": "fundamental-duties-amendment",
@@ -1589,7 +1592,6 @@
         "73rd Amendment",
         "86th Amendment"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "The 42nd Amendment Act, 1976 added Part IVA containing the Fundamental Duties on the recommendation of the Swaran Singh Committee.",
         "option_notes": [
@@ -1603,7 +1605,8 @@
       "source_ref": {
         "label": "NCERT Indian Constitution"
       },
-      "passage": "Fundamental Duties were added to the Indian Constitution by the 42nd Amendment Act, 1976. They were inserted as Part IVA, Article 51A, on the recommendation of the Swaran Singh Committee. The duties list moral obligations of citizens, such as respecting the Constitution, the national flag and the national anthem, and protecting the environment. They are not directly enforceable by courts."
+      "passage": "Fundamental Duties were added to the Indian Constitution by the 42nd Amendment Act, 1976. They were inserted as Part IVA, Article 51A, on the recommendation of the Swaran Singh Committee. The duties list moral obligations of citizens, such as respecting the Constitution, the national flag and the national anthem, and protecting the environment. They are not directly enforceable by courts.",
+      "answer": 0
     },
     {
       "slug": "jallianwala-bagh-massacre-year",
@@ -1617,7 +1620,6 @@
         "1930",
         "1942"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "The Jallianwala Bagh massacre occurred in Amritsar in 1919 during protests against the Rowlatt Act.",
         "option_notes": [
@@ -1631,7 +1633,8 @@
       "source_ref": {
         "label": "NCERT Modern India"
       },
-      "passage": "The Rowlatt Act of 1919 allowed the British government to detain suspects without trial. Protests against it spread across India. On 13 April 1919, General Dyer ordered troops to fire on a crowd gathered at Jallianwala Bagh in Amritsar. Hundreds of people were killed. The massacre became a turning point in India's freedom struggle and led to widespread condemnation."
+      "passage": "The Rowlatt Act of 1919 allowed the British government to detain suspects without trial. Protests against it spread across India. On 13 April 1919, General Dyer ordered troops to fire on a crowd gathered at Jallianwala Bagh in Amritsar. Hundreds of people were killed. The massacre became a turning point in India's freedom struggle and led to widespread condemnation.",
+      "answer": 0
     },
     {
       "slug": "indian-national-congress-founder-1885",
@@ -1645,7 +1648,6 @@
         "G. K. Gokhale",
         "Bal Gangadhar Tilak"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "A retired British civil servant, A. O. Hume, played the key role in founding the Indian National Congress in 1885.",
         "option_notes": [
@@ -1659,7 +1661,8 @@
       "source_ref": {
         "label": "NCERT Modern India"
       },
-      "passage": "The Indian National Congress was founded in 1885 in Bombay. A retired British civil servant, A. O. Hume, played the key role in organising its first meeting. Womesh Chandra Bonnerjee was the first President of the Congress. The organisation became the main platform of the Indian national movement and led the struggle for independence."
+      "passage": "The Indian National Congress was founded in 1885 in Bombay. A retired British civil servant, A. O. Hume, played the key role in organising its first meeting. Womesh Chandra Bonnerjee was the first President of the Congress. The organisation became the main platform of the Indian national movement and led the struggle for independence.",
+      "answer": 0
     },
     {
       "slug": "quit-india-movement-year",
@@ -1673,7 +1676,6 @@
         "1942",
         "1947"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "The Quit India Movement was launched by Mahatma Gandhi on 8 August 1942 demanding an end to British rule.",
         "option_notes": [
@@ -1687,7 +1689,8 @@
       "source_ref": {
         "label": "NCERT Modern India"
       },
-      "passage": "The Quit India Movement was launched by Mahatma Gandhi on 8 August 1942. At the Bombay session of the All India Congress Committee, the Congress demanded an immediate end to British rule. The slogan Do or Die became associated with the movement. The British government responded by arresting Gandhi and other senior leaders and suppressing protests."
+      "passage": "The Quit India Movement was launched by Mahatma Gandhi on 8 August 1942. At the Bombay session of the All India Congress Committee, the Congress demanded an immediate end to British rule. The slogan Do or Die became associated with the movement. The British government responded by arresting Gandhi and other senior leaders and suppressing protests.",
+      "answer": 2
     },
     {
       "slug": "longest-river-in-india",
@@ -1701,7 +1704,6 @@
         "Brahmaputra",
         "Narmada"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "The Ganga is the longest river in India, flowing about 2,525 km across northern and eastern India.",
         "option_notes": [
@@ -1715,7 +1717,8 @@
       "source_ref": {
         "label": "NCERT Indian Geography"
       },
-      "passage": "The Ganga is the longest river in India. It rises in the Gangotri glacier region of the Himalayas and flows about 2,525 kilometres across northern and eastern India before entering the Bay of Bengal. Along the way it is joined by major tributaries such as the Yamuna, Ghaghara, Gandak and Kosi. The Ganga basin is one of the most densely populated regions in the world."
+      "passage": "The Ganga is the longest river in India. It rises in the Gangotri glacier region of the Himalayas and flows about 2,525 kilometres across northern and eastern India before entering the Bay of Bengal. Along the way it is joined by major tributaries such as the Yamuna, Ghaghara, Gandak and Kosi. The Ganga basin is one of the most densely populated regions in the world.",
+      "answer": 0
     },
     {
       "slug": "tropic-of-cancer-indian-states",
@@ -1729,7 +1732,6 @@
         "8",
         "9"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "The Tropic of Cancer passes through eight states: Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura and Mizoram.",
         "option_notes": [
@@ -1743,7 +1745,8 @@
       "source_ref": {
         "label": "NCERT Indian Geography"
       },
-      "passage": "The Tropic of Cancer is an imaginary line at about 23.5 degrees north of the equator. In India it passes through eight states: Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura and Mizoram. It runs through the middle of the country and divides India into roughly two halves."
+      "passage": "The Tropic of Cancer is an imaginary line at about 23.5 degrees north of the equator. In India it passes through eight states: Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura and Mizoram. It runs through the middle of the country and divides India into roughly two halves.",
+      "answer": 2
     },
     {
       "slug": "indian-state-longest-coastline",
@@ -1757,7 +1760,6 @@
         "Andhra Pradesh",
         "Kerala"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "Gujarat has the longest coastline among Indian states, followed by Andhra Pradesh and Tamil Nadu.",
         "option_notes": [
@@ -1771,7 +1773,8 @@
       "source_ref": {
         "label": "NCERT Indian Geography"
       },
-      "passage": "Gujarat has the longest coastline among Indian states. Its coast stretches for about 1,600 kilometres along the Arabian Sea and includes the Gulf of Kutch and the Gulf of Khambhat. Andhra Pradesh and Tamil Nadu follow Gujarat in coastline length. The long coast supports ports, fishing and trade."
+      "passage": "Gujarat has the longest coastline among Indian states. Its coast stretches for about 1,600 kilometres along the Arabian Sea and includes the Gulf of Kutch and the Gulf of Khambhat. Andhra Pradesh and Tamil Nadu follow Gujarat in coastline length. The long coast supports ports, fishing and trade.",
+      "answer": 1
     },
     {
       "slug": "who-decides-repo-rate-india",
@@ -1785,7 +1788,6 @@
         "SEBI",
         "NITI Aayog"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "The Monetary Policy Committee (MPC) of the Reserve Bank of India decides the policy repo rate.",
         "option_notes": [
@@ -1799,7 +1801,8 @@
       "source_ref": {
         "label": "NCERT Indian Economy, Monetary Policy"
       },
-      "passage": "The Monetary Policy Committee of the Reserve Bank of India decides the policy repo rate. The committee was created by an amendment to the RBI Act in 2016 and has six members: three from the RBI and three external members appointed by the Central Government. The RBI Governor is its Chairperson. The repo rate is the rate at which the RBI lends short-term funds to banks against government securities."
+      "passage": "The Monetary Policy Committee of the Reserve Bank of India decides the policy repo rate. The committee was created by an amendment to the RBI Act in 2016 and has six members: three from the RBI and three external members appointed by the Central Government. The RBI Governor is its Chairperson. The repo rate is the rate at which the RBI lends short-term funds to banks against government securities.",
+      "answer": 1
     },
     {
       "slug": "reserve-bank-of-india-established-year",
@@ -1813,7 +1816,6 @@
         "1949",
         "1955"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "The Reserve Bank of India was established on 1 April 1935, and nationalised in 1949.",
         "option_notes": [
@@ -1827,7 +1829,8 @@
       "source_ref": {
         "label": "NCERT Indian Economy, Monetary Policy"
       },
-      "passage": "The Reserve Bank of India was established on 1 April 1935 under the Reserve Bank of India Act, 1934. It was nationalised on 1 January 1949. The RBI is India's central bank and acts as banker to the government and to banks, manages currency and regulates the financial system. It also conducts monetary policy to control inflation and support economic growth."
+      "passage": "The Reserve Bank of India was established on 1 April 1935 under the Reserve Bank of India Act, 1934. It was nationalised on 1 January 1949. The RBI is India's central bank and acts as banker to the government and to banks, manages currency and regulates the financial system. It also conducts monetary policy to control inflation and support economic growth.",
+      "answer": 1
     },
     {
       "slug": "crr-meaning-monetary-policy",
@@ -1841,7 +1844,6 @@
         "Central Repo Rate",
         "Capital Reserve Requirement"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "CRR is the Cash Reserve Ratio: the share of a bank's deposits that must be kept as reserves with the RBI.",
         "option_notes": [
@@ -1855,7 +1857,8 @@
       "source_ref": {
         "label": "NCERT Indian Economy, Monetary Policy"
       },
-      "passage": "The Cash Reserve Ratio, or CRR, is the share of a bank's net demand and time liabilities that must be kept as cash reserves with the Reserve Bank of India. CRR is a monetary policy tool: raising it reduces the funds banks can lend, while lowering it releases money for lending. Unlike SLR, CRR balances are held with the RBI itself."
+      "passage": "The Cash Reserve Ratio, or CRR, is the share of a bank's net demand and time liabilities that must be kept as cash reserves with the Reserve Bank of India. CRR is a monetary policy tool: raising it reduces the funds banks can lend, while lowering it releases money for lending. Unlike SLR, CRR balances are held with the RBI itself.",
+      "answer": 0
     },
     {
       "slug": "photosynthesis-organelle-plant-cells",
@@ -1869,7 +1872,6 @@
         "Ribosome",
         "Nucleus"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "Photosynthesis takes place in chloroplasts, which contain the pigment chlorophyll.",
         "option_notes": [
@@ -1883,7 +1885,8 @@
       "source_ref": {
         "label": "NCERT Class 10 Science, Life Processes"
       },
-      "passage": "Photosynthesis takes place in chloroplasts, which are double-membraned organelles found mainly in the mesophyll cells of leaves. Chloroplasts contain the green pigment chlorophyll, which absorbs mostly blue and red light and reflects green light. The thylakoid membranes inside chloroplasts carry out the light reactions, while the stroma holds the enzymes of the Calvin cycle."
+      "passage": "Photosynthesis takes place in chloroplasts, which are double-membraned organelles found mainly in the mesophyll cells of leaves. Chloroplasts contain the green pigment chlorophyll, which absorbs mostly blue and red light and reflects green light. The thylakoid membranes inside chloroplasts carry out the light reactions, while the stroma holds the enzymes of the Calvin cycle.",
+      "answer": 1
     },
     {
       "slug": "gas-released-during-photosynthesis",
@@ -1897,7 +1900,6 @@
         "Nitrogen",
         "Hydrogen"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "Photosynthesis uses carbon dioxide and releases oxygen as a by-product.",
         "option_notes": [
@@ -1911,7 +1913,8 @@
       "source_ref": {
         "label": "NCERT Class 10 Science, Life Processes"
       },
-      "passage": "Photosynthesis uses carbon dioxide and water to make glucose and oxygen in the presence of light and chlorophyll. During the light-dependent reactions, water molecules are split by photolysis on the thylakoid membranes. Oxygen is released as a by-product, while the hydrogen and electrons are used to produce ATP and NADPH for the Calvin cycle."
+      "passage": "Photosynthesis uses carbon dioxide and water to make glucose and oxygen in the presence of light and chlorophyll. During the light-dependent reactions, water molecules are split by photolysis on the thylakoid membranes. Oxygen is released as a by-product, while the hydrogen and electrons are used to produce ATP and NADPH for the Calvin cycle.",
+      "answer": 1
     },
     {
       "slug": "light-dependent-reactions-location",
@@ -1925,7 +1928,6 @@
         "Cytoplasm",
         "Mitochondrial matrix"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "Light reactions occur on the thylakoid membranes inside chloroplasts, while the Calvin cycle occurs in the stroma.",
         "option_notes": [
@@ -1939,7 +1941,8 @@
       "source_ref": {
         "label": "NCERT Class 10 Science, Life Processes"
       },
-      "passage": "Inside a chloroplast, the light-dependent reactions occur on the thylakoid membranes. These membranes are stacked into sac-like structures called grana. Photosystems on the thylakoids absorb light, split water and produce ATP and NADPH. The light-independent reactions, or Calvin cycle, occur separately in the fluid stroma surrounding the thylakoids."
+      "passage": "Inside a chloroplast, the light-dependent reactions occur on the thylakoid membranes. These membranes are stacked into sac-like structures called grana. Photosystems on the thylakoids absorb light, split water and produce ATP and NADPH. The light-independent reactions, or Calvin cycle, occur separately in the fluid stroma surrounding the thylakoids.",
+      "answer": 1
     },
     {
       "slug": "what-is-15-percent-of-200",
@@ -1953,7 +1956,6 @@
         "30",
         "40"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "15% of 200 is (15 / 100) x 200 = 30.",
         "option_notes": [
@@ -1967,7 +1969,8 @@
       "source_ref": {
         "label": "NCERT Class 7 Mathematics, Comparing Quantities"
       },
-      "passage": "A percentage compares a number with 100. To find 15% of 200, write 15% as the fraction 15/100 and multiply it by 200. Ten percent of 200 is 20 and five percent is 10, so fifteen percent is the sum of those parts. In symbols, (15 / 100) x 200 equals 30."
+      "passage": "A percentage compares a number with 100. To find 15% of 200, write 15% as the fraction 15/100 and multiply it by 200. Ten percent of 200 is 20 and five percent is 10, so fifteen percent is the sum of those parts. In symbols, (15 / 100) x 200 equals 30.",
+      "answer": 2
     },
     {
       "slug": "price-up-20-then-down-20-net-change",
@@ -1981,7 +1984,6 @@
         "4% decrease",
         "2% decrease"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "Taking the price as 100: after a 20% rise it is 120, and a 20% cut takes it to 96, which is a net change of 4% decrease.",
         "option_notes": [
@@ -1995,7 +1997,8 @@
       "source_ref": {
         "label": "NCERT Class 7 Mathematics, Comparing Quantities"
       },
-      "passage": "A percentage change is calculated on the current value, not on the original value. If a price of 100 rises by 20%, it becomes 120. A later 20% decrease is taken on 120, so the price falls by 24 to 96. The final price is 4 less than the starting 100, which is a net decrease of 4%."
+      "passage": "A percentage change is calculated on the current value, not on the original value. If a price of 100 rises by 20%, it becomes 120. A later 20% decrease is taken on 120, so the price falls by 24 to 96. The final price is 4 less than the starting 100, which is a net decrease of 4%.",
+      "answer": 2
     },
     {
       "slug": "25-percent-of-number-is-45",
@@ -2009,7 +2012,6 @@
         "180",
         "225"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "If 25% of the number is 45, the whole number is 45 x 4 = 180.",
         "option_notes": [
@@ -2023,7 +2025,8 @@
       "source_ref": {
         "label": "NCERT Class 7 Mathematics, Comparing Quantities"
       },
-      "passage": "Percentages can be reversed using fractions. If 25% of an unknown number equals 45, then one quarter of the number is 45. The whole number is four quarters, so multiply 45 by 4. This gives 180. The same result follows from dividing 45 by 0.25, and 25% of 180 is 45."
+      "passage": "Percentages can be reversed using fractions. If 25% of an unknown number equals 45, then one quarter of the number is 45. The whole number is four quarters, so multiply 45 by 4. This gives 180. The same result follows from dividing 45 by 0.25, and 25% of 180 is 45.",
+      "answer": 2
     },
     {
       "slug": "number-series-2-6-12-20-30-next",
@@ -2037,7 +2040,6 @@
         "42",
         "44"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "The differences are 4, 6, 8 and 10, so the next difference is 12 and 30 + 12 = 42.",
         "option_notes": [
@@ -2051,7 +2053,8 @@
       "source_ref": {
         "label": "Reasoning - Number Series"
       },
-      "passage": "In a number series, first check the differences between consecutive terms. For 2, 6, 12, 20 and 30, the differences are 4, 6, 8 and 10. These differences increase by 2 each time, so the next difference must be 12. Adding 12 to the last term 30 gives 42."
+      "passage": "In a number series, first check the differences between consecutive terms. For 2, 6, 12, 20 and 30, the differences are 4, 6, 8 and 10. These differences increase by 2 each time, so the next difference must be 12. Adding 12 to the last term 30 gives 42.",
+      "answer": 2
     },
     {
       "slug": "number-series-3-6-12-24-next",
@@ -2065,7 +2068,6 @@
         "42",
         "48"
       ],
-      "answer_idx": 3,
       "explanation": {
         "core": "Each term is double the previous term, so the next term is 24 x 2 = 48.",
         "option_notes": [
@@ -2079,7 +2081,8 @@
       "source_ref": {
         "label": "Reasoning - Number Series"
       },
-      "passage": "In a geometric series, each term is obtained by multiplying the previous term by a fixed number. Look at 3, 6, 12 and 24: each term is twice the term before it. The common ratio is 2. The next term is therefore 24 multiplied by 2, which equals 48."
+      "passage": "In a geometric series, each term is obtained by multiplying the previous term by a fixed number. Look at 3, 6, 12 and 24: each term is twice the term before it. The common ratio is 2. The next term is therefore 24 multiplied by 2, which equals 48.",
+      "answer": 3
     },
     {
       "slug": "number-series-1-4-9-16-25-next",
@@ -2093,7 +2096,6 @@
         "36",
         "49"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "These are the squares of 1, 2, 3, 4 and 5; the next is 6 squared, which is 36.",
         "option_notes": [
@@ -2107,7 +2109,8 @@
       "source_ref": {
         "label": "Reasoning - Number Series"
       },
-      "passage": "Recognise perfect squares when a series is 1, 4, 9, 16 and 25. These numbers are the squares of 1, 2, 3, 4 and 5, and the gaps between them are the odd numbers 3, 5, 7 and 9. The next term is the square of 6, which is 36."
+      "passage": "Recognise perfect squares when a series is 1, 4, 9, 16 and 25. These numbers are the squares of 1, 2, 3, 4 and 5, and the gaps between them are the odd numbers 3, 5, 7 and 9. The next term is the square of 6, which is 36.",
+      "answer": 2
     },
     {
       "slug": "python-default-mutable-argument-output",
@@ -2125,7 +2128,6 @@
         "[1, 2]\n[1, 2]",
         "[1]\n[2, 1]"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "A default list argument is created once when the function is defined, so both calls share the same list. The first prints [1] and the second appends 2 to it and prints [1, 2].",
         "option_notes": [
@@ -2139,7 +2141,8 @@
       "source_ref": {
         "label": "Python documentation - Default Argument Values"
       },
-      "passage": "In Python, default argument values are evaluated once when the function is defined, not on every call. If the default is a mutable list, every call that uses the default shares that same list. A first call appends 1 and prints [1]. A second call appends 2 to the same list and prints [1, 2]. Using None as the default avoids this trap."
+      "passage": "In Python, default argument values are evaluated once when the function is defined, not on every call. If the default is a mutable list, every call that uses the default shares that same list. A first call appends 1 and prints [1]. A second call appends 2 to the same list and prints [1, 2]. Using None as the default avoids this trap.",
+      "answer": 1
     },
     {
       "slug": "python-immutable-types",
@@ -2153,7 +2156,6 @@
         "set",
         "tuple"
       ],
-      "answer_idx": 3,
       "explanation": {
         "core": "A tuple cannot be changed after it is created; lists, dictionaries and sets are mutable.",
         "option_notes": [
@@ -2167,7 +2169,8 @@
       "source_ref": {
         "label": "Python documentation - Built-in Types"
       },
-      "passage": "In Python, an immutable object cannot be changed after it is created. Tuples, strings, numbers and frozensets are immutable. Lists, dictionaries, sets and bytearrays are mutable, so they can be modified in place. A tuple containing the values 1 and 2 keeps those same values for its lifetime."
+      "passage": "In Python, an immutable object cannot be changed after it is created. Tuples, strings, numbers and frozensets are immutable. Lists, dictionaries, sets and bytearrays are mutable, so they can be modified in place. A tuple containing the values 1 and 2 keeps those same values for its lifetime.",
+      "answer": 3
     },
     {
       "slug": "python-list-slice-len",
@@ -2185,7 +2188,6 @@
         "3",
         "0"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "The slice [1:] drops the first element, leaving [2, 3], whose length is 2.",
         "option_notes": [
@@ -2199,7 +2201,8 @@
       "source_ref": {
         "label": "Python documentation - Sequence Types"
       },
-      "passage": "A Python list slice uses start and stop indices, and the start index is included. In the expression [1, 2, 3][1:], the slice begins at index 1, which holds 2, and keeps every element after it. The result is the list [2, 3]. Its length is 2."
+      "passage": "A Python list slice uses start and stop indices, and the start index is included. In the expression [1, 2, 3][1:], the slice begins at index 1, which holds 2, and keeps every element after it. The result is the list [2, 3]. Its length is 2.",
+      "answer": 1
     },
     {
       "slug": "python-last-item-index-bug",
@@ -2217,7 +2220,6 @@
         "Both lines",
         "No change is needed"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "Line 2 uses items[len(items)], which is one index past the end and raises IndexError. It should return items[len(items) - 1] or items[-1].",
         "option_notes": [
@@ -2231,7 +2233,8 @@
       "source_ref": {
         "label": "Code reading - boundary bug"
       },
-      "passage": "Python list indices start at 0, so a list of length n has valid indices from 0 to n - 1. Using items[len(items)] asks for index n, which is one position past the end, and raises IndexError. The last item is safely fetched with items[len(items) - 1] or with the negative index items[-1]."
+      "passage": "Python list indices start at 0, so a list of length n has valid indices from 0 to n - 1. Using items[len(items)] asks for index n, which is one position past the end, and raises IndexError. The last item is safely fetched with items[len(items) - 1] or with the negative index items[-1].",
+      "answer": 1
     },
     {
       "slug": "python-loop-print-1-to-5-bug",
@@ -2249,7 +2252,6 @@
         "Both lines",
         "No bug"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "range(1, 5) stops before 5, so it prints 1 to 4 only. Line 1 should use range(1, 6) to include 5.",
         "option_notes": [
@@ -2263,7 +2265,8 @@
       "source_ref": {
         "label": "Code reading - off-by-one bug"
       },
-      "passage": "Python's range(start, stop) includes the start value but excludes the stop value. So range(1, 5) produces 1, 2, 3 and 4, and never produces 5. To print the numbers 1 through 5, the loop should use range(1, 6). The stop value must be one more than the last number wanted."
+      "passage": "Python's range(start, stop) includes the start value but excludes the stop value. So range(1, 5) produces 1, 2, 3 and 4, and never produces 5. To print the numbers 1 through 5, the loop should use range(1, 6). The stop value must be one more than the last number wanted.",
+      "answer": 0
     },
     {
       "slug": "python-sum-list-bug",
@@ -2281,7 +2284,6 @@
         "return should be inside the loop",
         "Nothing is wrong"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "The accumulator s starts at 1, so every result is one too high. It should start at 0.",
         "option_notes": [
@@ -2295,7 +2297,8 @@
       "source_ref": {
         "label": "Code reading - initialization bug"
       },
-      "passage": "In a loop that adds numbers into an accumulator variable, the accumulator must start from the identity value for addition, which is 0. If it starts at 1 instead, every total is one too large, even when the list itself is correct. Setting s to 0 before the loop fixes the function for every list of numbers."
+      "passage": "In a loop that adds numbers into an accumulator variable, the accumulator must start from the identity value for addition, which is 0. If it starts at 1 instead, every total is one too large, even when the list itself is correct. Setting s to 0 before the loop fixes the function for every list of numbers.",
+      "answer": 0
     },
     {
       "slug": "sql-having-clause-after-group-by",
@@ -2309,7 +2312,6 @@
         "ORDER BY",
         "JOIN"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "HAVING filters groups after GROUP BY, while WHERE filters individual rows before grouping.",
         "option_notes": [
@@ -2323,7 +2325,8 @@
       "source_ref": {
         "label": "SQL - SELECT queries"
       },
-      "passage": "In SQL, WHERE filters individual rows before grouping, while HAVING filters groups after GROUP BY has been applied. Aggregate conditions such as COUNT(*) > 5 or SUM(marks) > 300 belong in HAVING because the aggregate value is known only after grouping. A query places WHERE before GROUP BY and HAVING after GROUP BY."
+      "passage": "In SQL, WHERE filters individual rows before grouping, while HAVING filters groups after GROUP BY has been applied. Aggregate conditions such as COUNT(*) > 5 or SUM(marks) > 300 belong in HAVING because the aggregate value is known only after grouping. A query places WHERE before GROUP BY and HAVING after GROUP BY.",
+      "answer": 1
     },
     {
       "slug": "sql-query-output-group-by",
@@ -2341,7 +2344,6 @@
         "The average age of students",
         "The number of students aged exactly 18"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "COUNT(*) counts the rows that satisfy WHERE age > 18, so it returns the number of students older than 18.",
         "option_notes": [
@@ -2355,7 +2357,8 @@
       "source_ref": {
         "label": "SQL - SELECT queries"
       },
-      "passage": "This SQL query uses COUNT(*) with a WHERE condition on age. The WHERE clause first keeps only student rows whose age is greater than 18. COUNT(*) then counts how many rows survive that filter. The query therefore returns a single number: the count of students older than 18. It does not list the students."
+      "passage": "This SQL query uses COUNT(*) with a WHERE condition on age. The WHERE clause first keeps only student rows whose age is greater than 18. COUNT(*) then counts how many rows survive that filter. The query therefore returns a single number: the count of students older than 18. It does not list the students.",
+      "answer": 0
     },
     {
       "slug": "sql-left-join-keeps-left-rows",
@@ -2369,7 +2372,6 @@
         "RIGHT JOIN",
         "FULL JOIN"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "A LEFT JOIN returns every row from the left table and fills right-side columns with NULL when there is no match.",
         "option_notes": [
@@ -2383,7 +2385,8 @@
       "source_ref": {
         "label": "SQL - Joins"
       },
-      "passage": "A LEFT JOIN returns every row from the left table, whether or not it finds a matching row in the right table. When a left row has no match, the right-side columns appear as NULL. An INNER JOIN keeps only matching rows. A RIGHT JOIN does the reverse, keeping all rows from the right table."
+      "passage": "A LEFT JOIN returns every row from the left table, whether or not it finds a matching row in the right table. When a left row has no match, the right-side columns appear as NULL. An INNER JOIN keeps only matching rows. A RIGHT JOIN does the reverse, keeping all rows from the right table.",
+      "answer": 1
     },
     {
       "slug": "binary-search-worst-case-time-complexity",
@@ -2397,7 +2400,6 @@
         "O(n)",
         "O(n log n)"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "Binary search halves the remaining search range on each step, so it takes O(log n) time in the worst case.",
         "option_notes": [
@@ -2411,7 +2413,8 @@
       "source_ref": {
         "label": "DSA - Searching"
       },
-      "passage": "Binary search works only on a sorted array. At each step it compares the target with the middle element and discards half of the remaining range. Because the search range roughly halves each time, a range of n elements needs about log base 2 of n steps. The worst-case time complexity is therefore O(log n)."
+      "passage": "Binary search works only on a sorted array. At each step it compares the target with the middle element and discards half of the remaining range. Because the search range roughly halves each time, a range of n elements needs about log base 2 of n steps. The worst-case time complexity is therefore O(log n).",
+      "answer": 1
     },
     {
       "slug": "array-index-access-time-complexity",
@@ -2425,7 +2428,6 @@
         "O(n)",
         "O(n^2)"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "Arrays provide constant-time random access: the address is computed from the base address and index, so access is O(1).",
         "option_notes": [
@@ -2439,7 +2441,8 @@
       "source_ref": {
         "label": "DSA - Arrays"
       },
-      "passage": "An array stores its elements in contiguous memory locations. To access the element at index i, the computer computes its address from the base address and the size of each element, as base + i x element size. This calculation takes the same constant amount of work for every index, so random access by index is O(1)."
+      "passage": "An array stores its elements in contiguous memory locations. To access the element at index i, the computer computes its address from the base address and the size of each element, as base + i x element size. This calculation takes the same constant amount of work for every index, so random access by index is O(1).",
+      "answer": 0
     },
     {
       "slug": "nested-loop-time-complexity",
@@ -2457,7 +2460,6 @@
         "O(n^2)",
         "O(1)"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "The inner loop runs n times for each of the n iterations of the outer loop, so the total work is n x n = O(n^2).",
         "option_notes": [
@@ -2471,7 +2473,8 @@
       "source_ref": {
         "label": "DSA - Complexity Analysis"
       },
-      "passage": "In a nested loop, the inner loop runs completely for every single iteration of the outer loop. If the outer loop runs n times and the inner loop also runs n times for each outer iteration, the inner body executes n multiplied by n times. The total number of operations is n squared, written O(n^2)."
+      "passage": "In a nested loop, the inner loop runs completely for every single iteration of the outer loop. If the outer loop runs n times and the inner loop also runs n times for each outer iteration, the inner body executes n multiplied by n times. The total number of operations is n squared, written O(n^2).",
+      "answer": 2
     },
     {
       "slug": "tcs-pseudocode-loop-output",
@@ -2489,7 +2492,6 @@
         "6",
         "2"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "Trace the loop: with x = 5, y becomes 10 and x becomes 3; with x = 3, y becomes 30 and x becomes 1; with x = 1, y stays 30 and x becomes -1, so the loop exits and prints 30.",
         "option_notes": [
@@ -2503,7 +2505,8 @@
       "source_ref": {
         "label": "TCS NQT - Programming Logic loop trace"
       },
-      "passage": "A while loop repeats its body as long as the condition is true. Before each pass, the condition x > 0 is checked. Inside the body, y is multiplied by the current x, and then x is reduced by 2. The loop stops once x is no longer greater than 0, and the final value of y is printed."
+      "passage": "A while loop repeats its body as long as the condition is true. Before each pass, the condition x > 0 is checked. Inside the body, y is multiplied by the current x, and then x is reduced by 2. The loop stops once x is no longer greater than 0, and the final value of y is printed.",
+      "answer": 1
     },
     {
       "slug": "accenture-clock-angle-3-15",
@@ -2517,7 +2520,6 @@
         "15 degrees",
         "22.5 degrees"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "At 3:15 the minute hand points at 3 and the hour hand has moved 15 minutes past 3. The hour hand moves 0.5 degrees per minute, so the gap is 15 x 0.5 = 7.5 degrees.",
         "option_notes": [
@@ -2531,7 +2533,8 @@
       "source_ref": {
         "label": "Accenture cognitive assessment - clock angle"
       },
-      "passage": "A clock face has 12 hour marks spaced 30 degrees apart. The minute hand moves 6 degrees per minute, while the hour hand moves 0.5 degrees per minute. At 15 minutes past an hour, the minute hand points at the 3. The hour hand has moved 15 times 0.5, or 7.5 degrees, past the hour mark. The angle between the hands is the smaller gap between them."
+      "passage": "A clock face has 12 hour marks spaced 30 degrees apart. The minute hand moves 6 degrees per minute, while the hour hand moves 0.5 degrees per minute. At 15 minutes past an hour, the minute hand points at the 3. The hour hand has moved 15 times 0.5, or 7.5 degrees, past the hour mark. The angle between the hands is the smaller gap between them.",
+      "answer": 1
     },
     {
       "slug": "accenture-odd-one-out-3-5-7-9-11",
@@ -2545,7 +2548,6 @@
         "9",
         "11"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "9 is the only number in the list that is not prime because it is divisible by 3. The numbers 3, 5, 7 and 11 are prime.",
         "option_notes": [
@@ -2559,7 +2561,8 @@
       "source_ref": {
         "label": "Accenture cognitive assessment - odd one out"
       },
-      "passage": "A prime number has exactly two distinct factors: 1 and itself. Among single-digit numbers, 2, 3, 5 and 7 are prime. The number 9 has three factors, 1, 3 and 9, so it is composite. In the list 3, 5, 7, 9 and 11, every number except 9 is prime. The number 11 is also prime."
+      "passage": "A prime number has exactly two distinct factors: 1 and itself. Among single-digit numbers, 2, 3, 5 and 7 are prime. The number 9 has three factors, 1, 3 and 9, so it is composite. In the list 3, 5, 7, 9 and 11, every number except 9 is prime. The number 11 is also prime.",
+      "answer": 2
     },
     {
       "slug": "accenture-syllogism-roses-flowers",
@@ -2573,7 +2576,6 @@
         "No rose fades quickly",
         "None of these conclusions must be true"
       ],
-      "answer_idx": 3,
       "explanation": {
         "core": "The flowers that fade quickly may be other kinds of flowers, not roses. The statements do not force any of the first three conclusions to be true.",
         "option_notes": [
@@ -2587,7 +2589,8 @@
       "source_ref": {
         "label": "Accenture cognitive assessment - syllogism"
       },
-      "passage": "In a syllogism, a conclusion must follow necessarily from the given statements in every possible case. Here, all roses are flowers, and some flowers fade quickly. The flowers that fade quickly could be roses, but they could equally be lilies, hibiscus or other flowers. Because the statements do not require the fading flowers to be roses, no specific link between roses and fading follows."
+      "passage": "In a syllogism, a conclusion must follow necessarily from the given statements in every possible case. Here, all roses are flowers, and some flowers fade quickly. The flowers that fade quickly could be roses, but they could equally be lilies, hibiscus or other flowers. Because the statements do not require the fading flowers to be roses, no specific link between roses and fading follows.",
+      "answer": 3
     },
     {
       "slug": "accenture-https-tls-encryption",
@@ -2601,7 +2604,6 @@
         "A different IP address for every user",
         "Automatic database indexing"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "HTTPS sends HTTP traffic inside a TLS connection, so the data is encrypted and the server certificate can be verified.",
         "option_notes": [
@@ -2615,7 +2617,8 @@
       "source_ref": {
         "label": "Accenture technical assessment - networking basics"
       },
-      "passage": "HTTP sends data in plain text between a browser and a server, so anyone who can observe the traffic may read or alter it. HTTPS places HTTP inside a TLS connection. TLS encrypts the traffic and uses the server's digital certificate to authenticate the server, protecting confidentiality and integrity. DNS and routing still work as before."
+      "passage": "HTTP sends data in plain text between a browser and a server, so anyone who can observe the traffic may read or alter it. HTTPS places HTTP inside a TLS connection. TLS encrypts the traffic and uses the server's digital certificate to authenticate the server, protecting confidentiality and integrity. DNS and routing still work as before.",
+      "answer": 1
     },
     {
       "slug": "accenture-dns-domain-name",
@@ -2629,7 +2632,6 @@
         "FTP",
         "SMTP"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "The Domain Name System, or DNS, resolves human-readable domain names into the IP addresses used to reach servers.",
         "option_notes": [
@@ -2643,7 +2645,8 @@
       "source_ref": {
         "label": "Accenture technical assessment - networking basics"
       },
-      "passage": "Computers find servers using numerical IP addresses, but people remember names such as example.com. The Domain Name System, or DNS, is a distributed naming system that translates a domain name into its corresponding IP address. When a browser opens a site, it queries DNS resolvers to obtain the address before it can connect to the server."
+      "passage": "Computers find servers using numerical IP addresses, but people remember names such as example.com. The Domain Name System, or DNS, is a distributed naming system that translates a domain name into its corresponding IP address. When a browser opens a site, it queries DNS resolvers to obtain the address before it can connect to the server.",
+      "answer": 0
     },
     {
       "slug": "wipro-overloading-overriding-distinction",
@@ -2657,7 +2660,6 @@
         "Overloading redefines a parent method and overriding changes a parameter list in one class.",
         "Both are resolved only at compile time."
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "Overloading is compile-time polymorphism: one class has several methods with the same name and different parameter lists. Overriding is runtime polymorphism: a child class provides its own version of a parent method with a matching signature.",
         "option_notes": [
@@ -2671,7 +2673,8 @@
       "source_ref": {
         "label": "Wipro technical interview - OOP core questions"
       },
-      "passage": "Object-oriented programming has two forms of polymorphism. Method overloading defines several methods with the same name but different parameter lists within one class, and the compiler chooses among them at compile time. Method overriding occurs when a child class provides its own version of a parent method with a matching signature; the runtime decides which version executes based on the object."
+      "passage": "Object-oriented programming has two forms of polymorphism. Method overloading defines several methods with the same name but different parameter lists within one class, and the compiler chooses among them at compile time. Method overriding occurs when a child class provides its own version of a parent method with a matching signature; the runtime decides which version executes based on the object.",
+      "answer": 1
     },
     {
       "slug": "tcs-abstract-class-interface-java",
@@ -2685,7 +2688,6 @@
         "An abstract class can hold fields and concrete methods and supports single inheritance, while an interface declares a contract and can be implemented by many classes.",
         "A class can implement only one interface at a time."
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "An abstract class can contain fields, constructors and concrete methods, and a class extends only one abstract class. An interface defines a contract that a class can implement along with other interfaces.",
         "option_notes": [
@@ -2699,7 +2701,8 @@
       "source_ref": {
         "label": "TCS technical interview - OOP and Java"
       },
-      "passage": "An abstract class in Java can contain instance fields, constructors, abstract methods and concrete methods. A class can extend only one abstract class, so abstract classes use single inheritance. An interface declares a contract of abstract methods and constants, and a class can implement many interfaces. Abstract classes suit shared state and code; interfaces suit capabilities implemented across unrelated classes."
+      "passage": "An abstract class in Java can contain instance fields, constructors, abstract methods and concrete methods. A class can extend only one abstract class, so abstract classes use single inheritance. An interface declares a contract of abstract methods and constants, and a class can implement many interfaces. Abstract classes suit shared state and code; interfaces suit capabilities implemented across unrelated classes.",
+      "answer": 2
     },
     {
       "slug": "tcs-java-multiple-inheritance-diamond",
@@ -2713,7 +2716,6 @@
         "Classes cannot contain constructors",
         "Garbage collection becomes impossible"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "If a class could inherit from two classes that share a common ancestor, the same method or field could come through both paths and create ambiguity. Java avoids this diamond problem by allowing only one superclass, while multiple interfaces are allowed.",
         "option_notes": [
@@ -2727,7 +2729,8 @@
       "source_ref": {
         "label": "TCS technical interview - Java language design"
       },
-      "passage": "Java allows a class to extend only one superclass. If a class could inherit from two parent classes that share a common ancestor, the same method or field could be reached through both parent paths. When those paths provide different versions, the compiler cannot decide which member is inherited. This ambiguity is called the diamond problem, and Java avoids it for classes while permitting multiple interfaces."
+      "passage": "Java allows a class to extend only one superclass. If a class could inherit from two parent classes that share a common ancestor, the same method or field could be reached through both parent paths. When those paths provide different versions, the compiler cannot decide which member is inherited. This ambiguity is called the diamond problem, and Java avoids it for classes while permitting multiple interfaces.",
+      "answer": 1
     },
     {
       "slug": "infosys-second-normal-form-partial-dependency",
@@ -2741,7 +2744,6 @@
         "Third normal form",
         "Boyce-Codd normal form"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "Second normal form requires every non-key column to depend on the whole primary key. A column that depends on only one component of a composite key creates a partial dependency and violates 2NF.",
         "option_notes": [
@@ -2755,7 +2757,8 @@
       "source_ref": {
         "label": "Infosys technical interview - DBMS normalisation"
       },
-      "passage": "Second normal form, or 2NF, applies to tables with a composite primary key. It requires that every non-key column depend on the whole primary key, not on only one part of it. A dependency on just one component of a composite key is called a partial dependency. A table with such a dependency violates 2NF and is split into smaller tables to remove it."
+      "passage": "Second normal form, or 2NF, applies to tables with a composite primary key. It requires that every non-key column depend on the whole primary key, not on only one part of it. A dependency on just one component of a composite key is called a partial dependency. A table with such a dependency violates 2NF and is split into smaller tables to remove it.",
+      "answer": 1
     },
     {
       "slug": "tcs-sql-second-highest-salary",
@@ -2769,7 +2772,6 @@
         "SELECT MIN(salary) FROM employees;",
         "SELECT salary FROM employees ORDER BY salary ASC LIMIT 1;"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "The inner query finds the highest salary, and the outer query finds the largest salary strictly below it. Because the comparison is salary < the maximum, the highest salary is excluded and the next value is returned.",
         "option_notes": [
@@ -2783,7 +2785,8 @@
       "source_ref": {
         "label": "TCS and Infosys SQL interview - second highest salary"
       },
-      "passage": "To find the second highest salary, first find the highest salary with SELECT MAX(salary) FROM employees. An outer query can then ask for the largest salary that is strictly less than that maximum. The condition salary < (SELECT MAX(salary) FROM employees) excludes the top value, and MAX(salary) over the remaining rows returns the next distinct salary."
+      "passage": "To find the second highest salary, first find the highest salary with SELECT MAX(salary) FROM employees. An outer query can then ask for the largest salary that is strictly less than that maximum. The condition salary < (SELECT MAX(salary) FROM employees) excludes the top value, and MAX(salary) over the remaining rows returns the next distinct salary.",
+      "answer": 0
     },
     {
       "slug": "cognizant-truncate-keeps-table-structure",
@@ -2797,7 +2800,6 @@
         "DROP",
         "UPDATE"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "TRUNCATE is a data-definition statement that removes every row from a table quickly and keeps the table definition for future inserts. DELETE removes rows one at a time and accepts WHERE, while DROP removes the table itself.",
         "option_notes": [
@@ -2811,7 +2813,8 @@
       "source_ref": {
         "label": "Cognizant technical interview - SQL commands"
       },
-      "passage": "SQL has three statements for removing data. DELETE removes rows one at a time and accepts a WHERE clause, and it can be rolled back in many databases. TRUNCATE removes all rows from a table quickly as a data-definition operation while keeping the table structure for future inserts. DROP removes the table definition itself and all its rows."
+      "passage": "SQL has three statements for removing data. DELETE removes rows one at a time and accepts a WHERE clause, and it can be rolled back in many databases. TRUNCATE removes all rows from a table quickly as a data-definition operation while keeping the table structure for future inserts. DROP removes the table definition itself and all its rows.",
+      "answer": 1
     },
     {
       "slug": "infosys-thread-shared-heap",
@@ -2825,7 +2828,6 @@
         "Heap memory and open files",
         "The program counter"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "Threads in one process share the address space, including heap memory, code and open files, but each thread has its own stack, registers and program counter.",
         "option_notes": [
@@ -2839,7 +2841,8 @@
       "source_ref": {
         "label": "Infosys and TCS technical interview - operating systems"
       },
-      "passage": "All threads belonging to the same process share that process's address space. This includes the heap, the code segment, global variables and open files. Each thread still has its own stack for local variables and method calls, plus its own registers and program counter. Because threads share heap memory, they must synchronise access to shared objects."
+      "passage": "All threads belonging to the same process share that process's address space. This includes the heap, the code segment, global variables and open files. Each thread still has its own stack for local variables and method calls, plus its own registers and program counter. Because threads share heap memory, they must synchronise access to shared objects.",
+      "answer": 2
     },
     {
       "slug": "tcs-deadlock-not-starvation",
@@ -2853,7 +2856,6 @@
         "Circular wait",
         "Starvation"
       ],
-      "answer_idx": 3,
       "explanation": {
         "core": "A deadlock requires mutual exclusion, hold and wait, no preemption and circular wait. Starvation means a process waits indefinitely while others proceed and is not one of those four conditions.",
         "option_notes": [
@@ -2867,7 +2869,8 @@
       "source_ref": {
         "label": "TCS technical interview - operating systems"
       },
-      "passage": "A deadlock occurs when a set of processes wait indefinitely for resources held by one another. Four conditions must all hold: mutual exclusion, hold and wait, no preemption and circular wait. Starvation is different. A starving process waits indefinitely while other processes continue to make progress and use the resource. Starvation is a scheduling fairness problem, not one of the four deadlock conditions."
+      "passage": "A deadlock occurs when a set of processes wait indefinitely for resources held by one another. Four conditions must all hold: mutual exclusion, hold and wait, no preemption and circular wait. Starvation is different. A starving process waits indefinitely while other processes continue to make progress and use the resource. Starvation is a scheduling fairness problem, not one of the four deadlock conditions.",
+      "answer": 3
     },
     {
       "slug": "amazon-two-sum-hash-map-complexity",
@@ -2881,7 +2884,6 @@
         "Storing each seen value and its index in a hash map",
         "Running binary search for each element"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "While scanning the array, store each value and index in a hash map. For the current value x, check whether target - x is already in the map; if it is, the two indices are found. Each lookup is O(1) on average, so the total is O(n) time and O(n) space.",
         "option_notes": [
@@ -2895,7 +2897,8 @@
       "source_ref": {
         "label": "Amazon fresher coding - two sum hash map"
       },
-      "passage": "For the two sum problem, scan the array from left to right while keeping a hash map from each seen value to its index. At each value x, check whether target minus x is already in the map. If it is, the current index and the stored index form the answer. Hash map lookups take O(1) time on average, so one pass gives O(n) time and O(n) extra space."
+      "passage": "For the two sum problem, scan the array from left to right while keeping a hash map from each seen value to its index. At each value x, check whether target minus x is already in the map. If it is, the current index and the stored index form the answer. Hash map lookups take O(1) time on average, so one pass gives O(n) time and O(n) extra space.",
+      "answer": 2
     },
     {
       "slug": "amazon-first-non-repeating-character",
@@ -2909,7 +2912,6 @@
         "Compare every pair of characters",
         "Reverse the string and compare the two halves"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "First count how many times each character appears in a hash map during one pass, then scan the string from left to right and return the first character whose count is 1. Both passes are linear.",
         "option_notes": [
@@ -2923,7 +2925,8 @@
       "source_ref": {
         "label": "Amazon fresher coding - strings and hash maps"
       },
-      "passage": "A character is non-repeating if it occurs exactly once in the string. In one pass, count the frequency of each character in a hash map. In a second pass, scan the string from left to right and return the first character whose recorded count is 1. Both passes take O(n) time, and the hash map uses O(k) space for k distinct characters."
+      "passage": "A character is non-repeating if it occurs exactly once in the string. In one pass, count the frequency of each character in a hash map. In a second pass, scan the string from left to right and return the first character whose recorded count is 1. Both passes take O(n) time, and the hash map uses O(k) space for k distinct characters.",
+      "answer": 1
     },
     {
       "slug": "google-longest-substring-sliding-window",
@@ -2937,7 +2940,6 @@
         "Binary search over substring lengths only",
         "Depth-first search over characters"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "Expand a right pointer and track characters in a hash set. When the next character is already present, move the left pointer forward and remove characters until the window has no repeats. Each character enters and leaves the window once, so the total time is O(n).",
         "option_notes": [
@@ -2951,7 +2953,8 @@
       "source_ref": {
         "label": "Google coding round - sliding window"
       },
-      "passage": "A sliding window keeps a contiguous range of characters with left and right pointers. Expand the right pointer one character at a time and store the characters in a hash set. If the new character is already in the set, move the left pointer forward and remove characters until the window has no repeats. Each character enters and leaves the set once, so the time is O(n)."
+      "passage": "A sliding window keeps a contiguous range of characters with left and right pointers. Expand the right pointer one character at a time and store the characters in a hash set. If the new character is already in the set, move the left pointer forward and remove characters until the window has no repeats. Each character enters and leaves the set once, so the time is O(n).",
+      "answer": 1
     },
     {
       "slug": "microsoft-connected-components-traversal",
@@ -2965,7 +2968,6 @@
         "Binary search over vertices",
         "Dynamic programming over all pairs"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "For each unvisited vertex, start a BFS or DFS and mark every reachable vertex. Each traversal visits one connected component once, so every vertex and edge is examined only a constant number of times and the total is O(V + E).",
         "option_notes": [
@@ -2979,7 +2981,8 @@
       "source_ref": {
         "label": "Microsoft fresher coding round - graph traversal"
       },
-      "passage": "An undirected graph is connected if a path exists between every pair of its vertices; each maximal connected part is a component. To count components, loop over every vertex. When an unvisited vertex is found, start a BFS or DFS from it and mark every reachable vertex as visited. Each vertex and edge is examined only a constant number of times, so the total time is O(V + E)."
+      "passage": "An undirected graph is connected if a path exists between every pair of its vertices; each maximal connected part is a component. To count components, loop over every vertex. When an unvisited vertex is found, start a BFS or DFS from it and mark every reachable vertex as visited. Each vertex and edge is examined only a constant number of times, so the total time is O(V + E).",
+      "answer": 1
     },
     {
       "slug": "infosys-index-not-used-function-column",
@@ -2993,7 +2996,6 @@
         "The query applies a function such as UPPER to that column in the WHERE clause",
         "The query orders results by that column"
       ],
-      "answer_idx": 2,
       "explanation": {
         "core": "A normal index on a column stores that column's original values. Applying a function to the column in the WHERE clause prevents a simple index lookup unless a matching function-based index exists, so most databases fall back to a full scan.",
         "option_notes": [
@@ -3007,7 +3009,8 @@
       "source_ref": {
         "label": "Infosys and TCS SQL interview - indexing"
       },
-      "passage": "A database index on a column stores the column's original values in a searchable structure, so a query can look up rows with conditions such as salary = 50000 or name = 'Asha'. If the WHERE clause applies a function to the indexed column, such as UPPER(name) = 'ASHA', a normal index on name cannot be used. Most databases then fall back to a full table scan unless a matching function-based index exists."
+      "passage": "A database index on a column stores the column's original values in a searchable structure, so a query can look up rows with conditions such as salary = 50000 or name = 'Asha'. If the WHERE clause applies a function to the indexed column, such as UPPER(name) = 'ASHA', a normal index on name cannot be used. Most databases then fall back to a full table scan unless a matching function-based index exists.",
+      "answer": 2
     },
     {
       "slug": "wipro-dangling-pointer-definition",
@@ -3021,7 +3024,6 @@
         "A pointer that points to the first element of an array",
         "A pointer that stores an integer value"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "A dangling pointer keeps the address of memory after that memory has been released, such as after free() or after a local variable leaves scope. Using it causes undefined behaviour.",
         "option_notes": [
@@ -3035,7 +3037,8 @@
       "source_ref": {
         "label": "Wipro technical interview - C and memory basics"
       },
-      "passage": "In C, a pointer stores the address of an object in memory. A dangling pointer is a pointer that still holds the address of memory after that memory has been freed with free() or after a local variable has gone out of scope. Dereferencing a dangling pointer reads or writes invalid memory and causes undefined behaviour. Setting the pointer to NULL after freeing helps avoid the bug."
+      "passage": "In C, a pointer stores the address of an object in memory. A dangling pointer is a pointer that still holds the address of memory after that memory has been freed with free() or after a local variable has gone out of scope. Dereferencing a dangling pointer reads or writes invalid memory and causes undefined behaviour. Setting the pointer to NULL after freeing helps avoid the bug.",
+      "answer": 1
     },
     {
       "slug": "zoho-c-loop-printf-output",
@@ -3053,7 +3056,6 @@
         "135",
         "01234"
       ],
-      "answer_idx": 0,
       "explanation": {
         "core": "The loop starts at i = 0 and adds 2 each time, printing 0, 2 and 4. When i becomes 6 the condition i < 5 is false, so the loop stops.",
         "option_notes": [
@@ -3067,7 +3069,8 @@
       "source_ref": {
         "label": "Zoho written test - C output prediction"
       },
-      "passage": "A for loop has three parts: initialisation, condition and update. In for (i = 0; i < 5; i += 2), i starts at 0, the loop runs while i is less than 5, and i increases by 2 after each pass. The body prints i without a separator. The values printed are 0, 2 and 4; then i becomes 6 and the condition fails."
+      "passage": "A for loop has three parts: initialisation, condition and update. In for (i = 0; i < 5; i += 2), i starts at 0, the loop runs while i is less than 5, and i increases by 2 after each pass. The body prints i without a separator. The values printed are 0, 2 and 4; then i becomes 6 and the condition fails.",
+      "answer": 0
     },
     {
       "slug": "capgemini-pseudocode-arithmetic-output",
@@ -3085,7 +3088,6 @@
         "12",
         "7"
       ],
-      "answer_idx": 1,
       "explanation": {
         "core": "Evaluate multiplication and remainder first: x * y = 5 * 2 = 10 and x % y = 5 % 2 = 1. Then z = 10 + 1 = 11.",
         "option_notes": [
@@ -3099,7 +3101,8 @@
       "source_ref": {
         "label": "Capgemini and TCS online test - pseudocode output"
       },
-      "passage": "In most programming languages, arithmetic follows operator precedence. Multiplication and the remainder operator have higher precedence than addition. The expression x * y + x % y therefore evaluates x * y first, and x % y next, before adding the two results. The percent sign here is the remainder operator, which gives the remainder after division."
+      "passage": "In most programming languages, arithmetic follows operator precedence. Multiplication and the remainder operator have higher precedence than addition. The expression x * y + x % y therefore evaluates x * y first, and x % y next, before adding the two results. The percent sign here is the remainder operator, which gives the remainder after division.",
+      "answer": 1
     }
   ]
 }

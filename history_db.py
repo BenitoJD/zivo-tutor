@@ -61,7 +61,7 @@ import tenant
 import selection_actions
 
 DEFAULT_DATABASE_URL = "postgresql:///zivo_tutor"
-SCHEMA_VERSION = 32
+SCHEMA_VERSION = 33
 DOC_MAX_ITEMS_DEFAULT = 200
 DOC_MAX_CHARS_DEFAULT = 20_000_000
 BLOCK_TYPES = ("flowchart", "mindmap", "timeline", "compare", "terms", "steps", "flashcards", "codereview", "cloze", "shortanswer", "worked", "graph", "sql", "mnemonic")
@@ -3033,10 +3033,11 @@ def _bank_upsert(conn, *, kind: str, topic: Any, prompt: Any, options: Any = Non
     fp = _bank_fingerprint(text, opts_clean)
     conn.execute(
         "INSERT INTO question_bank (fingerprint, kind, topic, prompt, options, answer, explanation, answer_text, source, "
-        "source_session_id, pack_id, tags) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) "
+        "source_session_id, pack_id, tags, format) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'single_best') "
         "ON CONFLICT (fingerprint) DO NOTHING",
         (fp, k, (str(topic or "General").strip() or "General")[:100], text,
-         _jsonb(opts_clean) if opts_clean is not None else None, ans_clean,
+         _jsonb(opts_clean) if opts_clean is not None else None,
+         _jsonb(ans_clean) if ans_clean is not None else None,
          _LONG_DASH_RE.sub("-", str(explanation or ""))[:2000],
          _LONG_DASH_RE.sub("-", str(answer_text or ""))[:1000],
          str(source or "chat")[:24], source_session_id, pack_id, _jsonb([str(t) for t in (tags or [])][:12])),
@@ -7042,10 +7043,11 @@ def _question_bank_public(row: Optional[Dict[str, Any]]) -> Optional[Dict[str, A
         "id": int(row["id"]),
         "fingerprint": row.get("fingerprint") or "",
         "kind": row.get("kind") or "quiz",
+        "format": str(row.get("format") or "single_best"),
         "topic": row.get("topic") or "General",
         "prompt": row.get("prompt") or "",
         "options": [str(o) for o in opts],
-        "answer": int(row["answer"]) if row.get("answer") is not None else None,
+        "answer": row.get("answer"),
         "explanation": row.get("explanation") or "",
         "answer_text": row.get("answer_text") or "",
         "source": row.get("source") or "chat",
@@ -7074,7 +7076,7 @@ def question_bank_uniqueness_items(limit: int = 5000) -> List[Dict[str, Any]]:
         lim = 5000
     with _connect() as conn:
         rows = conn.execute(
-            "SELECT id, pack_id, prompt, options, answer, provenance, source, tags "
+            "SELECT id, pack_id, prompt, options, answer, provenance, source, tags, format "
             "FROM question_bank WHERE kind = 'quiz' ORDER BY id DESC LIMIT %s",
             (lim,),
         ).fetchall()
@@ -7089,9 +7091,10 @@ def question_bank_uniqueness_items(limit: int = 5000) -> List[Dict[str, Any]]:
             "question": str(data.get("prompt") or ""),
             "options": opts,
             "answer": data.get("answer"),
+            "format": data.get("format") or prov.get("question_format") or "single_best",
             "provenance": prov,
             "source_quote": prov.get("source_quote") or prov.get("quote") or "",
-            "question_format": prov.get("question_format") or "single_best",
+            "question_format": data.get("format") or prov.get("question_format") or "single_best",
             "cognitive_level": prov.get("cognitive_level") or "",
             "coverage_point_ids": prov.get("coverage_point_ids") or [],
         })
@@ -7114,16 +7117,46 @@ def add_question_bank_item(item: Dict[str, Any], *, source: str = "chat", source
     prompt = str(item.get("prompt") or item.get("question") or "").strip()[:1200]
     if not prompt:
         raise ValueError("bank item needs a prompt")
-    options = item.get("options") if isinstance(item.get("options"), list) else None
+    options = item.get("options")
     answer = item.get("answer")
-    if options is not None and kind == "quiz":
-        options = [str(o)[:500] for o in options[:4]]
-        try:
-            answer = int(answer) if answer is not None else None
-        except (TypeError, ValueError):
-            answer = None
-        if len(options) != 4 or answer is None or answer < 0 or answer > 3:
-            raise ValueError("quiz bank item needs 4 options and an answer 0-3")
+    prov = item.get("provenance") if isinstance(item.get("provenance"), dict) else {}
+    fmt = str(
+        item.get("question_format") or item.get("format")
+        or prov.get("question_format") or "single_best"
+    ).strip().lower() or "single_best"
+    if kind == "quiz":
+        import mcq_formats
+
+        spec = mcq_formats.get_format(fmt)
+        if spec is None or not spec.enabled:
+            raise ValueError("unsupported quiz format")
+        raw_opts = options if isinstance(options, list) else []
+        if mcq_formats.answer_kind(fmt) == "numeric":
+            option_count = 4
+            raw_opts = []
+        else:
+            if len(raw_opts) not in (4, 5):
+                raise ValueError("quiz bank item needs four or five options")
+            option_count = len(raw_opts)
+        clean, err = mcq_formats.validate_item(
+            {
+                "question": prompt,
+                "options": raw_opts,
+                "answer": answer,
+                "tolerance": item.get("tolerance"),
+                "explanation": str(item.get("explanation") or "") or "Explanation not recorded.",
+            },
+            fmt, option_count=option_count,
+        )
+        if clean is None:
+            raise ValueError("quiz bank item failed validation: %s" % (err or "invalid_item"))
+        prompt = str(clean["question"])[:1200]
+        options = list(clean["options"])
+        answer = clean["answer"]
+    else:
+        options = None
+        answer = None
+        fmt = "single_best"
     explanation = str(item.get("explanation") or "")[:2000]
     answer_text = str(item.get("answer_text") or "")[:1000]
     tag_list = [str(t)[:40] for t in (tags or item.get("tags") or []) if str(t).strip()][:12]
@@ -7134,10 +7167,13 @@ def add_question_bank_item(item: Dict[str, Any], *, source: str = "chat", source
             return {"item": _question_bank_public(existing), "created": False}
         row = conn.execute(
             "INSERT INTO question_bank (fingerprint, kind, topic, prompt, options, answer, explanation, answer_text, source, "
-            "source_session_id, pack_id, tags) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *",
+            "source_session_id, pack_id, tags, format, provenance) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *",
             (fp, kind, topic, prompt,
-             _jsonb(options) if options is not None else None, answer, explanation, answer_text,
-             str(source or "chat")[:24], source_session_id, pack_id, _jsonb(tag_list)),
+             _jsonb(options) if options is not None else None,
+             _jsonb(answer) if answer is not None else None,
+             explanation, answer_text,
+             str(source or "chat")[:24], source_session_id, pack_id, _jsonb(tag_list),
+             fmt, _jsonb(prov)),
         ).fetchone()
     return {"item": _question_bank_public(row), "created": True}
 
@@ -7168,7 +7204,7 @@ def create_quiz_pack(title: Any, topic: Any, source_name: Any, items: List[Dict[
         item = {
             "kind": "quiz", "topic": str(raw.get("topic") or clean_topic)[:100] or clean_topic,
             "prompt": prompt[:1000], "options": [str(o)[:500] for o in options],
-            "answer": ans, "explanation": str(raw.get("explanation") or "")[:2000],
+            "format": "single_best", "answer": ans, "explanation": str(raw.get("explanation") or "")[:2000],
         }
         item["fingerprint"] = quiz_packs.fingerprint({"question": item["prompt"], "options": item["options"]})
         accepted.append((item, item["fingerprint"]))
@@ -7185,10 +7221,10 @@ def create_quiz_pack(title: Any, topic: Any, source_name: Any, items: List[Dict[
             pack_id = int(pack["id"])
             for ord_idx, (item, fp) in enumerate(accepted):
                 row = conn.execute(
-                    "INSERT INTO question_bank (fingerprint, kind, topic, prompt, options, answer, explanation, source, pack_id, tags) "
-                    "VALUES (%s, 'quiz', %s, %s, %s, %s, %s, 'quiz_pack', %s, %s) "
+                    "INSERT INTO question_bank (fingerprint, kind, topic, prompt, options, answer, explanation, source, pack_id, tags, format) "
+                    "VALUES (%s, 'quiz', %s, %s, %s, %s, %s, 'quiz_pack', %s, %s, 'single_best') "
                     "ON CONFLICT (fingerprint) DO NOTHING RETURNING *",
-                    (fp, item["topic"], item["prompt"], _jsonb(item["options"]), item["answer"], item["explanation"],
+                    (fp, item["topic"], item["prompt"], _jsonb(item["options"]), _jsonb(item["answer"]), item["explanation"],
                      pack_id, _jsonb(["quiz_pack"])),
                 ).fetchone()
                 if row is None:
@@ -7247,45 +7283,64 @@ def _mcq_pack_public(row: Optional[Dict[str, Any]], items: Optional[List[Dict[st
 def _normalize_mcq_item(raw: Any, default_topic: str = "General") -> Optional[Dict[str, Any]]:
     if not isinstance(raw, dict):
         return None
+    import mcq_formats
+    import quiz_packs
+
     prompt = str(raw.get("question") or raw.get("prompt") or "").strip()
     if not prompt:
         return None
-    opts = raw.get("options")
-    if not isinstance(opts, list) or len(opts) not in (4, 5):
-        return None
-    clean_opts = [str(o).strip()[:500] for o in opts]
-    if any(not o for o in clean_opts) or len({o.casefold() for o in clean_opts}) != len(clean_opts):
-        return None
-    raw_ans = raw.get("answer")
-    if isinstance(raw_ans, str) and len(raw_ans.strip()) == 1 and raw_ans.strip().upper() in "ABCDE":
-        ans = "ABCDE".index(raw_ans.strip().upper())
-    else:
-        try:
-            ans = int(raw_ans)
-        except (TypeError, ValueError):
-            return None
-    if isinstance(raw_ans, bool) or ans < 0 or ans >= len(clean_opts):
-        return None
-    explanation = str(raw.get("explanation") or "").strip()[:2000]
-    if not explanation:
-        return None
-    import quiz_packs
-    fp = quiz_packs.fingerprint({"question": prompt, "options": clean_opts})
-    topic = str(raw.get("topic") or default_topic or "General").strip()[:100] or "General"
     prov = raw.get("provenance") if isinstance(raw.get("provenance"), dict) else {}
     prov = dict(prov)
+    fmt = str(
+        raw.get("question_format") or raw.get("format")
+        or prov.get("question_format") or "single_best"
+    ).strip().lower() or "single_best"
+    spec = mcq_formats.get_format(fmt)
+    if spec is None or not spec.enabled:
+        return None
+    kind = mcq_formats.answer_kind(fmt)
+    raw_opts = raw.get("options")
+    if kind == "numeric":
+        opts = []
+        option_count = 4
+    else:
+        if not isinstance(raw_opts, list) or len(raw_opts) not in (4, 5):
+            return None
+        opts = [str(o).strip()[:500] for o in raw_opts]
+        option_count = len(opts)
+    clean, err = mcq_formats.validate_item(
+        {
+            "question": prompt,
+            "options": opts,
+            "answer": raw.get("answer"),
+            "tolerance": raw.get("tolerance"),
+            "explanation": str(raw.get("explanation") or ""),
+        },
+        fmt, option_count=option_count,
+    )
+    if clean is None:
+        return None
+    prompt = clean["question"][:1200]
+    explanation = str(clean["explanation"] or "").strip()[:2000]
+    if not explanation:
+        return None
+    fp = quiz_packs.fingerprint({"question": prompt, "options": clean["options"]})
+    topic = str(raw.get("topic") or default_topic or "General").strip()[:100] or "General"
     prov.setdefault("source", "mcq_generate")
     for key in ("question_format", "cognitive_level", "difficulty", "source_quote",
                 "source_page", "source_slide", "source_section", "exam_profile",
                 "exam_profile_version", "grounding_mode", "quality", "chunk_id"):
-        if raw.get(key) is not None:
+        if key == "question_format":
+            prov[key] = fmt
+        elif raw.get(key) is not None:
             prov.setdefault(key, raw.get(key))
     return {
         "kind": "quiz",
         "topic": topic,
-        "prompt": prompt[:1200],
-        "options": clean_opts,
-        "answer": ans,
+        "prompt": prompt,
+        "format": fmt,
+        "options": clean["options"],
+        "answer": clean["answer"],
         "explanation": explanation,
         "fingerprint": fp,
         "provenance": prov,
@@ -7492,7 +7547,7 @@ def append_quiz_pack_items(pack_id: Any, items: List[Dict[str, Any]], *,
             )
             uniqueness_cfg = mcq_uniqueness.config_from_env()
             bank_rows = conn.execute(
-                "SELECT id, pack_id, prompt, options, answer, provenance "
+                "SELECT id, pack_id, prompt, options, answer, provenance, format "
                 "FROM question_bank WHERE kind = 'quiz' ORDER BY id"
             ).fetchall()
             uniqueness_dna: List[Dict[str, Any]] = []
@@ -7529,11 +7584,11 @@ def append_quiz_pack_items(pack_id: Any, items: List[Dict[str, Any]], *,
                 fp = item["fingerprint"]
                 bank_row = conn.execute(
                     "INSERT INTO question_bank (fingerprint, kind, topic, prompt, options, answer, explanation, "
-                    "source, pack_id, tags, provenance) VALUES (%s, 'quiz', %s, %s, %s, %s, %s, 'mcq_generate', %s, %s, %s) "
+                    "source, pack_id, tags, provenance, format) VALUES (%s, 'quiz', %s, %s, %s, %s, %s, 'mcq_generate', %s, %s, %s, %s) "
                     "ON CONFLICT (fingerprint) DO NOTHING RETURNING *",
-                    (fp, item["topic"], item["prompt"], _jsonb(item["options"]), item["answer"],
+                    (fp, item["topic"], item["prompt"], _jsonb(item["options"]), _jsonb(item["answer"]),
                      item["explanation"], pid, _jsonb(["mcq_generate", str(pack.get("exam_profile") or "")]),
-                     _jsonb(item["provenance"])),
+                     _jsonb(item["provenance"]), item.get("format") or "single_best"),
                 ).fetchone()
                 new_bank = bank_row is not None
                 if bank_row is None:
@@ -7979,6 +8034,8 @@ def create_exam(title: Any = None, *, time_limit_sec: Any = EXAM_DEFAULT_SEC, co
             for r in rows:
                 if len(chosen) >= cnt:
                     break
+                if str(r.get("format") or "single_best") != "single_best":
+                    continue
                 opts = r.get("options") if isinstance(r.get("options"), list) else []
                 try:
                     ans = int(r.get("answer"))

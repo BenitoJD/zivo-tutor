@@ -227,7 +227,7 @@ class CatalogSupplyTests(unittest.TestCase):
         self.assertEqual(row["format"], "single_best")
         self.assertEqual(row["stem"], VALID_ITEM["question"])
         self.assertEqual(len(row["options"]), 4)
-        self.assertEqual(row["options"][int(row["answer_idx"])], "ATP and NADPH")
+        self.assertEqual(row["options"][int(row["answer"])], "ATP and NADPH")
         self.assertEqual(row["explanation"]["core"], VALID_ITEM["explanation"])
         self.assertEqual(len(row["explanation"]["option_notes"]), 4)
         self.assertEqual((row.get("payload") or {}).get("passage"), VALID_ITEM["passage"])
@@ -418,6 +418,62 @@ class CatalogSupplyTests(unittest.TestCase):
             self.assertEqual(dup2, 1)
             n = conn.execute("SELECT count(*) AS c FROM catalog.items WHERE topic_id = %s", (self.topic_id,)).fetchone()["c"]
             self.assertEqual(int(n), 2)
+
+    def test_publish_multi_select_and_numeric_entry_items(self):
+        self._add_source()
+        with history_db._raw_connect("public") as conn:
+            topic = dict(conn.execute(
+                "SELECT id, slug, title, subject_id FROM catalog.topics WHERE id = %s", (self.topic_id,),
+            ).fetchone())
+            doc = {"id": 1, "slug": "qa-doc", "title": "QA Doc", "source_label": "QA source", "license": "test"}
+            chunk = {"chunk_id": "qa-chunk"}
+            profile = catalog_supply._catalog_profile(topic, profile_id="gate", exam_slug="gate")
+            multi = {
+                "question": "Which molecules are produced by the light-dependent reactions?",
+                "options": ["ATP", "NADPH", "Glucose", "Oxygen"],
+                "answer": [0, 1, 3],
+                "explanation": (
+                    "ATP, NADPH and oxygen are produced by the light-dependent reactions, while glucose is "
+                    "incorrect because it is built later in the Calvin cycle from carbon dioxide."
+                ),
+                "topic": "Photosynthesis",
+                "difficulty": "medium",
+                "question_format": "multi_select",
+                "cognitive_level": "conceptual",
+                "source_quote": "These reactions produce ATP and NADPH, which carry energy to the Calvin cycle in the stroma.",
+                "passage": VALID_ITEM["passage"],
+            }
+            numeric = {
+                "question": "The balanced equation uses 6 carbon dioxide molecules and 6 water molecules. How many oxygen molecules are produced?",
+                "options": [],
+                "answer": 6,
+                "explanation": (
+                    "The balanced equation produces 6 oxygen molecules together with one glucose molecule, so "
+                    "6 is the correct numeric answer and other counts do not balance the printed equation."
+                ),
+                "topic": "Photosynthesis",
+                "difficulty": "medium",
+                "question_format": "numerical_entry",
+                "cognitive_level": "conceptual",
+                "source_quote": "The overall balanced equation for photosynthesis is six carbon dioxide plus six water molecules producing one glucose molecule and six oxygen molecules using light energy captured by chlorophyll.",
+                "passage": VALID_ITEM["passage"],
+            }
+            with conn.transaction():
+                ids, dup = catalog_supply._publish_items(
+                    conn, topic=topic, doc=doc, chunk=chunk, items=[multi, numeric], profile=profile,
+                )
+            self.assertEqual(len(ids), 2, (ids, dup))
+            rows = {str(r["format"]): dict(r) for r in conn.execute(
+                "SELECT format, options, answer, explanation FROM catalog.items WHERE id = ANY(%s::bigint[])",
+                (ids,),
+            ).fetchall()}
+            self.assertEqual(rows["multi_select"]["answer"], [0, 1, 3])
+            self.assertEqual(len(rows["multi_select"]["options"]), 4)
+            self.assertEqual(rows["multi_select"]["explanation"]["option_notes"][0][:7], "Correct")
+            self.assertEqual(rows["numerical_entry"]["options"], [])
+            self.assertEqual(rows["numerical_entry"]["answer"], {"value": 6.0, "tolerance": 0.0})
+            self.assertEqual(rows["numerical_entry"]["explanation"]["option_notes"], [])
+            self.assertIn("Correct", rows["multi_select"]["explanation"]["option_notes"][1])
 
     def test_handler_skips_reentrant_call_while_task_is_running(self):
         self._add_source()

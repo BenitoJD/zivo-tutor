@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 from urllib.parse import quote
 
+import mcq_formats
 import mcq_public
 
 ROOT = Path(__file__).resolve().parent
@@ -227,12 +228,9 @@ def _item_context(item: Dict[str, Any], seed: Dict[str, Any]) -> Dict[str, Any]:
     subject_slugs = {str(s.get("slug") or ""): s for s in seed.get("subjects") or [] if isinstance(s, dict)}
     topic = topic_slugs.get(_item_topic(item), {})
     subject = subject_slugs.get(str(topic.get("subject") or ""), {})
-    answer_idx = item.get("answer_idx")
-    try:
-        answer_idx = int(answer_idx)
-    except (TypeError, ValueError):
-        answer_idx = 0
     options = [str(o) for o in item.get("options") or []]
+    indices = mcq_formats.answer_indices(item.get("answer"))
+    answer_idx = indices[0] if indices else 0
     if not 0 <= answer_idx < len(options):
         answer_idx = 0
     explanation = item.get("explanation") if isinstance(item.get("explanation"), dict) else {}

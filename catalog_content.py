@@ -22,6 +22,7 @@ import llm_policy
 
 import flags
 import history_db
+import mcq_formats
 import mcq_standalone
 
 KIND_CONTENT = "topic_content"
@@ -237,7 +238,7 @@ def _item_evidence(conn: Any, topic_id: int, limit: int = 20) -> List[Dict[str, 
     """Approved questions and explanations as fallback evidence when a topic has no source doc."""
     try:
         rows = conn.execute(
-            "SELECT stem, options, answer_idx, explanation FROM catalog.items "
+            "SELECT format, stem, options, answer, explanation FROM catalog.items "
             "WHERE topic_id = %s AND status = 'approved' ORDER BY id DESC LIMIT %s",
             (int(topic_id), int(limit)),
         ).fetchall()
@@ -245,23 +246,29 @@ def _item_evidence(conn: Any, topic_id: int, limit: int = 20) -> List[Dict[str, 
         return []
     out: List[Dict[str, Any]] = []
     for row in rows:
+        fmt = str(row.get("format") or "single_best").strip().lower()
         stem = _clean_text(row.get("stem") or "")
         options = row.get("options") if isinstance(row.get("options"), list) else []
         options = [_clean_text(o) for o in options if str(o).strip()]
-        if not stem or len(options) < 2:
-            continue
-        try:
-            answer = int(row.get("answer_idx") or 0)
-        except (TypeError, ValueError):
-            answer = 0
-        if not 0 <= answer < len(options):
-            answer = 0
+        raw_answer = row.get("answer")
+        if mcq_formats.answer_kind(fmt) == "numeric":
+            if not stem or mcq_formats.numeric_answer(raw_answer) is None:
+                continue
+            answer = raw_answer
+        else:
+            if not stem or len(options) < 2:
+                continue
+            indices = mcq_formats.answer_indices(raw_answer)
+            if not indices or any(not 0 <= idx < len(options) for idx in indices):
+                continue
+            answer = indices[0] if len(indices) == 1 else indices
         explanation = row.get("explanation")
         if isinstance(explanation, dict):
             core = _clean_text(explanation.get("core") or "")
         else:
             core = _clean_text(explanation or "")
         out.append({
+            "format": fmt,
             "stem": stem,
             "options": options,
             "answer": answer,
@@ -273,11 +280,12 @@ def _item_evidence(conn: Any, topic_id: int, limit: int = 20) -> List[Dict[str, 
 def _item_evidence_text(items: Sequence[Dict[str, Any]]) -> str:
     blocks: List[str] = []
     for row in items or ():
+        fmt = str(row.get("format") or "single_best").strip().lower()
         opts = row.get("options") or []
-        answer_idx = int(row.get("answer") or 0)
-        answer_text = opts[answer_idx] if 0 <= answer_idx < len(opts) else ""
+        answer_text = mcq_formats.answer_text(fmt, row.get("answer"), opts)
         lines = ["Question: " + str(row.get("stem") or "")]
-        lines.append("Options: " + " | ".join("%s) %s" % (chr(65 + i), o) for i, o in enumerate(opts[:5])))
+        if opts:
+            lines.append("Options: " + " | ".join("%s) %s" % (chr(65 + i), o) for i, o in enumerate(opts[:5])))
         if answer_text:
             lines.append("Correct answer: " + str(answer_text))
         if row.get("explanation"):
@@ -289,9 +297,10 @@ def _item_evidence_text(items: Sequence[Dict[str, Any]]) -> str:
 def _item_evidence_checksum(items: Sequence[Dict[str, Any]]) -> str:
     payload = [
         {
+            "format": row.get("format") or "single_best",
             "stem": row.get("stem"),
             "options": list(row.get("options") or []),
-            "answer": int(row.get("answer") or 0),
+            "answer": row.get("answer"),
             "explanation": row.get("explanation") or "",
         }
         for row in items or ()

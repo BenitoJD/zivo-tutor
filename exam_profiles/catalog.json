@@ -555,9 +555,9 @@
       "options_count": 4,
       "grounding": "S+",
       "formats": {
-        "single_best": 0.75,
-        "numerical_calculation": 0.2,
-        "numerical_entry": 0.05
+        "single_best": 0.7,
+        "numerical_calculation": 0.1,
+        "numerical_entry": 0.2
       },
       "cognitive": {
         "recall": 0.15,
@@ -572,7 +572,7 @@
       },
       "directives": [
         "JEE Main Paper 1 has 75 questions for 300 marks in 3 hours: 60 four-option single-best MCQs (20 per subject) and 15 compulsory integer numeric-value questions (5 per subject) with +4 for correct and -1 for wrong in both sections.",
-        "No multi-select items are allowed; numeric-entry capability is disabled here, so render every numerical item as a 4-option single-best question with clean integer or decimal distractors.",
+        "No multi-select items are allowed. Write the 15 numeric-value items as real numerical-entry NAT questions with a non-negative integer answer and no options; never write a NAT item as a 4-option single-best question.",
         "Use NCERT and standard Class 11-12 scope only; every formula, constant, circuit, graph or data value must be printed inside the stem.",
         "Write 1-2 minute multi-step problems with error-based distractors: sign, unit, formula, approximation and boundary-condition traps.",
         "Statement-combination items are allowed only as single-best 4-option questions; keep physics, chemistry and mathematics balanced.",
@@ -583,7 +583,7 @@
         "min": 45,
         "max": 140
       },
-      "notes": "JEE Main 2027 Paper 1: 75 questions, 300 marks, 3 hours, +4/-1; 60 SBA plus 15 integer NAT; no MSQ; NAT authored as 4-option single-best because numeric-entry is disabled.",
+      "notes": "JEE Main 2027 Paper 1: 75 questions, 300 marks, 3 hours, +4/-1; 60 four-option SBA plus 15 compulsory integer NAT; no MSQ; NAT authored as numerical-entry items with integer answers.",
       "paper": {
         "questions": 75,
         "marks": 300,
@@ -595,12 +595,12 @@
         ],
         "question_types": [
           "4-option single-best concept or problem",
-          "multi-step numerical problem",
-          "integer numeric-value question (rendered as 4-option here)",
+          "multi-step numerical problem with 4 options",
+          "integer numeric-value NAT question (numeric entry, no options)",
           "statement-combination as 4-option SBA",
           "graph or data interpretation"
         ],
-        "mode": "JEE Main Paper 1 MCQ plus numeric-value sections"
+        "mode": "JEE Main Paper 1 MCQ plus integer numerical-entry NAT section"
       },
       "question_styles": [
         "The number of integer solutions of the printed equation is ...",
@@ -617,10 +617,13 @@
       "options_count": 4,
       "grounding": "S+",
       "formats": {
-        "single_best": 0.55,
-        "numerical_calculation": 0.25,
+        "single_best": 0.3,
+        "multi_select": 0.25,
+        "numerical_entry": 0.15,
+        "numerical_calculation": 0.1,
         "match_list": 0.1,
-        "statement_based": 0.1
+        "case_passage": 0.05,
+        "statement_based": 0.05
       },
       "cognitive": {
         "recall": 0.1,
@@ -635,7 +638,7 @@
       },
       "directives": [
         "JEE Advanced pattern changes yearly; 2026 had two 3-hour papers with single-best, one-or-more-correct (MSQ), numeric-value and match-list or paragraph sets; MSQ has partial +3/+2/+1 marking and NAT has no negative.",
-        "Multi-select and numeric-entry capabilities are disabled here; write single-best 4-option items, multi-step numerical calculation items with 4 options, match-list items and statement-combination items that emulate MSQ.",
+        "Use real one-or-more-correct multi_select MSQ items (the answer is the JSON array of all correct option indexes) and real numeric-entry NAT items (one numeric answer, no options, no negative marking); never write an MSQ item as a statement combination or NAT as 4-option calculations.",
         "Test multi-concept links and non-routine problem solving; avoid direct formula plug-in and use distractors that survive partial solving.",
         "Use standard formulas, constants and assumptions printed inside the stem; give a complete worked solution and distractor analysis.",
         "For match-list items print four pairs and four code options; for statement items print independently true or false statements with combination options.",
@@ -646,7 +649,7 @@
         "min": 50,
         "max": 160
       },
-      "notes": "JEE Advanced 2026: two 3-hour papers, 48+54 questions, 360 marks total; pattern changes yearly; SBA, MSQ, NAT and match-list/paragraph sets. MSQ/NAT emulated through statement-combination and 4-option calculation formats because multi-select/numeric-entry are disabled.",
+      "notes": "JEE Advanced 2026: two 3-hour papers, 48+54 questions, 360 marks total; pattern changes yearly; SBA, multi-select MSQ, numeric-entry NAT and match-list or paragraph sets with partial MSQ marking.",
       "paper": {
         "questions": 102,
         "marks": 360,
@@ -658,12 +661,12 @@
         ],
         "question_types": [
           "single-best multi-step problem",
-          "one-or-more-correct MSQ emulated as statement combination",
-          "numeric-value rendered as 4-option calculation",
+          "one-or-more-correct multi-select MSQ (answer index array)",
+          "numeric-value NAT (numeric entry, no options)",
           "match List-I with List-II",
           "paragraph or case set"
         ],
-        "mode": "JEE Advanced two-paper objective sections"
+        "mode": "JEE Advanced two-paper objective sections with SBA, MSQ and NAT"
       },
       "question_styles": [
         "For the circuit printed in the stem, which statements are correct?",
@@ -743,10 +746,11 @@
       "options_count": 4,
       "grounding": "S*",
       "formats": {
-        "case_passage": 0.35,
-        "data_interpretation": 0.25,
+        "case_passage": 0.32,
+        "data_interpretation": 0.22,
         "single_best": 0.25,
-        "numerical_calculation": 0.15
+        "numerical_calculation": 0.06,
+        "numerical_entry": 0.15
       },
       "cognitive": {
         "recall": 0.05,
@@ -761,7 +765,7 @@
       },
       "directives": [
         "CAT 2026 has 68 questions for 204 marks in 120 minutes with three 40-minute sections: VARC 24, DILR 22 and QA 22; MCQ items carry +3/-1 and type-in (TITA) items carry +3/0.",
-        "Type-in capability is disabled here; render every TITA-style answer as a 4-option single-best question with clean integer or short-text distractors, or as a compact calculation MCQ.",
+        "Write TITA items as real numerical-entry questions with one numeric answer and no options (usually a clean integer, +3/0); keep ordinary MCQs as 4-option single-best, case or data items and never render TITA as a 4-option MCQ.",
         "Write VARC as self-contained reading passages with inference, tone, main idea and logical completion questions; write DILR as compact data or logic sets with tables and conditions printed inside the stem.",
         "QA items are shortcut-friendly arithmetic, algebra, geometry and number-system problems; include plausible trap options and no extreme length cue.",
         "No multi-select items; all data and assumptions must appear inside the question. Never mention any external source or passage.",
@@ -772,7 +776,7 @@
         "min": 45,
         "max": 140
       },
-      "notes": "CAT 2026: 68Q/204M/120m, VARC 24, DILR 22, QA 22, three 40-minute sections; +3/-1 MCQ and +3/0 TITA; TITA rendered as 4-option single-best because numeric entry is disabled.",
+      "notes": "CAT 2026: 68Q/204M/120m, VARC 24, DILR 22, QA 22, three 40-minute sections; +3/-1 MCQ and +3/0 TITA; TITA authored as real numerical_entry with no options.",
       "paper": {
         "questions": 68,
         "marks": 204,
@@ -788,10 +792,10 @@
           "data interpretation set",
           "logical reasoning caselet",
           "quantitative aptitude single-best",
-          "numerical calculation",
-          "TITA as 4-option MCQ"
+          "numerical calculation with options",
+          "TITA numeric-entry (no options)"
         ],
-        "mode": "CAT VARC, DILR and QA objective sections"
+        "mode": "CAT VARC, DILR and QA objective sections with MCQ and TITA numerical entry"
       },
       "question_styles": [
         "The author would most likely agree that ...",
@@ -808,10 +812,12 @@
       "options_count": 4,
       "grounding": "S+",
       "formats": {
-        "single_best": 0.65,
-        "numerical_calculation": 0.15,
-        "match_list": 0.05,
-        "statement_based": 0.15
+        "single_best": 0.45,
+        "multi_select": 0.2,
+        "numerical_entry": 0.2,
+        "numerical_calculation": 0.05,
+        "data_interpretation": 0.05,
+        "match_list": 0.05
       },
       "cognitive": {
         "recall": 0.15,
@@ -827,7 +833,7 @@
       "directives": [
         "GATE has 65 questions for 100 marks in 3 hours: General Aptitude 10 questions (15 marks) and subject paper 55 questions (85 marks), with 1-mark and 2-mark items.",
         "GATE uses 4-option single-best MCQs (negative 1/3 or 2/3), 4-option multi-select MSQs (one or more correct, no partial, no negative) and NAT numeric-entry questions (no negative).",
-        "Multi-select and numeric-entry capabilities are disabled here; emulate MSQ with statement-combination single-best 4-option items and NAT with 4-option numerical calculation items with plausible numeric near-misses.",
+        "Write MSQs as real multi_select items (answer is the JSON array of all correct option indexes) and NATs as real numerical_entry items (numeric answer, no options); never write them as statement-combination or 4-option calculation items.",
         "State every formula, assumption, boundary condition, unit and graph/data value inside the stem; use formula, boundary and unit traps as distractors.",
         "Keep General Aptitude items on verbal ability, quantitative aptitude, analytical reasoning and data interpretation; keep subject items rigorous and multi-step.",
         "Never mention any external source, standard or reference; explanations give the derivation or concept check."
@@ -837,7 +843,7 @@
         "min": 45,
         "max": 150
       },
-      "notes": "GATE 2026: 65Q/100M/3h; GA 10Q/15 marks plus subject 55Q/85 marks; 1/2-mark SBA, MSQ and NAT; MSQ and NAT emulated because those capabilities are disabled.",
+      "notes": "GATE 2026: 65Q/100M/3h; GA 10Q/15M plus subject 55Q/85M; 1/2-mark SBA, multi-select MSQ (one or more correct) and numeric-entry NAT; SBA negative 1/3 or 2/3; MSQ and NAT no negative.",
       "paper": {
         "questions": 65,
         "marks": 100,
@@ -849,12 +855,12 @@
         ],
         "question_types": [
           "single-best MCQ",
-          "multi-select MSQ emulated as statement-combination SBA",
-          "numeric-entry NAT emulated as 4-option numerical calculation",
+          "multi-select MSQ (one or more correct, answer index array)",
+          "numeric-entry NAT (numeric answer, no options)",
           "match-list",
           "general aptitude and data interpretation"
         ],
-        "mode": "GATE MCQ, MSQ and NAT paper (MSQ/NAT emulated in 4-option single-best build)"
+        "mode": "GATE MCQ, MSQ and NAT paper"
       },
       "question_styles": [
         "Number of edges in the printed graph is ...",
@@ -2130,9 +2136,10 @@
       "grounding": "S+",
       "formats": {
         "single_best": 0.68,
-        "statement_based": 0.14,
-        "numerical_calculation": 0.12,
-        "match_list": 0.06
+        "multi_select": 0.13,
+        "statement_based": 0.08,
+        "numerical_calculation": 0.07,
+        "match_list": 0.04
       },
       "cognitive": {
         "recall": 0.15,
@@ -2147,8 +2154,8 @@
       },
       "directives": [
         "WBJEE has 155 questions for 200 marks in 4 hours: Category I 110 single-best one-mark questions (-1/4), Category II 25 single-best two-mark questions (-1/2) and Category III 20 multi-select two-mark questions with partial marking and zero if any wrong option is chosen.",
-        "Multi-select capability is disabled here; emulate Category III with statement-combination single-best 4-option items whose stem notes that one or more statements may be correct.",
-        "No numeric-entry items; write 4-option single-best and statement-combination items with one clearly keyed answer.",
+        "Write Category III as real 4-option multi_select MSQ items with one or more correct options; the answer is the JSON array of all correct option indexes and selecting any wrong option scores zero. Never write Category III as statement-combination single-best items.",
+        "No numeric-entry items; every numerical problem is a 4-option single-best item with numeric options.",
         "Cover Physics, Chemistry and Mathematics at West Bengal board plus JEE level; use standard formulas with printed data and unit checks.",
         "Keep Category I items quick and Category II/III multi-concept, with plausible formula and sign traps.",
         "Never mention any external source or reference in learner-facing text."
@@ -2161,22 +2168,22 @@
         "sections": [
           "Category I: 110 one-mark single-best questions",
           "Category II: 25 two-mark single-best questions",
-          "Category III: 20 two-mark multi-select questions emulated as statement-combination SBA"
+          "Category III: 20 two-mark multi-select MSQ questions"
         ],
         "question_types": [
           "single-best MCQ",
-          "multi-select as statement-combination",
-          "numerical calculation",
+          "multi-select MSQ (one or more correct)",
+          "numerical calculation with options",
           "match-list"
         ],
-        "mode": "WBJEE three-category objective paper"
+        "mode": "WBJEE three-category objective paper with SBA and multi-select MSQ"
       },
       "question_styles": [
         "Which of the printed statements about the function f(x) are true?",
         "The value of the printed limit is ...",
         "Match Column-I with Column-II ..."
       ],
-      "notes": "WBJEE 2026: 155 questions, 200 marks, 4 hours; Cat I 110x1, Cat II 25x2, Cat III 20x2 MSQ with partial marking; 4 options, no NAT. MSQ emulated as statement-combination single-best because multi-select is disabled."
+      "notes": "WBJEE 2026: 155 questions, 200 marks, 4 hours; Cat I 110x1, Cat II 25x2, Cat III 20x2 multi-select MSQ with partial marking; 4 options, no NAT; MSQ authored as real multi_select."
     },
     {
       "id": "state-engineering",
@@ -2977,12 +2984,11 @@
       "options_count": 4,
       "grounding": "S",
       "formats": {
-        "single_best": 0.5,
-        "logical_puzzle": 0.2,
-        "data_interpretation": 0.1,
-        "case_passage": 0.08,
-        "numerical_calculation": 0.07,
-        "match_list": 0.05
+        "single_best": 0.4,
+        "logical_puzzle": 0.05,
+        "data_interpretation": 0.04,
+        "multi_select": 0.26,
+        "numerical_entry": 0.25
       },
       "cognitive": {
         "recall": 0.1,
@@ -2997,9 +3003,9 @@
       },
       "directives": [
         "UCEED 2026 has 300 marks in 3 hours: Part A is 200 marks in 2 hours with 14 NAT (4 marks, no negative), 15 MSQ multi-select (4 marks, partial marking, -1 if any wrong) and 28 SBA (3 marks, -0.71); Part B is 2 drawing questions for 100 marks in 1 hour.",
-        "Multi-select and numeric-entry capabilities are disabled here; emulate MSQ with statement-combination single-best 4-option items and NAT with 4-option numerical or short-answer items.",
+        "Write Part A with real question formats: 14 numeric-entry NAT items (numeric answer, no options), 15 multi-select MSQ items (one or more correct options, answer index array) and 28 four-option single-best SBA items; never write NAT or MSQ items as 4-option single-best.",
         "Part A tests visual and spatial reasoning, observation, design aptitude, pattern recognition, symmetry, folding nets, 3D views, counting and data interpretation; print every diagram description, matrix, net or pattern rule in words inside the stem so the question is self-contained.",
-        "Use clean 4-option single-best items with one correct option; no drawing tasks or image-dependent stems that refer to unseen figures.",
+        "Use clean self-contained items in each assigned format; no drawing tasks or image-dependent stems that refer to unseen figures.",
         "Avoid rote general knowledge or formula recall; reasoning and visual observation dominate.",
         "Never mention any external source or image; all facts and pattern rules must appear inside the stem."
       ],
@@ -3013,22 +3019,22 @@
           "Part B: 2 drawing questions in 1 hour (100 marks)"
         ],
         "question_types": [
-          "visual and spatial reasoning",
-          "pattern or series recognition",
-          "folding net and 3D view",
-          "observation or counting",
-          "statement-based MSQ emulation",
-          "numeric-entry emulation",
+          "visual and spatial reasoning SBA",
+          "pattern or series recognition SBA",
+          "folding net and 3D view SBA",
+          "observation or counting SBA",
+          "multi-select MSQ (answer index array)",
+          "numeric-entry NAT (no options)",
           "data interpretation"
         ],
-        "mode": "UCEED Part A objective plus Part B drawing (drawing not generated)"
+        "mode": "UCEED Part A objective with SBA, MSQ and NAT plus Part B drawing (drawing not generated)"
       },
       "question_styles": [
         "Which 3D object results from folding the printed net description?",
         "Which printed statements about the pattern are true?",
         "Count the number of shapes meeting the printed condition."
       ],
-      "notes": "UCEED 2026: 300M/3h; Part A 200M/2h has 14 NAT, 15 MSQ, 28 SBA; Part B 2 drawing questions/100M/1h; NAT and MSQ emulated as 4-option single-best because numeric-entry and multi-select are disabled; drawing not generated."
+      "notes": "UCEED 2026: 300M/3h; Part A 200M/2h has 14 numeric-entry NAT, 15 multi-select MSQ and 28 single-best SBA; Part B 2 drawing questions/100M/1h; drawing not generated."
     },
     {
       "id": "nata",
@@ -3039,11 +3045,11 @@
       "options_count": 4,
       "grounding": "S",
       "formats": {
-        "single_best": 0.55,
-        "logical_puzzle": 0.15,
-        "data_interpretation": 0.1,
-        "case_passage": 0.1,
-        "numerical_calculation": 0.1
+        "single_best": 0.62,
+        "logical_puzzle": 0.1,
+        "data_interpretation": 0.07,
+        "case_passage": 0.05,
+        "numerical_entry": 0.16
       },
       "cognitive": {
         "recall": 0.15,
@@ -3058,9 +3064,9 @@
       },
       "directives": [
         "NATA 2026 has 200 marks in 3 hours: Part A has 3 drawing questions for 80 marks in 90 minutes; Part B is an adaptive 50-question 120-mark section in 90 minutes with 42 single-best MCQs and 8 no-choice numeric-entry questions.",
-        "Numeric-entry capability is disabled here; render every no-choice numerical item as a 4-option single-best calculation question with close numeric distractors.",
+        "Write the 8 no-choice NCQ items as real numerical-entry questions with a numeric answer and no options; write the 42 single-best items as 4-option MCQs; never render numeric-entry as a 4-option single-best question.",
         "Part B covers mathematics, physics, chemistry, logical reasoning, general aptitude, architecture and design awareness; keep items around 1-1.5 minutes.",
-        "Use clean 4-option single-best items with architecture and design contexts, printed data and diagrams described in words; no image-dependent unseen figure.",
+        "Use clean self-contained items with architecture and design contexts, printed data and diagrams described in words; no image-dependent unseen figure.",
         "Avoid rote trivia; reasoning, observation and quantitative aptitude dominate.",
         "Never mention any external source or reference; drawing tasks are outside this MCQ build."
       ],
@@ -3071,7 +3077,7 @@
         "negative_marking": "none published for 2026; Part A 80 marks + Part B 120 marks",
         "sections": [
           "Part A: 3 drawing questions, 80 marks, 90 minutes (not generated)",
-          "Part B: adaptive 50 questions, 120 marks, 90 minutes: 42 SBA plus 8 numeric-entry rendered as 4-option MCQ"
+          "Part B: adaptive 50 questions, 120 marks, 90 minutes: 42 SBA plus 8 numeric-entry NCQ"
         ],
         "question_types": [
           "single-best MCQ",
@@ -3080,16 +3086,16 @@
           "quantitative aptitude",
           "data interpretation",
           "case scenario",
-          "numeric-entry emulation"
+          "numeric-entry NCQ (no options)"
         ],
-        "mode": "NATA Part A drawing plus Part B adaptive objective section"
+        "mode": "NATA Part A drawing plus Part B adaptive objective with SBA and numeric-entry NCQ"
       },
       "question_styles": [
         "Which is the correct elevation or plan feature from the printed description?",
         "Find the value of the printed expression.",
         "Which option best explains the printed spatial arrangement?"
       ],
-      "notes": "NATA 2026: 200M/3h; Part A 3 drawing questions/80M/90m; Part B adaptive 50 questions/120M/90m with 42 SBA and 8 NCQ numeric-entry; NCQ rendered as 4-option single-best because numeric entry is disabled."
+      "notes": "NATA 2026: 200M/3h; Part A 3 drawing questions/80M/90m; Part B adaptive 50Q 120M/90m with 42 single-best SBA and 8 numeric-entry NCQ; NCQ authored as real numerical_entry."
     },
     {
       "id": "nift",

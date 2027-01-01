@@ -76,10 +76,10 @@ with history_db._raw_connect('public') as conn:
                 'takeaway': 'Takeaway for question %d.' % (i + 1),
             }
             row = conn.execute(
-                "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, explanation, "
+                "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, explanation, "
                 "source_ref, difficulty, cognitive, status, quality) "
-                "VALUES (%s, %s, 'single_best', %s, %s, 0, %s, %s, 'easy', 'recall', 'approved', 80) RETURNING id",
-                (fp, tid, stem, history_db._jsonb(options), history_db._jsonb(expl),
+                "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, 'easy', 'recall', 'approved', 80) RETURNING id",
+                (fp, tid, stem, history_db._jsonb(options), history_db._jsonb(0), history_db._jsonb(expl),
                  history_db._jsonb({'label': 'QA source'}))).fetchone()
             ids.append(int(row['id']))
 print(json.dumps({'slug': slug, 'title': title, 'topic_id': tid, 'item_ids': ids}))

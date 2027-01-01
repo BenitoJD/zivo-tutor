@@ -360,6 +360,24 @@ class CatalogVerifyTests(unittest.TestCase):
         )
         self.assertEqual(res["items"], [])
         self.assertEqual(res["rejected"][0]["reason"], "verify_wrong_answer")
+        # A pass verdict cannot bypass deterministic exam-paper artifact gates.
+        marked = dict(item, question=item["question"] + " (+2, -0.5)")
+        res = catalog_verify.apply_verify_reply(
+            json.dumps({"verifications": [_verify_entry(0, "pass", score=95)]}),
+            [marked], source_text=SOURCE_TEXT, profile=prof,
+        )
+        self.assertEqual(res["items"], [])
+        self.assertEqual(res["rejected"][0]["reason"], "verify_scoring_artifact")
+        embedded = dict(item, options=[
+            "ATP and NADPH", "Glucose and oxygen", "Carbon dioxide and water",
+            "Chlorophyll and stroma a. one b. two c. three d. four",
+        ])
+        res = catalog_verify.apply_verify_reply(
+            json.dumps({"verifications": [_verify_entry(0, "pass", score=95)]}),
+            [embedded], source_text=SOURCE_TEXT, profile=prof,
+        )
+        self.assertEqual(res["items"], [])
+        self.assertEqual(res["rejected"][0]["reason"], "verify_embedded_options")
         # Low score is rejected.
         res = catalog_verify.apply_verify_reply(
             json.dumps({"verifications": [_verify_entry(0, "pass", score=40)]}),
@@ -403,6 +421,90 @@ class CatalogVerifyTests(unittest.TestCase):
             [wrong], source_text=SOURCE_TEXT, profile=prof,
         )
         self.assertEqual(res["rejected"][0]["reason"], "verify_fix_unchanged")
+
+    def test_apply_verify_reply_supports_multi_select_and_numeric_entry(self):
+        import catalog_supply
+
+        multi_item = {
+            "question": "Which molecules are produced by the light-dependent reactions?",
+            "options": ["ATP", "NADPH", "Glucose", "Oxygen"],
+            "answer": [0, 1, 3],
+            "format": "multi_select",
+            "explanation": (
+                "ATP, NADPH and oxygen are produced by the light-dependent reactions, while glucose is "
+                "incorrect because it is built later in the Calvin cycle from carbon dioxide."
+            ),
+            "source_quote": "These reactions produce ATP and NADPH, which carry energy to the Calvin cycle in the stroma.",
+            "passage": VALID_ITEM["passage"],
+        }
+        numeric_item = {
+            "question": "The balanced equation uses 6 carbon dioxide molecules and 6 water molecules. How many oxygen molecules are produced?",
+            "options": [],
+            "answer": {"value": 6.0, "tolerance": 0.0},
+            "format": "numerical_entry",
+            "explanation": (
+                "The balanced equation produces six oxygen molecules together with one glucose molecule, "
+                "so six is the correct numeric answer and other counts do not balance the printed equation."
+            ),
+            "source_quote": "six carbon dioxide plus six water molecules producing one glucose molecule and six oxygen molecules",
+            "passage": VALID_ITEM["passage"],
+        }
+        prof = {"id": "custom", "options_count": 4, "min_quality": 45}
+        prompt = catalog_verify.build_verify_prompt(
+            [multi_item, numeric_item], source_text=WEB_TEXT, profile=prof,
+        )
+        self.assertIn('"answer": [0, 1, 3]', prompt)
+        self.assertIn('"answer": {"value": 6.0, "tolerance": 0.0}', prompt)
+        self.assertIn('"tolerance": 0.0', prompt)
+        res = catalog_verify.apply_verify_reply(
+            json.dumps({"verifications": [
+                _verify_entry(0, "pass", score=95),
+                _verify_entry(1, "pass", score=95),
+            ]}),
+            [multi_item, numeric_item], source_text=WEB_TEXT, profile=prof,
+        )
+        self.assertEqual(len(res["items"]), 2, res)
+        self.assertEqual(res["items"][0]["answer"], [0, 1, 3])
+        self.assertEqual(res["items"][1]["answer"], {"value": 6.0, "tolerance": 0.0})
+        fixed_multi = {
+            "question": multi_item["question"],
+            "options": multi_item["options"],
+            "answer": [0, 1, 3],
+            "explanation": (
+                "ATP, NADPH and oxygen are produced by the light-dependent reactions, while glucose is "
+                "incorrect because it is built later in the Calvin cycle during carbon fixation."
+            ),
+            "source_quote": multi_item["source_quote"],
+            "passage": multi_item["passage"],
+        }
+        fixed_numeric = {
+            "question": numeric_item["question"],
+            "options": [],
+            "answer": 6,
+            "explanation": (
+                "The balanced equation yields 6 oxygen molecules together with one glucose molecule, "
+                "so 6 is the correct numeric answer and other counts do not balance the printed equation."
+            ),
+            "source_quote": numeric_item["source_quote"],
+            "passage": numeric_item["passage"],
+        }
+        res = catalog_verify.apply_verify_reply(
+            json.dumps({"verifications": [
+                _verify_entry(0, "fix", score=92, issues=["explanation_wrong"], fixed=fixed_multi),
+                _verify_entry(1, "fix", score=92, issues=["explanation_wrong"], fixed=fixed_numeric),
+            ]}),
+            [multi_item, numeric_item], source_text=WEB_TEXT, profile=prof,
+        )
+        self.assertEqual(len(res["items"]), 2, res)
+        self.assertEqual(res["items"][0]["answer"], [0, 1, 3])
+        self.assertEqual(res["items"][0]["options"], multi_item["options"])
+        self.assertEqual(res["items"][1]["answer"], {"value": 6.0, "tolerance": 0.0})
+        self.assertEqual(res["items"][1]["options"], [])
+        full_expl = catalog_supply._explanation_for_catalog(
+            "The value is 6 from the printed data.", [], {"value": 6.0, "tolerance": 0.0},
+        )
+        self.assertEqual(full_expl["option_notes"], [])
+        self.assertIn("6", full_expl["core"])
 
     # ── web research source fallback tests ────────────────────────────────
 
@@ -529,7 +631,7 @@ class CatalogVerifyTests(unittest.TestCase):
         self.assertEqual(int(verify_stats.get("fixed") or 0), 1)
         items = self._items()
         self.assertEqual(len(items), 1)
-        self.assertEqual(int(items[0]["answer_idx"]), 0)
+        self.assertEqual(int(items[0]["answer"]), 0)
         self.assertEqual(items[0]["stem"], FIXED_ITEM["question"])
         payload = items[0]["payload"] if isinstance(items[0]["payload"], dict) else {}
         self.assertEqual((payload.get("verification") or {}).get("status"), "verified")
@@ -558,13 +660,13 @@ class CatalogVerifyTests(unittest.TestCase):
             with conn.transaction():
                 fp = "%s-%s" % (self.slug, uuid.uuid4().hex[:12])
                 row = conn.execute(
-                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
                     "explanation, payload, source_ref, difficulty, cognitive, status, quality) "
                     "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s::jsonb, %s::jsonb, 'medium', "
                     "'conceptual', 'approved', 80) RETURNING id",
                     (
                         fp, self.topic_id, item["question"], json.dumps(item["options"]),
-                        int(item["answer"]),
+                        history_db._jsonb(int(item["answer"])),
                         json.dumps({"core": item["explanation"], "option_notes": [],
                                     "takeaway": item["explanation"][:120]}),
                         json.dumps(payload or {}),
@@ -654,9 +756,9 @@ class CatalogVerifyTests(unittest.TestCase):
                     "ORDER BY id", ([good_id, wrong_id, reject_id],),
                 ).fetchall()
             self.assertEqual((good["payload"].get("verification") or {}).get("status"), "verified")
-            self.assertEqual(int(good["answer_idx"]), 0)
+            self.assertEqual(int(good["answer"]), 0)
             self.assertEqual(fixed["status"], "approved")
-            self.assertEqual(int(fixed["answer_idx"]), 0)
+            self.assertEqual(int(fixed["answer"]), 0)
             self.assertEqual((fixed["payload"].get("verification") or {}).get("verdict"), "fix")
             self.assertEqual(flagged["status"], "quarantined")
             self.assertIsNotNone(report)

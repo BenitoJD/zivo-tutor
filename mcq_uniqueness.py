@@ -37,6 +37,8 @@ import re
 import unicodedata
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
+import mcq_formats
+
 
 DEFAULT_MAX_PER_FACT = 3
 
@@ -284,17 +286,31 @@ def question_intent(question: Any, question_format: Any = "single_best", cogniti
 
 def _answer_index(item: Dict[str, Any], option_count: int) -> Optional[int]:
     raw = item.get("answer")
-    if raw is None:
-        raw = item.get("answer_idx")
-    if isinstance(raw, bool):
+    indices = mcq_formats.answer_indices(raw)
+    if not indices:
         return None
-    try:
-        idx = int(raw)
-    except (TypeError, ValueError):
-        return None
+    idx = indices[0]
     if 0 <= idx < option_count:
         return idx
     return None
+
+
+def _answer_focus_text(item: Dict[str, Any], fmt: str, options: List[str]) -> str:
+    raw = item.get("answer")
+    if mcq_formats.answer_kind(fmt) == "numeric":
+        pair = mcq_formats.numeric_answer(raw)
+        if pair is None:
+            return ""
+        value, tolerance = pair
+        text = mcq_formats.format_numeric(value)
+        if tolerance > 0:
+            text += " tol " + mcq_formats.format_numeric(tolerance)
+        return text
+    indices = mcq_formats.answer_indices(raw)
+    texts = [options[i] for i in indices if 0 <= i < len(options)]
+    if texts:
+        return " | ".join(sorted(texts))
+    return " | ".join(str(i) for i in indices)
 
 
 def build_dna(item: Dict[str, Any]) -> Dict[str, Any]:
@@ -302,14 +318,17 @@ def build_dna(item: Dict[str, Any]) -> Dict[str, Any]:
     question = str(item.get("question") or item.get("prompt") or item.get("stem") or "")
     options_raw = item.get("options") if isinstance(item.get("options"), list) else []
     options = [str(o).strip() for o in options_raw if str(o or "").strip()]
-    ans_idx = _answer_index(item, len(options))
-    answer_text = options[ans_idx] if ans_idx is not None else ""
-    q_norm = normalize_text(question)
     prov = _as_dict(item.get("provenance"))
     fmt = str(
         item.get("question_format") or item.get("format")
         or prov.get("question_format") or prov.get("format") or "single_best"
     ).strip().lower() or "single_best"
+    kind = mcq_formats.answer_kind(fmt)
+    ans_idx = _answer_index(item, len(options)) if kind == "single" else None
+    answer_text = _answer_focus_text(item, fmt, options)
+    if not answer_text and ans_idx is not None:
+        answer_text = options[ans_idx]
+    q_norm = normalize_text(question)
     cog = str(
         item.get("cognitive_level") or item.get("cognitive")
         or prov.get("cognitive_level") or prov.get("cognitive") or ""
@@ -322,7 +341,7 @@ def build_dna(item: Dict[str, Any]) -> Dict[str, Any]:
     for opt in options:
         option_tokens |= content_tokens(opt)
     options_norm = sorted(normalize_text(o) for o in options)
-    options_key = _sha("|".join(options_norm))
+    options_key = "" if (kind == "numeric" or not options_norm) else _sha("|".join(options_norm))
     answer_norm = normalize_text(answer_text)
     answer_tokens = content_tokens(answer_text)
     answer_key = _sha(answer_norm)
@@ -887,7 +906,7 @@ def compact_report(report: Any) -> Dict[str, Any]:
 def catalog_items_for_uniqueness(conn: Any) -> List[Dict[str, Any]]:
     """Load every catalog item as an item-like dict for the uniqueness gate."""
     rows = conn.execute(
-        "SELECT id, topic_id, fingerprint, format, stem, options, answer_idx, source_ref, "
+        "SELECT id, topic_id, fingerprint, format, stem, options, answer, source_ref, "
         "cognitive, difficulty, status, payload FROM catalog.items ORDER BY id"
     ).fetchall()
     out: List[Dict[str, Any]] = []
@@ -908,7 +927,7 @@ def catalog_uniqueness_report(limit: int = 5000) -> Dict[str, Any]:
     try:
         with history_db._raw_connect("public") as conn:
             rows = conn.execute(
-                "SELECT id, topic_id, fingerprint, format, stem, options, answer_idx, source_ref, "
+                "SELECT id, topic_id, fingerprint, format, stem, options, answer, source_ref, "
                 "cognitive, difficulty, status, payload FROM catalog.items "
                 "WHERE status = 'approved' ORDER BY id DESC LIMIT %s",
                 (lim,),

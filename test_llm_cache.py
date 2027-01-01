@@ -249,8 +249,8 @@ class DiagramCacheIdTests(unittest.TestCase):
 
 class PromptCachePrefixTests(unittest.TestCase):
     def test_static_prefix_extraction_is_shared_across_role_payloads(self):
-        item_a = {"id": 1, "options": ["A", "B", "C", "D"], "answer_idx": 0, "stem": "One?", "format": "single_best"}
-        item_b = {"id": 2, "options": ["A", "B", "C", "D", "E"], "answer_idx": 1, "stem": "Two?", "format": "single_best"}
+        item_a = {"id": 1, "options": ["A", "B", "C", "D"], "answer": 0, "stem": "One?", "format": "single_best"}
+        item_b = {"id": 2, "options": ["A", "B", "C", "D", "E"], "answer": 1, "stem": "Two?", "format": "single_best"}
         repair_a = catalog_repair.build_repair_prompt(
             item_a, {"reason_code": "typo", "note": "A"}, {"topic": {"title": "T", "slug": "t"}, "sources": []})
         repair_b = catalog_repair.build_repair_prompt(
@@ -448,7 +448,7 @@ class PromptCachePrimingTests(unittest.TestCase):
 
     def test_isolated_primer_runs_once_for_static_prefix(self):
         prompt = catalog_repair.build_repair_prompt(
-            {"id": 9, "options": ["A", "B", "C", "D"], "answer_idx": 0, "stem": "Q?", "format": "single_best"},
+            {"id": 9, "options": ["A", "B", "C", "D"], "answer": 0, "stem": "Q?", "format": "single_best"},
             {"reason_code": "typo", "note": "note"}, {"topic": {"title": "T", "slug": "t"}, "sources": []})
         expected = llm_cache.static_prefix("mcq_repair", prompt)
         called = []

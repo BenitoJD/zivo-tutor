@@ -119,12 +119,12 @@ def ensure_catalog(*, force: bool = False, database_url: Optional[str] = None) -
                     if item.get("passage") and not payload.get("passage"):
                         payload["passage"] = str(item.get("passage") or "")
                     conn.execute(
-                        "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+                        "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
                         "explanation, payload, source_ref, difficulty, cognitive, status, quality) "
                         "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, %s, %s, %s, 'approved', %s) "
                         "ON CONFLICT (fingerprint) DO NOTHING",
                         (
-                            fp, tid, item["stem"], _jsonb(options), int(item["answer_idx"]),
+                            fp, tid, item["stem"], _jsonb(options), _jsonb(int(item["answer"])),
                             _jsonb(item.get("explanation") or {}), _jsonb(payload),
                             _jsonb(item.get("source_ref") or {}), item.get("difficulty") or "medium",
                             item.get("cognitive") or "", int(item.get("quality") or 82),

@@ -14,6 +14,67 @@ from __future__ import annotations
 import re
 from typing import Any, Optional
 
+_NUMBER_TOKEN = r"\d+(?:\.\d+)?(?:/\d+)?"
+_SCORING_PAIR_RE = re.compile(
+    r"[\(\[]\s*\+\s*" + _NUMBER_TOKEN + r"\s*(?:marks?)?\s*[,/]\s*[-\u2212]\s*"
+    + _NUMBER_TOKEN + r"\s*(?:marks?)?\s*[\)\]]",
+    re.I,
+)
+_SCORING_MARKS_RE = re.compile(
+    r"(?:\(\s*" + _NUMBER_TOKEN + r"\s*marks?(?:\s+each)?\s*\)"
+    r"|\[\s*" + _NUMBER_TOKEN + r"\s*marks?(?:\s+each)?\s*\])",
+    re.I,
+)
+_SCORING_LABEL_RE = re.compile(r"\bmarks?\s*[:\-]\s*" + _NUMBER_TOKEN + r"\b", re.I)
+_OPTION_MARKER_RE = re.compile(
+    r"(?<![A-Za-z0-9])(?:\(([a-eA-E])\)|([a-eA-E])[.)])(?=[ \t]+\S)"
+)
+_OPTION_SEQUENCE = "abcde"
+
+
+def strip_scoring_annotations(text: Any) -> str:
+    """Remove exam scoring metadata such as (+2, -0.5) or (2 marks) from text."""
+    raw = str(text if text is not None else "")
+    if not raw:
+        return raw
+    cleaned = _SCORING_PAIR_RE.sub(" ", raw)
+    cleaned = _SCORING_MARKS_RE.sub(" ", cleaned)
+    cleaned = _SCORING_LABEL_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"[ \t]+([,.;:!?])", r"\1", cleaned)
+    cleaned = re.sub(r"\s+([,.;:!?])", r"\1", cleaned)
+    return cleaned.strip()
+
+
+def _has_embedded_option_labels(text: str) -> bool:
+    """True when one option string contains a nested run such as a. ... b. ... c. ..."""
+    expected = 0
+    for match in _OPTION_MARKER_RE.finditer(str(text or "")):
+        key = (match.group(1) or match.group(2) or "").lower()
+        if key == "a":
+            expected = 1
+        elif expected and expected < len(_OPTION_SEQUENCE) and key == _OPTION_SEQUENCE[expected]:
+            expected += 1
+        else:
+            expected = 0
+        if expected >= 3:
+            return True
+    return False
+
+
+def text_artifact_issue(text: Any, *, role: str = "stem") -> Optional[str]:
+    """Return a reason code for exam-paper metadata leaked into learner-facing text."""
+    raw = str(text if text is not None else "")
+    if not raw.strip():
+        return None
+    if (_SCORING_PAIR_RE.search(raw) or _SCORING_MARKS_RE.search(raw)
+            or _SCORING_LABEL_RE.search(raw)):
+        return "scoring_artifact"
+    if str(role or "stem").strip().lower() == "option" and _has_embedded_option_labels(raw):
+        return "embedded_options"
+    return None
+
+
 STANDALONE_RULE = (
     "SELF-CONTAINED QUESTIONS (highest priority): the learner sees only the question stem and "
     "options, never the source chunk. Every question must be complete and answerable exactly as "
@@ -209,6 +270,9 @@ def standalone_issue(text: Any, *, role: str = "stem",
     raw = re.sub(r"\s+", " ", str(text if text is not None else "")).strip()
     if not raw:
         return "empty"
+    artifact = text_artifact_issue(raw, role=role)
+    if artifact:
+        return artifact
     for code, pattern in _PATTERNS:
         for match in pattern.finditer(raw):
             if code == "missing_context":
@@ -232,7 +296,7 @@ def standalone_issue(text: Any, *, role: str = "stem",
         if re.search(r"\bstatements?\b", raw, re.I) and not _has_numbered_statements(raw):
             if re.search(r"\b(?:which|how\s+many)\b.*\bstatements?\b|\bstatements?\b.*\b(?:correct|true|false)\b", raw, re.I):
                 return "missing_statements"
-    if fmt in ("numerical_calculation", "data_interpretation"):
+    if fmt in ("numerical_calculation", "numerical_entry", "data_interpretation"):
         if not re.search(r"\d", raw):
             return "missing_data"
     if fmt == "case_passage":
@@ -240,6 +304,35 @@ def standalone_issue(text: Any, *, role: str = "stem",
             return "missing_scenario"
     if _DANGLING_RE.search(raw):
         return "dangling_stem"
+    return None
+
+
+def item_artifact_issue(item: Any) -> Optional[str]:
+    """Return the first exam-paper artifact code found across a catalog item."""
+    if not isinstance(item, dict):
+        return None
+    stem = str(item.get("stem") or item.get("question") or item.get("prompt") or "")
+    issue = text_artifact_issue(stem, role="stem")
+    if issue:
+        return "stem:" + issue
+    options = item.get("options") if isinstance(item.get("options"), list) else []
+    for index, option in enumerate(options):
+        issue = text_artifact_issue(str(option or ""), role="option")
+        if issue:
+            return "option:%d:%s" % (index, issue)
+    explanation = item.get("explanation")
+    parts: List[str] = []
+    if isinstance(explanation, dict):
+        parts = [str(explanation.get("core") or ""), str(explanation.get("takeaway") or "")]
+        notes = explanation.get("option_notes")
+        if isinstance(notes, list):
+            parts.extend(str(note or "") for note in notes)
+    elif explanation is not None:
+        parts = [str(explanation)]
+    for part in parts:
+        issue = text_artifact_issue(part, role="explanation")
+        if issue:
+            return "explanation:" + issue
     return None
 
 

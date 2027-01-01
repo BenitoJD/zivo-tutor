@@ -28,7 +28,7 @@ DATE_LABELS = ("Today", "Yesterday", "Day before yesterday")
 _SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,120}$")
 
 _ITEM_SELECT = (
-    "SELECT i.id, i.fingerprint, i.stem, i.options, i.answer_idx, i.explanation, "
+    "SELECT i.id, i.fingerprint, i.format, i.stem, i.options, i.answer, i.explanation, "
     "i.payload, i.difficulty, i.cognitive, i.source_ref, i.as_of_date, i.created_at, "
     "i.topic_id, t.slug AS topic_slug, t.title AS topic_title, t.scope_summary, "
     "s.slug AS subject_slug, s.title AS subject_title "
@@ -69,12 +69,21 @@ def _item_from_row(row: Any) -> Dict[str, Any]:
     slug = mcq_public.public_slug_for_row(data, stem=stem, options=options)
     if not slug:
         slug = mcq_public.fallback_slug(stem, options)
-    try:
-        answer_idx = int(data.get("answer_idx"))
-    except (TypeError, ValueError):
-        answer_idx = 0
-    if not 0 <= answer_idx < max(1, len(options)):
-        answer_idx = 0
+    fmt = str(data.get("format") or "single_best").strip().lower() or "single_best"
+    answer_raw = data.get("answer")
+    kind = mcq_formats.answer_kind(fmt)
+    if kind == "numeric":
+        pair = mcq_formats.numeric_answer(answer_raw)
+        answer: Any = {"value": pair[0], "tolerance": pair[1]} if pair else {"value": 0.0, "tolerance": 0.0}
+    elif kind == "multi":
+        indices = [idx for idx in mcq_formats.answer_indices(answer_raw) if 0 <= idx < len(options)]
+        answer = indices or ([0] if options else [])
+    else:
+        indices = mcq_formats.answer_indices(answer_raw)
+        idx = indices[0] if indices else 0
+        if not 0 <= idx < max(1, len(options)):
+            idx = 0
+        answer = idx
     day = _date_text(data.get("as_of_date")) or _date_text(data.get("created_at"))
     return {
         "id": int(data.get("id") or 0),
@@ -89,8 +98,9 @@ def _item_from_row(row: Any) -> Dict[str, Any]:
         "subject_title": mcq_public.clean_public_text(data.get("subject_title") or ""),
         "scope_summary": mcq_public.clean_public_text(data.get("scope_summary") or ""),
         "stem": stem,
+        "format": fmt,
         "options": options,
-        "answer_idx": answer_idx,
+        "answer": answer,
         "explanation": explanation,
         "payload": payload,
         "passage": str(payload.get("passage") or "") if isinstance(payload, dict) else "",

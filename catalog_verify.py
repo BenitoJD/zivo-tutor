@@ -55,6 +55,9 @@ CRITICAL_ISSUES = frozenset((
     "explanation_wrong",
     "explanation_mismatch",
     "arithmetic_error",
+    "scoring_artifact",
+    "embedded_options",
+    "format_error",
     "ambiguous_stem",
     "incomplete_item",
 ))
@@ -82,39 +85,52 @@ MCQ_VERIFY_SYSTEM = (
     "and not copy an option list or the explanation. The correct answer must follow from the "
     "passage and stem together. Use passage_wrong, passage_unsupported, passage_incomplete, "
     "passage_scope or passage_reference when needed.\n"
-    "2. Answer key: the option at the zero-based answer index is factually correct and is the "
-    "single best answer. Check every premise, date, number, name, formula, unit, statement, "
-    "match pair, ordering and calculation in the stem. Every other option must be factually "
-    "wrong or clearly inferior for the asked task. Use issue wrong_answer when the keyed option "
-    "is false or a better answer exists, and multiple_correct when two or more options can be "
-    "defended.\n"
+    "2. Answer key: verify the keyed answer for the item format. For single-answer option "
+    "formats the option at the zero-based answer index must be factually correct and the single "
+    "best answer. For multi_select the answer array must list every and only factually correct "
+    "zero-based option indexes (one or more); every listed index must be true and each unlisted "
+    "option must be false. For numerical_entry there are no options; verify the arithmetic and "
+    "check that the numeric answer value (and tolerance when rounding is defined) exactly "
+    "follows from the printed stem data. Check every premise, date, number, name, formula, "
+    "unit, statement, match pair, ordering and calculation in the stem. Use issue wrong_answer "
+    "when a keyed option is false, a better single answer exists or the numeric answer is wrong; "
+    "use multiple_correct when a single-answer item has another defensible option, or a "
+    "multi_select key omits a correct option or includes a wrong option.\n"
     "3. Explanation correctness: every factual claim in the explanation is accurate, consistent "
-    "with the keyed option and the stem, actually justifies why the key is right and why the "
-    "other options fail, has no contradiction or arithmetic slip, uses no option letter or "
-    "number, and never cites a source, passage, book, figure or answer key. Use issue "
-    "wrong_explanation or explanation_mismatch when it is wrong, misleading or contradicts the "
-    "key.\n"
+    "with the keyed option or numeric answer and the stem, actually justifies why the key is "
+    "right and why the other options fail, has no contradiction or arithmetic slip, uses no "
+    "option letter or number, and never cites a source, passage, book, figure or answer key. "
+    "Use issue wrong_explanation or explanation_mismatch when it is wrong, misleading or "
+    "contradicts the key.\n"
     "4. Question correctness: the stem is complete and answerable from its passage, printed "
     "payload and standard subject knowledge, unambiguous, factually accurate in all premises, "
     "and tests the stated fact. For statement sets, match lists, assertion-reason pairs, "
-    "sequences, case passages, data tables and numerical items, verify every statement, pair, "
-    "step, number and unit against the key and the printed payload. Use factual_error, "
-    "ambiguous_stem, arithmetic_error or format_error.\n"
-    "5. Options quality: four or the requested number of options, parallel in grammar and "
-    "length, plausible distractors, no joke or all/none options, no answer clue or logical "
-    "overlap that gives the answer away. Use weak_distractor or option_clue when needed.\n"
-    "6. Evidence rule: rely on SOURCE and WEB EVIDENCE first. If they are silent, use only "
+    "sequences, case passages, multi-select claim sets, data tables and numerical items, verify "
+    "every statement, pair, step, number and unit against the key and the printed payload. Use "
+    "factual_error, ambiguous_stem, arithmetic_error or format_error.\n"
+    "5. Options quality: for option-based formats use the requested number of options, parallel "
+    "in grammar and length, plausible distractors, no joke or all/none options, no answer clue "
+    "or logical overlap that gives the answer away. numerical_entry items must have no options. "
+    "Use weak_distractor, option_clue or format_error when needed.\n"
+    "6. Exam-paper artifacts: stems, options, passages and explanations must contain no "
+    "scoring metadata such as (+2, -0.5), (2 marks) or Marks: 2, no question-paper instructions "
+    "or section headings, and no nested option list or option labels inside one option. For "
+    "sentence rearrangement, every labelled sentence part stays in the stem and each option "
+    "is a pure ordering code of those labels. Use scoring_artifact, embedded_options, "
+    "format_error or incomplete_item when these appear.\n"
+    "7. Evidence rule: rely on SOURCE and WEB EVIDENCE first. If they are silent, use only "
     "reliable textbook-level subject knowledge. When evidence contradicts the item, or the item "
     "cannot be verified reliably, never pass it. Never invent citations, dates, names, numbers "
     "or URLs.\n\n"
     "Verdicts:\n"
     "- pass: all checks are correct and the score is high; return no fixed item.\n"
-    "- fix: the item is repairable; return a complete corrected item with the same option count, "
-    "a corrected reading passage, the correct zero-based answer index, a self-contained teaching "
-    "explanation and a verbatim source_quote copied from SOURCE or WEB EVIDENCE. Base the "
-    "correction on the evidence.\n"
-    "- reject: the answer is wrong, multiple options are correct, the item is ambiguous or the "
-    "defect cannot be repaired reliably; do not return a fixed item.\n\n"
+    "- fix: the item is repairable; return a complete corrected item with the same format, "
+    "option count and answer shape, a corrected reading passage, the corrected answer key "
+    "(single index, array of indexes for multi_select, or numeric value with optional tolerance "
+    "and no options for numerical_entry), a self-contained teaching explanation and a verbatim "
+    "source_quote copied from SOURCE or WEB EVIDENCE. Base the correction on the evidence.\n"
+    "- reject: the answer is wrong, multiple options are correct where the format requires one, "
+    "the item is ambiguous or the defect cannot be repaired reliably; do not return a fixed item.\n\n"
     "Return strict JSON only with this shape:\n"
     "{\"verifications\":[{\"index\":0,\"verdict\":\"pass|fix|reject\","
     "\"issues\":[\"short_code\"],\"confidence\":0.0,\"score\":0,"
@@ -122,7 +138,7 @@ MCQ_VERIFY_SYSTEM = (
     "\"fix_summary\":\"one line summary when verdict is fix\","
     "\"fixed\":{\"passage\":\"complete corrected reading passage\","
     "\"question\":\"complete corrected stem\",\"options\":[\"...\"],"
-    "\"answer\":0,\"explanation\":\"complete corrected explanation\","
+    "\"answer\":0,\"tolerance\":0,\"explanation\":\"complete corrected explanation\","
     "\"source_quote\":\"verbatim quote from SOURCE or WEB EVIDENCE\"}}]}\n"
     "Use plain ASCII punctuation, no markup, code fences, smart quotes, em dashes or en dashes. "
     "confidence is a number from 0 to 1 and score is a number from 0 to 100. Return JSON only "
@@ -287,17 +303,23 @@ def build_verify_prompt(items: Sequence[Dict[str, Any]], *, source_text: str = "
         if not isinstance(item, dict):
             continue
         import item_content
+        fmt = str(item.get("question_format") or item.get("format") or "single_best")
+        candidate_answer = item.get("answer")
+        if candidate_answer is None:
+            candidate_answer = 0
         payload = {
             "index": idx,
-            "format": str(item.get("question_format") or item.get("format") or "single_best"),
+            "format": fmt,
             "passage": item_content.item_passage(item),
             "question": str(item.get("question") or item.get("stem") or ""),
             "options": [str(o) for o in (item.get("options") or [])],
-            "answer": int(item.get("answer") if item.get("answer") is not None
-                          else item.get("answer_idx") or 0),
+            "answer": candidate_answer,
             "explanation": str(item.get("explanation") or ""),
             "source_quote": str(item.get("source_quote") or ""),
         }
+        if mcq_formats.answer_kind(fmt) == "numeric":
+            pair = mcq_formats.numeric_answer(candidate_answer)
+            payload["tolerance"] = pair[1] if pair else 0
         if item.get("point_text"):
             payload["point_note"] = str(item.get("point_text") or "")[:500]
         lines.append(json.dumps(payload, ensure_ascii=False))
@@ -424,6 +446,15 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
             if score < floor:
                 rejected.append(dict(base_reject, reason="verify_low_score"))
                 continue
+            artifact = mcq_standalone.item_artifact_issue(item)
+            if artifact:
+                code = artifact.split(":")[-1]
+                issue_list = list(issues)
+                if code not in issue_list:
+                    issue_list.append(code)
+                rejected.append(dict(base_reject, issues=issue_list,
+                                     reason="verify_%s" % code))
+                continue
             kept = json.loads(json.dumps(item, ensure_ascii=False))
             fp = str(kept.get("fingerprint") or quiz_packs.fingerprint(
                 {"question": kept.get("question"), "options": kept.get("options") or []}))
@@ -470,6 +501,7 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
                 "question": fixed.get("question") or fixed.get("stem"),
                 "options": fixed.get("options"),
                 "answer": fixed.get("answer"),
+                "tolerance": fixed.get("tolerance"),
                 "explanation": fixed.get("explanation"),
             },
             fmt, option_count=option_count,
@@ -546,7 +578,7 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
         score_item.update({
             "question": qtext,
             "options": clean["options"],
-            "answer": int(clean["answer"]),
+            "answer": clean["answer"],
             "explanation": exp_text,
             "question_format": fmt,
             "source_quote": quote,
@@ -567,14 +599,16 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
         kept = json.loads(json.dumps(item, ensure_ascii=False))
         old_question = str(kept.get("question") or kept.get("stem") or "")
         old_options = [str(o) for o in (kept.get("options") or [])]
-        old_answer = int(kept.get("answer") if kept.get("answer") is not None else kept.get("answer_idx") or 0)
+        old_answer = kept.get("answer")
+        if old_answer is None:
+            old_answer = 0
         old_explanation = str(kept.get("explanation") or "")
         changed: List[str] = []
         if qtext.strip() != old_question.strip():
             changed.append("stem")
         if [o.strip().casefold() for o in clean["options"]] != [o.strip().casefold() for o in old_options]:
             changed.append("options")
-        if int(clean["answer"]) != old_answer:
+        if clean["answer"] != old_answer:
             changed.append("answer")
         if exp_text.strip() != old_explanation.strip():
             changed.append("explanation")
@@ -589,7 +623,7 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
             "question": qtext,
             "prompt": qtext,
             "options": clean["options"],
-            "answer": int(clean["answer"]),
+            "answer": clean["answer"],
             "explanation": exp_text,
             "source_quote": quote[:600],
             "fingerprint": fp,
@@ -798,7 +832,7 @@ def _db_item_for_verify(conn: Any, row: Dict[str, Any]) -> Dict[str, Any]:
         "question": str(row.get("stem") or ""),
         "stem": str(row.get("stem") or ""),
         "options": [str(o) for o in (row.get("options") if isinstance(row.get("options"), list) else [])],
-        "answer": int(row.get("answer_idx") or 0),
+        "answer": row.get("answer") if row.get("answer") is not None else 0,
         "explanation": core,
         "passage": item_content.payload_passage(payload),
         "source_quote": str(source_ref.get("quote") or ""),
@@ -908,12 +942,12 @@ def _apply_verify_result(conn: Any, *, original: Dict[str, Any], verified: Dict[
     fmt = str(current.get("format") or "single_best")
     old_stem = str(current.get("stem") or "")
     old_options = [str(o) for o in (current.get("options") if isinstance(current.get("options"), list) else [])]
-    old_answer = int(current.get("answer_idx") or 0)
+    old_answer = current.get("answer") if current.get("answer") is not None else 0
     old_expl = current.get("explanation") if isinstance(current.get("explanation"), dict) else {}
     old_core = str(old_expl.get("core") or "") if old_expl else str(current.get("explanation") or "")
     new_stem = str(verified.get("question") or verified.get("stem") or old_stem)
     new_options = [str(o) for o in (verified.get("options") or old_options)]
-    new_answer = int(verified.get("answer") if verified.get("answer") is not None else old_answer)
+    new_answer = verified.get("answer") if verified.get("answer") is not None else old_answer
     new_core = str(verified.get("explanation") or old_core)
     new_quote = str(verified.get("source_quote") or "")
     import item_content
@@ -931,7 +965,7 @@ def _apply_verify_result(conn: Any, *, original: Dict[str, Any], verified: Dict[
     source_ref = dict(current.get("source_ref") or {}) if isinstance(current.get("source_ref"), dict) else {}
     before_state = {
         "status": "approved", "stem": old_stem, "options": old_options,
-        "answer_idx": old_answer, "explanation": old_core, "passage": old_passage,
+        "answer": old_answer, "explanation": old_core, "passage": old_passage,
     }
     score = int(meta.get("score") or 0)
     confidence = float(meta.get("confidence") or 0.0)
@@ -982,11 +1016,11 @@ def _apply_verify_result(conn: Any, *, original: Dict[str, Any], verified: Dict[
         source_ref["quote_start"] = int(verified["quote_start"])
         source_ref["quote_end"] = int(verified["quote_end"])
     updated = conn.execute(
-        "UPDATE catalog.items SET stem = %s, options = %s, answer_idx = %s, explanation = %s, "
+        "UPDATE catalog.items SET stem = %s, options = %s, answer = %s, explanation = %s, "
         "payload = %s, source_ref = %s, quality = GREATEST(quality, %s), updated_at = now() "
         "WHERE id = %s AND status = 'approved' AND updated_at = %s RETURNING id",
         (
-            new_stem, _jsonb(new_options), new_answer, _jsonb(full_explanation),
+            new_stem, _jsonb(new_options), _jsonb(new_answer), _jsonb(full_explanation),
             _jsonb(payload), _jsonb(source_ref), min(100, max(0, score)),
             item_id, original.get("updated_at"),
         ),
@@ -1004,7 +1038,7 @@ def _apply_verify_result(conn: Any, *, original: Dict[str, Any], verified: Dict[
         reasoning=evidence,
         before=before_state,
         after={"status": "approved", "stem": new_stem, "options": new_options,
-               "answer_idx": new_answer, "explanation": new_core, "passage": new_passage,
+               "answer": new_answer, "explanation": new_core, "passage": new_passage,
                "verification": meta},
     )
     return "fixed"

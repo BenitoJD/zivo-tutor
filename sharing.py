@@ -25,6 +25,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from psycopg import sql as psql
 
+import mcq_formats
 import notes_studio
 import quiz_packs
 import review_scheduler
@@ -1894,7 +1895,7 @@ def export_quiz_pack(pack_id: Any, user_schema: Optional[str] = None) -> Optiona
         if is_bulk:
             rows = conn.execute(
                 psql.SQL(
-                    "SELECT b.prompt, b.options, b.answer, b.explanation, b.topic FROM {} i "
+                    "SELECT b.prompt, b.options, b.answer, b.format, b.explanation, b.topic FROM {} i "
                     "JOIN {} b ON b.id = i.bank_id WHERE i.pack_id = %s AND b.kind = 'quiz' "
                     "ORDER BY i.ord ASC, i.id ASC LIMIT %s"
                 ).format(_qtable(schema, "quiz_pack_items"), _qtable(schema, "question_bank")),
@@ -1903,7 +1904,7 @@ def export_quiz_pack(pack_id: Any, user_schema: Optional[str] = None) -> Optiona
             if not rows:
                 rows = conn.execute(
                     psql.SQL(
-                        "SELECT prompt, options, answer, explanation, topic FROM {} "
+                        "SELECT prompt, options, answer, format, explanation, topic FROM {} "
                         "WHERE pack_id = %s AND kind = 'quiz' ORDER BY id ASC LIMIT %s"
                     ).format(_qtable(schema, "question_bank")),
                     (pid, cap),
@@ -1911,7 +1912,7 @@ def export_quiz_pack(pack_id: Any, user_schema: Optional[str] = None) -> Optiona
         else:
             rows = conn.execute(
                 psql.SQL(
-                    "SELECT prompt, options, answer, explanation, topic FROM {} "
+                    "SELECT prompt, options, answer, format, explanation, topic FROM {} "
                     "WHERE pack_id = %s AND kind = 'quiz' ORDER BY id ASC LIMIT %s"
                 ).format(_qtable(schema, "question_bank")),
                 (pid, cap),
@@ -1925,27 +1926,58 @@ def export_quiz_pack(pack_id: Any, user_schema: Optional[str] = None) -> Optiona
                     opts = json.loads(opts)
                 except Exception:
                     opts = None
-            if not isinstance(opts, list) or len(opts) not in ((4, 5) if is_bulk else (4,)):
-                continue
-            ans = r.get("answer")
-            if isinstance(ans, bool) or ans is None:
-                continue
-            try:
-                ans_i = int(ans)
-            except (TypeError, ValueError):
-                continue
-            if ans_i < 0 or ans_i >= len(opts):
-                continue
+            fmt = str(r.get("format") or "single_best").strip().lower() or "single_best"
+            kind = mcq_formats.answer_kind(fmt) if is_bulk else "single"
             question = _clean_line(r.get("prompt") or "", 1000)
             if not question:
                 continue
-            items.append({
-                "question": question,
-                "options": [_clean_line(o, 500) for o in opts],
-                "answer": ans_i,
-                "explanation": _clean_text(r.get("explanation") or "", 2000),
-                "topic": _clean_line(r.get("topic") or pack_topic, 80) or pack_topic,
-            })
+            explanation = _clean_text(r.get("explanation") or "", 2000)
+            topic = _clean_line(r.get("topic") or pack_topic, 80) or pack_topic
+            if not is_bulk:
+                if not isinstance(opts, list) or len(opts) != 4:
+                    continue
+                ans = r.get("answer")
+                if isinstance(ans, bool) or ans is None:
+                    continue
+                try:
+                    ans_i = int(ans)
+                except (TypeError, ValueError):
+                    continue
+                if ans_i < 0 or ans_i >= len(opts):
+                    continue
+                items.append({
+                    "question": question,
+                    "options": [_clean_line(o, 500) for o in opts],
+                    "answer": ans_i,
+                    "explanation": explanation,
+                    "topic": topic,
+                })
+            else:
+                raw_opts = opts if isinstance(opts, list) else []
+                if kind == "numeric":
+                    raw_opts = []
+                elif len(raw_opts) not in (4, 5):
+                    continue
+                clean, err = mcq_formats.validate_item(
+                    {
+                        "question": question,
+                        "options": raw_opts,
+                        "answer": r.get("answer"),
+                        "tolerance": r.get("tolerance"),
+                        "explanation": explanation,
+                    },
+                    fmt, option_count=len(raw_opts) if raw_opts else 4,
+                )
+                if clean is None:
+                    continue
+                items.append({
+                    "question": _clean_line(clean["question"], 1000),
+                    "options": [_clean_line(o, 500) for o in clean["options"]],
+                    "answer": clean["answer"],
+                    "format": fmt,
+                    "explanation": _clean_text(clean["explanation"] or "", 2000),
+                    "topic": topic,
+                })
             if len(items) >= cap:
                 break
         out = {
@@ -2027,16 +2059,47 @@ def import_quiz_pack(data: Any) -> Dict[str, Any]:
         if not isinstance(raw, dict):
             continue
         question = _clean_line(raw.get("question") or raw.get("prompt") or "", 1000)
-        opts = raw.get("options") if isinstance(raw.get("options"), list) else []
-        if not question or len(opts) not in allowed_option_counts:
+        if not question:
             continue
-        clean_items.append({
-            "question": question,
-            "options": [_clean_line(o, 500) for o in opts],
-            "answer": raw.get("answer"),
-            "explanation": _clean_text(raw.get("explanation") or "", 2000),
-            "topic": _clean_line(raw.get("topic") or topic, 100) or topic,
-        })
+        fmt = str(raw.get("question_format") or raw.get("format") or "single_best").strip().lower() or "single_best"
+        kind = mcq_formats.answer_kind(fmt) if is_bulk else "single"
+        opts = raw.get("options") if isinstance(raw.get("options"), list) else []
+        if is_bulk:
+            raw_opts = [] if kind == "numeric" else opts
+            if kind != "numeric" and len(raw_opts) not in allowed_option_counts:
+                continue
+            if kind == "numeric" and opts:
+                continue
+            clean, err = mcq_formats.validate_item(
+                {
+                    "question": question,
+                    "options": raw_opts,
+                    "answer": raw.get("answer"),
+                    "tolerance": raw.get("tolerance"),
+                    "explanation": _clean_text(raw.get("explanation") or "", 2000),
+                },
+                fmt, option_count=len(raw_opts) if raw_opts else 4,
+            )
+            if clean is None:
+                continue
+            clean_items.append({
+                "question": _clean_line(clean["question"], 1000),
+                "options": [_clean_line(o, 500) for o in clean["options"]],
+                "answer": clean["answer"],
+                "format": fmt,
+                "explanation": _clean_text(clean["explanation"] or "", 2000),
+                "topic": _clean_line(raw.get("topic") or topic, 100) or topic,
+            })
+        else:
+            if len(opts) not in allowed_option_counts:
+                continue
+            clean_items.append({
+                "question": question,
+                "options": [_clean_line(o, 500) for o in opts],
+                "answer": raw.get("answer"),
+                "explanation": _clean_text(raw.get("explanation") or "", 2000),
+                "topic": _clean_line(raw.get("topic") or topic, 100) or topic,
+            })
     if not clean_items:
         raise ValueError("No valid quiz questions found")
     import history_db

@@ -180,12 +180,12 @@ class PrepEndToEndTests(unittest.TestCase):
                         "takeaway": "QA takeaway %d." % (i + 1),
                     }
                     irow = conn.execute(
-                        "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+                        "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
                         "explanation, source_ref, difficulty, cognitive, status, quality) "
                         "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, 'medium', 'recall', 'approved', 85) "
                         "RETURNING id",
                         (
-                            fp, tid, stem, history_db._jsonb(options), answer_idx,
+                            fp, tid, stem, history_db._jsonb(options), history_db._jsonb(answer_idx),
                             history_db._jsonb(expl), history_db._jsonb({"label": "QA source ref"}),
                         ),
                     ).fetchone()
@@ -310,13 +310,13 @@ class PrepEndToEndTests(unittest.TestCase):
         sid = session["id"]
         with history_db._connect() as conn:
             rows = conn.execute(
-                "SELECT ord, catalog_item_id, option_order, correct_display_idx, answer_idx FROM prep_session_items psi "
+                "SELECT ord, catalog_item_id, option_order, correct_display, answer FROM prep_session_items psi "
                 "JOIN catalog.items ci ON ci.id = psi.catalog_item_id WHERE psi.session_id = %s ORDER BY ord", (sid,)
             ).fetchall()
             self.assertEqual(len(rows), 3)
             self.assertEqual(len({int(r["catalog_item_id"]) for r in rows}), 3)
-            correct0 = int(rows[0]["correct_display_idx"])
-            correct1 = int(rows[1]["correct_display_idx"])
+            correct0 = int(rows[0]["correct_display"])
+            correct1 = int(rows[1]["correct_display"])
             item0 = int(rows[0]["catalog_item_id"])
             item1 = int(rows[1]["catalog_item_id"])
         code, fb = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": 0, "choice": correct0, "elapsed_ms": 900})
@@ -385,8 +385,8 @@ class PrepEndToEndTests(unittest.TestCase):
         # Answer one question on session 1, then end through the route.
         with history_db._connect() as conn:
             correct0 = int(conn.execute(
-                "SELECT correct_display_idx FROM prep_session_items WHERE session_id = %s AND ord = %s", (sid1, ords[0])
-            ).fetchone()["correct_display_idx"])
+                "SELECT correct_display FROM prep_session_items WHERE session_id = %s AND ord = %s", (sid1, ords[0])
+            ).fetchone()["correct_display"])
         code, fb = self._post("/api/prep/sessions/%s/answer" % sid1, {"ord": ords[0], "choice": correct0})
         self.assertEqual(code, 200)
         self.assertTrue(fb["correct"])
@@ -428,8 +428,8 @@ class PrepEndToEndTests(unittest.TestCase):
         q0 = first["questions"][0]
         with history_db._connect() as conn:
             correct = int(conn.execute(
-                "SELECT correct_display_idx FROM prep_session_items WHERE session_id = %s AND ord = %s", (sid, q0["ord"])
-            ).fetchone()["correct_display_idx"])
+                "SELECT correct_display FROM prep_session_items WHERE session_id = %s AND ord = %s", (sid, q0["ord"])
+            ).fetchone()["correct_display"])
         wrong = (correct + 1) % 4
         code, fb = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": q0["ord"], "choice": wrong})
         self.assertEqual(code, 200)
@@ -537,7 +537,7 @@ class PrepEndToEndTests(unittest.TestCase):
             self.assertTrue(fresh <= overview_ids, (fresh, overview_ids))
             self.assertFalse((older | future) & overview_ids)
             self.assertEqual(overview["window"], {"start": "2026-12-29", "end": "2026-12-31", "days": 3})
-            self.assertTrue(all("answer_idx" not in it and "explanation" not in it for it in overview["items"]))
+            self.assertTrue(all("answer" not in it and "explanation" not in it for it in overview["items"]))
             archive_overview = prep_service.current_affairs_overview({"period": "all"})
             archive_ids = {int(it["item_id"]) for it in archive_overview["items"]}
             self.assertTrue(archive <= archive_ids)
@@ -736,9 +736,9 @@ class PrepEndToEndTests(unittest.TestCase):
             self.assertEqual(done.status.value, "succeeded", getattr(done, "error", ""))
             self.assertEqual(call.call_count, 1)
         with history_db._raw_connect("public") as conn:
-            item = conn.execute("SELECT status, answer_idx, explanation FROM catalog.items WHERE id = %s", (item0,)).fetchone()
+            item = conn.execute("SELECT status, answer, explanation FROM catalog.items WHERE id = %s", (item0,)).fetchone()
             self.assertEqual(item["status"], "approved")
-            self.assertEqual(int(item["answer_idx"]), 1)
+            self.assertEqual(int(item["answer"]), 1)
             self.assertIn("second choice matches", item["explanation"]["core"])
             rep_row = conn.execute(
                 "SELECT status, resolution FROM catalog.item_reports WHERE id = %s", (report_id,)
@@ -750,8 +750,205 @@ class PrepEndToEndTests(unittest.TestCase):
             ).fetchone()
             self.assertIsNotNone(rev)
             self.assertEqual(rev["action"], "fixed")
-            self.assertEqual(int(rev["before_state"]["answer_idx"]), 0)
-            self.assertEqual(int(rev["after_state"]["answer_idx"]), 1)
+            self.assertEqual(int(rev["before_state"]["answer"]), 0)
+            self.assertEqual(int(rev["after_state"]["answer"]), 1)
+
+    def _make_format_topic(self):
+        slug = "qa-fmt-" + uuid.uuid4().hex[:12]
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                srow = conn.execute("SELECT id FROM catalog.subjects WHERE slug = 'polity'").fetchone()
+                if not srow:
+                    srow = conn.execute(
+                        "INSERT INTO catalog.subjects (slug, title, ord) VALUES ('polity', 'Polity', 99) "
+                        "ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title RETURNING id",
+                    ).fetchone()
+                tid = int(conn.execute(
+                    "INSERT INTO catalog.topics (slug, title, subject_id, scope_summary, status, ord) "
+                    "VALUES (%s, %s, %s, 'QA format topic', 'active', 99) RETURNING id",
+                    (slug, "QA format topic " + slug[-4:], int(srow["id"])),
+                ).fetchone()["id"])
+                specs = [
+                    ("multi_select", "Which two options are prime numbers in this QA question?",
+                     ["2", "4", "5", "9"], [1, 3] if False else [0, 2], ["prime", "composite", "prime", "composite"]),
+                    ("multi_select", "Which two options are vowels in this QA question?",
+                     ["a", "b", "e", "c"], [0, 2], ["vowel", "consonant", "vowel", "consonant"]),
+                    ("numerical_entry", "A body travels 75 m in 6 s. What is its speed in m/s?",
+                     [], {"value": 12.5, "tolerance": 0.05}, []),
+                    ("numerical_entry", "What is 6 multiplied by 7 in this QA calculation?",
+                     [], {"value": 42.0, "tolerance": 0.0}, []),
+                ]
+                item_ids = []
+                for idx, (fmt, stem, options, answer, kinds) in enumerate(specs):
+                    if fmt == "multi_select":
+                        correct = set(answer)
+                        notes = [
+                            ("Correct - option %d matches the tested fact." if i in correct
+                             else "Incorrect - option %d does not match the tested fact.") % i
+                            for i in range(len(options))
+                        ]
+                        core = "The correct statements are %s because each satisfies the tested property." % ", ".join(
+                            options[i] for i in answer
+                        )
+                    else:
+                        notes = []
+                        core = "The calculated value is %s from the printed data." % (
+                            "12.5" if answer["value"] == 12.5 else "42"
+                        )
+                    expl = {"core": core, "option_notes": notes, "takeaway": "QA format takeaway %d." % idx}
+                    fp = quiz_packs.fingerprint({"question": stem, "options": options})
+                    row = conn.execute(
+                        "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
+                        "explanation, source_ref, difficulty, cognitive, status, quality) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'medium', 'recall', 'approved', 85) RETURNING id",
+                        (
+                            fp, tid, fmt, stem, history_db._jsonb(options), history_db._jsonb(answer),
+                            history_db._jsonb(expl), history_db._jsonb({"label": "QA format source"}),
+                        ),
+                    ).fetchone()
+                    item_ids.append(int(row["id"]))
+        self.topics.append(tid)
+        self.items.extend(item_ids)
+        return tid, item_ids
+
+    def test_multi_select_and_numeric_entry_practice_and_public_explainers(self):
+        import mcq_explainers
+
+        tid, item_ids = self._make_format_topic()
+        started = self._start({"kind": "topic", "topic_id": tid}, limit=8)
+        sid = started["session"]["id"]
+        self.assertEqual(len(started["questions"]), 4)
+        by_id = {q["item_id"]: q for q in started["questions"]}
+        multi1, multi2, num1, num2 = item_ids
+        q_m1 = by_id[multi1]
+        q_m2 = by_id[multi2]
+        q_n1 = by_id[num1]
+        q_n2 = by_id[num2]
+        self.assertEqual(q_m1["format"], "multi_select")
+        self.assertEqual(q_m1["input_mode"], "multiple")
+        self.assertEqual(q_n1["format"], "numerical_entry")
+        self.assertEqual(q_n1["input_mode"], "numeric")
+        self.assertEqual(q_n1["options"], [])
+        self.assertIsNone(q_n1.get("answer"))
+        with history_db._connect() as conn:
+            rows = conn.execute(
+                "SELECT catalog_item_id, option_order, correct_display, response FROM prep_session_items "
+                "WHERE session_id = %s", (sid,),
+            ).fetchall()
+        snap = {int(r["catalog_item_id"]): r for r in rows}
+        order_m1 = snap[multi1]["option_order"]
+        expected_m1 = sorted(order_m1.index(i) for i in (0, 2))
+        self.assertEqual(snap[multi1]["correct_display"], expected_m1)
+        order_m2 = snap[multi2]["option_order"]
+        expected_m2 = sorted(order_m2.index(i) for i in (0, 2))
+        self.assertEqual(snap[multi2]["correct_display"], expected_m2)
+        self.assertEqual(snap[num1]["option_order"], [])
+        self.assertEqual(snap[num1]["correct_display"], {"value": 12.5, "tolerance": 0.05})
+        self.assertEqual(snap[num2]["correct_display"], {"value": 42.0, "tolerance": 0.0})
+        # Coach dossier exposes structured format data without leaking before answer.
+        doc_m = prep_service.coach_dossier(sid, q_m1["ord"], multi1)
+        self.assertEqual(doc_m["input_mode"], "multiple")
+        self.assertEqual(doc_m["correct_indices"], expected_m1)
+        self.assertFalse(doc_m["answered"])
+        doc_n = prep_service.coach_dossier(sid, q_n1["ord"], num1)
+        self.assertEqual(doc_n["input_mode"], "numeric")
+        self.assertEqual(doc_n["options"], [])
+        self.assertAlmostEqual(doc_n["correct_value"], 12.5)
+        self.assertAlmostEqual(doc_n["tolerance"], 0.05)
+        # Invalid payloads are rejected.
+        code, body = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": q_m1["ord"], "choice": []})
+        self.assertEqual(code, 400, body)
+        code, body = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": q_m1["ord"], "choice": [9]})
+        self.assertEqual(code, 400, body)
+        code, body = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": q_n1["ord"], "choice": "abc"})
+        self.assertEqual(code, 400, body)
+        code, body = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": q_n1["ord"], "choice": True})
+        self.assertEqual(code, 400, body)
+        # Multi-select correct answer.
+        code, fb = self._post(
+            "/api/prep/sessions/%s/answer" % sid,
+            {"ord": q_m1["ord"], "choice": expected_m1, "elapsed_ms": 700},
+        )
+        self.assertEqual(code, 200, fb)
+        self.assertTrue(fb["correct"])
+        self.assertEqual(fb["input_mode"], "multiple")
+        self.assertIsNone(fb["correct_index"])
+        self.assertEqual(fb["correct_indices"], expected_m1)
+        self.assertEqual(fb["chosen_indices"], expected_m1)
+        self.assertEqual(fb["session"]["correct"], 1)
+        # Idempotent retry keeps the original selection.
+        code, again = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": q_m1["ord"], "choice": [0]})
+        self.assertEqual(code, 200)
+        self.assertTrue(again["already_answered"])
+        self.assertTrue(again["correct"])
+        self.assertEqual(again["chosen_indices"], expected_m1)
+        # Multi-select partial answer is wrong.
+        partial = [expected_m2[0]]
+        code, wrong_m = self._post("/api/prep/sessions/%s/answer" % sid, {"ord": q_m2["ord"], "choice": partial})
+        self.assertEqual(code, 200, wrong_m)
+        self.assertFalse(wrong_m["correct"])
+        self.assertEqual(wrong_m["correct_indices"], expected_m2)
+        self.assertEqual(wrong_m["chosen_indices"], partial)
+        # Numeric answer within tolerance is correct.
+        code, fb_n = self._post(
+            "/api/prep/sessions/%s/answer" % sid, {"ord": q_n1["ord"], "choice": 12.52},
+        )
+        self.assertEqual(code, 200, fb_n)
+        self.assertTrue(fb_n["correct"])
+        self.assertEqual(fb_n["input_mode"], "numeric")
+        self.assertAlmostEqual(fb_n["correct_value"], 12.5)
+        self.assertAlmostEqual(fb_n["tolerance"], 0.05)
+        self.assertAlmostEqual(fb_n["chosen_value"], 12.52)
+        self.assertEqual(fb_n["correct_indices"], [])
+        self.assertIn("12.5", fb_n["explanation"]["core"])
+        # Numeric answer outside tolerance is wrong.
+        code, wrong_n = self._post(
+            "/api/prep/sessions/%s/answer" % sid, {"ord": q_n2["ord"], "choice": 43},
+        )
+        self.assertEqual(code, 200, wrong_n)
+        self.assertFalse(wrong_n["correct"])
+        self.assertAlmostEqual(wrong_n["correct_value"], 42.0)
+        self.assertAlmostEqual(wrong_n["chosen_value"], 43.0)
+        with history_db._connect() as conn:
+            stored = conn.execute(
+                "SELECT response, correct FROM prep_session_items WHERE session_id = %s AND catalog_item_id = %s",
+                (sid, multi1),
+            ).fetchone()
+            self.assertEqual(stored["response"], expected_m1)
+            self.assertTrue(stored["correct"])
+            stored_n = conn.execute(
+                "SELECT response, correct FROM prep_session_items WHERE session_id = %s AND catalog_item_id = %s",
+                (sid, num1),
+            ).fetchone()
+            self.assertAlmostEqual(float(stored_n["response"]), 12.52)
+            self.assertTrue(stored_n["correct"])
+        # Dynamic public explainers render multi-select and numeric-entry formats.
+        for q, expect_kind, expect_text in (
+            (q_m1, "multi", "The correct answers are"),
+            (q_m2, "multi", "The correct answers are"),
+            (q_n1, "numeric", "The correct answer is"),
+            (q_n2, "numeric", "The correct answer is"),
+        ):
+            self.assertTrue(q["slug"])
+            html = mcq_explainers.render_item_page(
+                q["slug"], app_base="https://zivo.fyi", site_base="https://zivo.fyi/site",
+            )
+            self.assertIsNotNone(html, q["slug"])
+            self.assertIn('data-answer-kind="%s"' % expect_kind, html)
+            self.assertIn(expect_text, html)
+        html_m = mcq_explainers.render_item_page(
+            q_m1["slug"], app_base="https://zivo.fyi", site_base="https://zivo.fyi/site",
+        )
+        self.assertIn("data-correct-indices=", html_m)
+        self.assertIn("data-mcq-check", html_m)
+        self.assertIn("Multiple-select question", html_m)
+        html_n = mcq_explainers.render_item_page(
+            q_n1["slug"], app_base="https://zivo.fyi", site_base="https://zivo.fyi/site",
+        )
+        self.assertIn('data-correct-value="12.5"', html_n)
+        self.assertIn("data-mcq-numeric", html_n)
+        self.assertIn("Numerical-entry question", html_n)
+        self.assertIn("12.5", html_n)
 
     def test_routes_auth_scope_rules_and_feature_flag(self):
         code, body = self._get("/api/prep/home")
@@ -805,10 +1002,10 @@ class PrepEndToEndTests(unittest.TestCase):
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
                 row = conn.execute(
-                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, explanation, "
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, explanation, "
                     "source_ref, difficulty, cognitive, status, quality) VALUES (%s, %s, 'single_best', %s, %s, %s, %s, "
                     "%s, 'easy', 'recall', 'approved', 85) RETURNING id",
-                    (fp, int(topic_id), stem, history_db._jsonb(options), answer_idx, history_db._jsonb(expl),
+                    (fp, int(topic_id), stem, history_db._jsonb(options), history_db._jsonb(answer_idx), history_db._jsonb(expl),
                      history_db._jsonb({"label": "QA extra"})),
                 ).fetchone()
         item_id = int(row["id"])
@@ -1070,7 +1267,8 @@ class PrepEndToEndTests(unittest.TestCase):
         self.assertIn("border-radius: 28px", css)
         self.assertNotIn("height: 3px", css)
         # No answer keys are accepted from a plain question payload.
-        self.assertNotIn("answer_idx", js)
+        self.assertNotIn("answer:", js)
+        self.assertNotIn("correct_answer:", js)
 
 if __name__ == "__main__":
     unittest.main()

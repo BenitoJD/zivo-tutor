@@ -22,6 +22,14 @@ AUDIT_REPORTER = "quality_audit"
 PIPELINE_AUDIT = "catalog.quality_audit"
 DEFAULT_PER_TICK = 16
 
+_ARTIFACT_SQL_RE = (
+    r"\(\s*\+\s*[0-9]+(?:\.[0-9]+)?\s*(?:marks?)?\s*[,/]\s*-\s*"
+    r"[0-9]+(?:\.[0-9]+)?(?:/[0-9]+)?\s*(?:marks?)?\s*\)"
+    r"|\(\s*[0-9]+(?:\.[0-9]+)?\s*marks?\s*\)"
+    r"|\[\s*[0-9]+(?:\.[0-9]+)?\s*marks?\s*\]"
+    r"|[a-e][.)][[:space:]]+[^[:space:]]+[[:space:]]+[b-e][.)][[:space:]]"
+)
+
 _COARSE_RE = (
     r"source|passage|textbook|reference|chapter|extract|excerpt|article|document|"
     r"chunk|material|notes|reading|author|according to|as stated|given above|"
@@ -60,6 +68,56 @@ def _explanation_parts(payload: Any) -> List[str]:
     return [str(payload)] if str(payload or "").strip() else []
 
 
+def _deterministic_artifact_fix(conn: Any, row: Dict[str, Any]) -> bool:
+    """Strip safe scoring annotations from stem/options without an LLM call."""
+    audit = audit_item(row)
+    if not _has_issue(audit) or audit.get("explanation"):
+        return False
+    stem_codes = list(audit.get("stem") or [])
+    option_codes = list(audit.get("options") or [])
+    all_codes = stem_codes + option_codes
+    if not all_codes or any("scoring_artifact" not in code for code in all_codes):
+        return False
+    stem = str(row.get("stem") or "")
+    options = [str(o) for o in (row.get("options") if isinstance(row.get("options"), list) else [])]
+    new_stem = mcq_standalone.strip_scoring_annotations(stem)
+    new_options = [mcq_standalone.strip_scoring_annotations(o) for o in options]
+    if new_stem == stem and new_options == options:
+        return False
+    cleaned = dict(row)
+    cleaned["stem"] = new_stem
+    cleaned["options"] = new_options
+    if _has_issue(audit_item(cleaned)):
+        return False
+    import mcq_formats
+
+    fmt = str(row.get("format") or "single_best").strip().lower()
+    answer = row.get("answer")
+    explanation = row.get("explanation")
+    if isinstance(explanation, dict):
+        core = str(explanation.get("core") or "")
+    else:
+        core = str(explanation or "")
+    clean, err = mcq_formats.validate_item(
+        {"question": new_stem, "options": new_options, "answer": answer, "explanation": core},
+        fmt, option_count=len(new_options),
+    )
+    if clean is None:
+        return False
+    conn.execute(
+        "UPDATE catalog.items SET stem = %s, options = %s, updated_at = now() "
+        "WHERE id = %s AND status = 'approved'",
+        (new_stem, _jsonb(new_options), int(row["id"])),
+    )
+    before = {"status": "approved", "stem": stem, "options": options}
+    after = {"status": "approved", "stem": new_stem, "options": new_options}
+    _record_revision(
+        conn, item_id=int(row["id"]), action="rewritten", issue="scoring_artifact",
+        summary="Removed scoring marks from the question text.", before=before, after=after,
+    )
+    return True
+
+
 def _explanation_issues(payload: Any, fmt: str) -> List[str]:
     issues: List[str] = []
     for part in _explanation_parts(payload):
@@ -95,11 +153,17 @@ def _has_issue(audit: Dict[str, List[str]]) -> bool:
 
 def _coarse_candidates(conn: Any, *, limit: int = 2000) -> List[Dict[str, Any]]:
     rows = conn.execute(
-        "SELECT id, topic_id, format, stem, options, answer_idx, explanation, source_ref, "
+        "SELECT id, topic_id, format, stem, options, answer, explanation, source_ref, "
         "payload, status, quality, fingerprint FROM catalog.items "
-        "WHERE status = 'approved' AND (stem ~* %s OR explanation::text ~* %s) "
-        "ORDER BY id DESC LIMIT %s",
-        (_COARSE_RE, _COARSE_RE, int(limit)),
+        "WHERE status = 'approved' AND ("
+        "stem ~* %s OR options::text ~* %s OR explanation::text ~* %s "
+        "OR stem ~* %s OR options::text ~* %s OR explanation::text ~* %s) "
+        "ORDER BY (stem ~* %s OR options::text ~* %s OR explanation::text ~* %s) DESC, "
+        "id DESC LIMIT %s",
+        (_COARSE_RE, _COARSE_RE, _COARSE_RE,
+         _ARTIFACT_SQL_RE, _ARTIFACT_SQL_RE, _ARTIFACT_SQL_RE,
+         _ARTIFACT_SQL_RE, _ARTIFACT_SQL_RE, _ARTIFACT_SQL_RE,
+         int(limit)),
     ).fetchall()
     return [dict(r) for r in rows]
 
@@ -159,6 +223,7 @@ def _record_revision(conn: Any, *, item_id: int, action: str, issue: str,
 def _deterministic_explanation_fix(conn: Any, row: Dict[str, Any]) -> bool:
     """Repair an explanation-only defect without an LLM call when the core is clean."""
     import catalog_supply
+    import mcq_formats
 
     audit = audit_item(row)
     if audit.get("stem") or audit.get("options") or not audit.get("explanation"):
@@ -166,16 +231,22 @@ def _deterministic_explanation_fix(conn: Any, row: Dict[str, Any]) -> bool:
     fmt = str(row.get("format") or "single_best").strip().lower()
     explanation = row.get("explanation")
     options = [str(o) for o in (row.get("options") if isinstance(row.get("options"), list) else [])]
-    answer_idx = int(row.get("answer_idx") or 0)
-    if not options or not 0 <= answer_idx < len(options):
-        return False
+    answer = row.get("answer")
+    kind = mcq_formats.answer_kind(fmt)
+    if kind == "numeric":
+        if not options or mcq_formats.numeric_answer(answer) is None:
+            return False
+    else:
+        indices = mcq_formats.answer_indices(answer)
+        if not options or not indices or any(not 0 <= idx < len(options) for idx in indices):
+            return False
     core = str(explanation.get("core") or "") if isinstance(explanation, dict) else str(explanation or "")
     clean_core = mcq_standalone.strip_source_attribution(core)
     if len(clean_core) < 15:
         return False
     if mcq_standalone.standalone_issue(clean_core, role="explanation", format_id=fmt):
         return False
-    rebuilt = catalog_supply._explanation_for_catalog(clean_core, options, answer_idx)
+    rebuilt = catalog_supply._explanation_for_catalog(clean_core, options, answer)
     if _explanation_issues(rebuilt, fmt):
         return False
     parts = _explanation_parts(rebuilt)
@@ -241,8 +312,9 @@ def _enqueue_audit_repair(conn: Any, row: Dict[str, Any], codes: List[str]) -> O
         return None
     note = (
         "Automated completeness audit (%s) sig=%s. Rewrite the question, options and "
-        "explanation as complete self-contained exam content with no reference to the "
-        "source, passage, book, extract or any material the learner cannot see."
+        "explanation as complete self-contained exam content with no scoring marks or metadata, "
+        "no nested option labels and no reference to the source, passage, book, extract or any "
+        "material the learner cannot see."
         % (", ".join(codes[:8]), signature)
     )[:500]
     report = conn.execute(
@@ -288,6 +360,10 @@ def plan_audit_repairs(conn: Any) -> Dict[str, Any]:
         codes.extend("explanation:" + c for c in (audit.get("explanation") or []))
         if not audit.get("stem") and not audit.get("options") and audit.get("explanation"):
             if _deterministic_explanation_fix(conn, row):
+                out["fixed"] += int(1)
+                continue
+        if audit.get("stem") or audit.get("options"):
+            if _deterministic_artifact_fix(conn, row):
                 out["fixed"] += int(1)
                 continue
         out["flagged"] += int(1)

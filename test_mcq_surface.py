@@ -129,7 +129,7 @@ class McqSurfaceRenderTests(unittest.TestCase):
                 "topic": "rights",
                 "stem": "Which <i>Article</i> is safe?",
                 "options": ["<b>A</b>", "B", "C", "D"],
-                "answer_idx": 0,
+                "answer": 0,
                 "explanation": {
                     "core": "A <script>x</script> core",
                     "option_notes": ["Correct <img src=x>", "Wrong", "Wrong", "Wrong"],
@@ -141,7 +141,7 @@ class McqSurfaceRenderTests(unittest.TestCase):
                 "topic": "rights",
                 "stem": "Second <b>question</b>?",
                 "options": ["One", "Two", "Three", "Four"],
-                "answer_idx": 1,
+                "answer": 1,
                 "explanation": {"core": "Core two", "takeaway": "Take two", "option_notes": ["", "Correct", "", ""]},
                 "source_ref": {"label": "Source two"},
             }],

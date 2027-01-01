@@ -390,6 +390,9 @@ def _alias_match(probe: str, token: str) -> bool:
 
 def infer_exam(text: str, url: str = "", fallback: str = "") -> str:
     probe = " ".join([str(url or ""), str(text or "")]).lower()
+    if (("upsc" in probe or "civil services" in probe)
+            and re.search(r"\bcsat\b|paper\s*(?:ii|2)\b", probe)):
+        return "upsc-csat"
     best_slug = str(fallback or "")
     best_len = 0
     for exam in PAPER_EXAMS:
@@ -507,7 +510,7 @@ def normalize_document_text(text: Any, fmt: str = "") -> str:
             continue
         if re.fullmatch(r"i\.e\.,?\s*20\d{2}(?:-\d{2})?\.?", stripped, re.I):
             continue
-        lines.append(line.rstrip())
+        lines.append(mcq_standalone.strip_scoring_annotations(line).rstrip())
     return "\n".join(lines)
 
 
@@ -539,6 +542,9 @@ _TRAILING_FLUFF_RE = re.compile(
     r"our take|exam tip|202\d angle|answer|correct answer)\b",
     re.I,
 )
+_TAIL_BOUNDARY_RE = re.compile(
+    r"(?im)^[ \t]*(?:explanation|solution|hint|answer|correct\s*answer|why|trap|trick)\b[ \t]*[:\-.]?"
+)
 
 
 def _answer_index(token: str) -> Optional[int]:
@@ -561,55 +567,72 @@ def _marker_key(match: re.Match) -> Optional[str]:
     return None
 
 
+def _content_boundary(block: str) -> Optional[int]:
+    positions: List[int] = []
+    for pattern in (_ANSWER_RE, _BRACKET_ANSWER_RE, _TAIL_BOUNDARY_RE):
+        match = pattern.search(block)
+        if match:
+            positions.append(match.start())
+    return min(positions) if positions else None
+
+
 def _find_numbered_options(block: str) -> Tuple[List[Tuple[str, int, int]], int, str]:
     """Find the sequential option markers in a question block.
 
     Returns (options[(text, start, end)], section_start, tail_after_last_option).
+    Multiple sequential marker runs can occur (for example sentence parts A-E
+    followed by the answer choices a-d); the trailing run is the answer-choice
+    group and earlier runs stay in the stem.
     """
+    boundary = _content_boundary(block)
+    limit = boundary if boundary is not None else len(block)
+
     def scan(pattern: re.Pattern, sequence: Sequence[str]) -> Tuple[List[Tuple[str, int, int]], int, str]:
-        chosen: List[re.Match] = []
-        expect = 0
-        for m in pattern.finditer(block):
-            key = _marker_key(m)
-            if key is None or expect >= len(sequence) or key != sequence[expect]:
-                continue
-            chosen.append(m)
-            expect += 1
-            if expect >= len(sequence):
-                break
-        if len(chosen) < 4:
+        markers = [
+            (match, _marker_key(match))
+            for match in pattern.finditer(block, 0, limit)
+        ]
+        markers = [(match, key) for match, key in markers if key is not None]
+        if not markers:
             return [], 0, ""
+        runs: List[List[int]] = []
+        for start_idx, (_match, key) in enumerate(markers):
+            if key != sequence[0]:
+                continue
+            run = [start_idx]
+            expect = 1
+            cursor = start_idx + 1
+            while cursor < len(markers) and expect < len(sequence):
+                _next_match, next_key = markers[cursor]
+                if next_key == sequence[expect]:
+                    run.append(cursor)
+                    expect += 1
+                    cursor += 1
+                elif next_key == sequence[0]:
+                    break
+                else:
+                    cursor += 1
+            if len(run) >= 4:
+                runs.append(run)
+        if not runs:
+            return [], 0, ""
+        chosen_idx = runs[-1]
+        chosen = [markers[idx][0] for idx in chosen_idx]
         options: List[Tuple[str, int, int]] = []
-        for i, m in enumerate(chosen):
-            end = chosen[i + 1].start() if i + 1 < len(chosen) else len(block)
-            options.append((block[m.end():end], m.start(), end))
-        tail = block[chosen[-1].end():]
+        for pos, match in enumerate(chosen):
+            end = chosen[pos + 1].start() if pos + 1 < len(chosen) else limit
+            options.append((block[match.end():end], match.start(), end))
+        tail = block[limit:] if boundary is not None else ""
         return options, chosen[0].start(), tail
 
     options, start, tail = scan(_LETTER_MARKER_RE, _LETTER_SEQ)
     if not options:
         options, start, tail = scan(_NUMBER_MARKER_RE, ("1", "2", "3", "4", "5"))
-    if not options:
-        return [], 0, ""
-
-    # Cut the last option at the first answer marker (the tail still belongs to
-    # the last option slice until we trim it).
-    last_text, last_start, last_end = options[-1]
-    ans_match = _ANSWER_RE.search(tail) or _BRACKET_ANSWER_RE.search(tail)
-    cut = None
-    if ans_match:
-        cut = ans_match.start()
-    elif _TRAILING_FLUFF_RE.search(tail.strip().splitlines()[0] if tail.strip() else ""):
-        cut = 0
-    if cut is not None:
-        fixed = last_text[:cut]
-        options[-1] = (fixed, last_start, last_start + cut)
-        tail = tail[cut:]
     return options, start, tail
 
 
 def _clean_option(text: Any) -> str:
-    raw = _dash_clean(text)
+    raw = mcq_standalone.strip_scoring_annotations(_dash_clean(text))
     raw = re.split(r"\s+The following (?:two )?questions?\b", raw, maxsplit=1, flags=re.I)[0]
     raw = re.split(
         r"\s+\d{1,3}\s+(?:Assertion|Consider|Which|What|The following|Reason)\b",
@@ -703,7 +726,7 @@ def _parse_question_block(block: str, number: Any) -> Optional[Dict[str, Any]]:
         m = re.match(r"^[ \t]*(?:Q(?:uestion)?\.?\s*)?\d{1,3}(?:[ \t]*[\).:\-][ \t]*|[ \t]+)", stem_raw)
         if m:
             stem_raw = stem_raw[m.end():]
-    stem = _WS_RE.sub(" ", _dash_clean(stem_raw)).strip()
+    stem = _WS_RE.sub(" ", _dash_clean(mcq_standalone.strip_scoring_annotations(stem_raw))).strip()
     options = [_clean_option(text) for text, _s, _e in options_raw]
     options = [o for o in options if o][:5]
     if len(options) < 4 or len(stem) < 8:
@@ -715,7 +738,7 @@ def _parse_question_block(block: str, number: Any) -> Optional[Dict[str, Any]]:
         "number": int(number) if number is not None else None,
         "stem": stem[:1400],
         "options": options,
-        "answer_idx": answer_idx,
+        "answer": answer_idx,
         "explanation": explanation,
     }
 
@@ -857,7 +880,7 @@ def _numbered_questions(text: str, *, max_questions: int) -> List[Dict[str, Any]
             "number": item["number"],
             "stem": item["stem"],
             "options": item["options"],
-            "answer_idx": item.get("answer_idx"),
+            "answer": item.get("answer"),
             "explanation": item.get("explanation") or "",
         })
     return out
@@ -923,7 +946,7 @@ def _bullet_questions(text: str, *, max_questions: int) -> List[Dict[str, Any]]:
             if starter_re.match(ln):
                 stem_lines = stem_lines[k:]
                 break
-        stem = _WS_RE.sub(" ", _dash_clean(" ".join(stem_lines))).strip()
+        stem = _WS_RE.sub(" ", _dash_clean(mcq_standalone.strip_scoring_annotations(" ".join(stem_lines)))).strip()
         if len(stem) >= 8 and len(stem) <= 1400:
             answer_line_rest = after[ans_match.end():].split("\n", 1)[0]
             explanation = _WS_RE.sub(" ", _dash_clean(answer_line_rest)).strip()
@@ -933,7 +956,7 @@ def _bullet_questions(text: str, *, max_questions: int) -> List[Dict[str, Any]]:
                 "number": len(out) + 1,
                 "stem": stem,
                 "options": [_narrow(o, 300) for o in opts],
-                "answer_idx": answer_idx,
+                "answer": answer_idx,
                 "explanation": explanation[:600],
             })
         previous_end = min(next_block_start, end_off + len(after.split("\n", 1)[0]))
@@ -1004,6 +1027,40 @@ _STOP_TOKENS = frozenset((
     "correct", "statement", "statements", "consider", "option", "options", "question",
     "answer", "paper", "year", "class", "exam", "examination", "previous",
 ))
+_VERBAL_HINT_RE = re.compile(
+    r"\b(?:parts?\s+of\s+a\s+sentence|jumbled\s+order|meaningful\s+sentence|"
+    r"rearrang(?:e|ed|ement)|para[- ]?jumble|sentence\s+(?:rearrangement|completion)|"
+    r"order(?:ing)?\s+of\s+sentences?|spot\s+the\s+error|error\s+spotting|"
+    r"sentence\s+correction|fill\s+in\s+the\s+blank|synonyms?|antonyms?|idioms?|"
+    r"one[- ]word\s+substitution|active\s+voice|passive\s+voice|direct\s+speech|"
+    r"indirect\s+speech|reading\s+comprehension|grammar)\b",
+    re.I,
+)
+_TITLE_VERBAL_RE = re.compile(r"\b(?:english|verbal|language|comprehension|grammar)\b", re.I)
+_MATH_HINT_RE = re.compile(
+    r"\b(?:simplify|evaluate|solve\s+for|value\s+of|percentage|percent|profit|loss|"
+    r"simple\s+interest|compound\s+interest|ratio|average|mean|median|mode|speed|"
+    r"distance|time\s+and\s+work|probability|permutation|combination|lcm|hcf|"
+    r"remainder|equation|algebra|triangle|circle|perimeter|area|volume)\b",
+    re.I,
+)
+_REASONING_HINT_RE = re.compile(
+    r"\b(?:coding[- ]?decoding|syllogism|blood\s+relation|direction\s+sense|"
+    r"seating\s+arrangement|number\s+series|letter\s+series|analogy|odd\s+one\s+out|"
+    r"logical\s+reasoning|statement\s+assumption|data\s+sufficiency)\b",
+    re.I,
+)
+
+
+def _question_subject_hint(stem: str, options: Sequence[str], paper_title: str = "") -> str:
+    probe = "%s %s" % (stem or "", " ".join(str(o) for o in options or ()))
+    if _VERBAL_HINT_RE.search(probe) or _TITLE_VERBAL_RE.search(str(paper_title or "")):
+        return "verbal-ability"
+    if _REASONING_HINT_RE.search(probe):
+        return "reasoning"
+    if _MATH_HINT_RE.search(probe) and re.search(r"\d", probe):
+        return "mathematics"
+    return ""
 
 
 def _tokens(value: Any) -> set:
@@ -1132,6 +1189,22 @@ def _resolve_topic(conn: Any, catalog: Dict[str, Any], exam_slug: str, stem: str
             best = topic
     if best is not None and best_score >= 3:
         return best
+    # English/verbal, reasoning and numerical CSAT questions can appear in a
+    # paper whose exam subject list does not include those subjects. Route
+    # them to their own subject instead of dropping them into the first subject
+    # in the pool (historically Indian Polity).
+    detected = _question_subject_hint(stem, options, paper_title)
+    if detected:
+        subject_topic = next(
+            (t for t in topics if str(t.get("subject_slug")) == detected),
+            None,
+        )
+        if subject_topic is not None:
+            return _ensure_fallback_topic(
+                conn, catalog, detected,
+                str(subject_topic.get("subject_title") or ""),
+                int(subject_topic.get("subject_id") or 0),
+            )
     # No confident topic match: file the question under a per-subject previous
     # year topic instead of mislabelling it as an unrelated seeded topic.
     chosen_subject = None
@@ -1160,7 +1233,7 @@ def _normalize_options(options: Sequence[Any], answer_idx: Optional[int]) -> Tup
         return [], -1
     if answer_idx is None or answer_idx < 0 or answer_idx >= len(cleaned):
         return [], -1
-    if len(cleaned) not in (4, 5):
+    if any(mcq_standalone.text_artifact_issue(o, role="option") for o in cleaned):
         return [], -1
     # Remove duplicate options by rejecting ambiguous items. Comparison stays
     # case-sensitive because options such as BB and Bb are distinct answers.
@@ -1447,7 +1520,7 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
     pending: List[Dict[str, Any]] = []
     for q in questions:
         number = q.get("number")
-        answer_idx = q.get("answer_idx")
+        answer_idx = q.get("answer")
         if (answer_idx is None) and number is not None:
             answer_idx = answers.get(int(number))
         if answer_idx is None:
@@ -1463,6 +1536,9 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
             continue
         stem = _narrow(q.get("stem"), 1400)
         if len(stem) < 8:
+            skipped += 1
+            continue
+        if not _is_objective_mcq({"stem": stem, "options": options}):
             skipped += 1
             continue
         if mcq_standalone.standalone_issue(stem, role="stem"):
@@ -1527,12 +1603,12 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
         if annotated.get("uniqueness"):
             payload["uniqueness"] = annotated["uniqueness"]
         row = conn.execute(
-            "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, explanation, "
+            "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, explanation, "
             "payload, source_ref, difficulty, cognitive, status, quality) "
             "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, %s, 'medium', 'recall', 'approved', 78) "
             "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
             (
-                fingerprint, int(topic["id"]), stem, _jsonb(options), int(idx), _jsonb(explanation),
+                fingerprint, int(topic["id"]), stem, _jsonb(options), _jsonb(int(idx)), _jsonb(explanation),
                 _jsonb(payload), _jsonb(source_ref),
             ),
         ).fetchone()
@@ -2102,7 +2178,7 @@ def _process_document(conn: Any, source: Dict[str, Any], result: Dict[str, Any])
 
     if questions:
         answers = answers_map
-        answer_key_url = final_url if answers_map and not any(q.get("answer_idx") is not None for q in questions) else ""
+        answer_key_url = final_url if answers_map and not any(q.get("answer") is not None for q in questions) else ""
         paper_title = title or _paper_title_from_url(final_url)
         if not answers:
             stored, stored_url = _lookup_answer_key(conn, exam_slug, year, final_url + " " + paper_title)

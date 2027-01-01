@@ -156,11 +156,11 @@ class CatalogRepairTests(unittest.TestCase):
         with history_db._raw_connect("public") as conn:
             with conn.transaction():
                 row = conn.execute(
-                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
                     "explanation, source_ref, difficulty, cognitive, status, quality) "
                     "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, 'medium', 'recall', %s, 82) RETURNING id",
                     (
-                        fp, self.topic_id, stem, history_db._jsonb(options), int(answer_idx),
+                        fp, self.topic_id, stem, history_db._jsonb(options), history_db._jsonb(int(answer_idx)),
                         history_db._jsonb(expl), history_db._jsonb(ref), status,
                     ),
                 ).fetchone()
@@ -216,7 +216,7 @@ class CatalogRepairTests(unittest.TestCase):
         self.assertEqual(result["changed"], ["answer", "explanation"])
         item = self._row("catalog.items", "id = %s", (item_id,))
         self.assertEqual(item["status"], "approved")
-        self.assertEqual(int(item["answer_idx"]), 1)
+        self.assertEqual(int(item["answer"]), 1)
         self.assertIn("thylakoid membranes", item["explanation"]["core"].lower())
         self.assertEqual(int(item["source_ref"]["source_doc_id"]), self.doc_id)
         self.assertIn("thylakoid membranes", item["source_ref"]["quote"])
@@ -232,8 +232,8 @@ class CatalogRepairTests(unittest.TestCase):
         self.assertEqual(rev["action"], "fixed")
         self.assertEqual(rev["issue"], "wrong_answer")
         self.assertAlmostEqual(float(rev["confidence"]), 0.94, places=2)
-        self.assertEqual(int(rev["before_state"]["answer_idx"]), 0)
-        self.assertEqual(int(rev["after_state"]["answer_idx"]), 1)
+        self.assertEqual(int(rev["before_state"]["answer"]), 0)
+        self.assertEqual(int(rev["after_state"]["answer"]), 1)
         hb = self._row("catalog.pipeline_heartbeats", "pipeline = 'catalog.report_triage'", ())
         self.assertIsNotNone(hb)
         # Re-running the completed task is idempotent and calls no writer.
@@ -303,7 +303,7 @@ class CatalogRepairTests(unittest.TestCase):
         self.assertEqual(result["issue"], "low_confidence")
         item = self._row("catalog.items", "id = %s", (item_id,))
         self.assertEqual(item["status"], "retired")
-        self.assertEqual(int(item["answer_idx"]), 0)
+        self.assertEqual(int(item["answer"]), 0)
         report = self._row("catalog.item_reports", "id = %s", (report_id,))
         self.assertEqual((report["status"], report["resolution"]), ("confirmed", "auto_retired"))
 
@@ -326,7 +326,7 @@ class CatalogRepairTests(unittest.TestCase):
             self.assertIn("not in the evidence", task["last_error"])
             item = self._row("catalog.items", "id = %s", (item_id,))
             self.assertEqual(item["status"], "quarantined")
-            self.assertEqual(int(item["answer_idx"]), 0)
+            self.assertEqual(int(item["answer"]), 0)
             with self.assertRaises(catalog_repair.RepairError):
                 catalog_repair.handle_report_triage({"task_id": task_id})
         task = self._row("catalog.agent_tasks", "id = %s", (task_id,))
@@ -334,12 +334,71 @@ class CatalogRepairTests(unittest.TestCase):
         self.assertEqual(int(task["attempts"]), 2)
         item = self._row("catalog.items", "id = %s", (item_id,))
         self.assertEqual(item["status"], "quarantined")
-        self.assertEqual(int(item["answer_idx"]), 0)
+        self.assertEqual(int(item["answer"]), 0)
         report = self._row("catalog.item_reports", "id = %s", (report_id,))
         self.assertEqual(report["status"], "open")
         rev = self._row("catalog.item_revisions", "task_id = %s ORDER BY id DESC LIMIT 1", (task_id,))
         self.assertEqual(rev["action"], "repair_failed")
         self.assertEqual(rev["report_id"], report_id)
+
+    def test_validate_fixed_item_supports_multi_select_and_numeric_entry(self):
+        multi_item = {
+            "id": 1,
+            "format": "multi_select",
+            "stem": "Which structures carry out photosynthesis inside a plant cell?",
+            "options": ["Chloroplasts", "Mitochondria", "Thylakoid membranes", "Ribosomes"],
+            "answer": [0, 1],
+            "explanation": {"core": "Old explanation."},
+            "source_ref": {"quote": QUOTE},
+        }
+        fixed_multi = {
+            "question": multi_item["stem"],
+            "options": multi_item["options"],
+            "answer": [0, 2],
+            "explanation": (
+                "Chloroplasts and thylakoid membranes carry out photosynthesis, while mitochondria are "
+                "incorrect because they perform respiration and ribosomes are incorrect because they build proteins."
+            ),
+            "source_quote": QUOTE,
+        }
+        context = {
+            "sources": [{"id": 1, "text": SOURCE_TEXT}],
+            "points": [],
+            "other_items": [],
+            "existing_fps": set(),
+            "topic": {"id": 1, "title": "Biology", "slug": "biology"},
+        }
+        fixed = catalog_repair.validate_fixed_item(fixed_multi, item=multi_item, context=context)
+        self.assertEqual(fixed["answer"], [0, 2])
+        self.assertIn("answer", fixed["changed"])
+        numeric_item = {
+            "id": 2,
+            "format": "numerical_entry",
+            "stem": "A body travels 120 m in 6 s. What is its speed in m/s?",
+            "options": [],
+            "answer": {"value": 20.0, "tolerance": 0.0},
+            "explanation": {"core": "Old explanation."},
+            "source_ref": {},
+        }
+        fixed_numeric = {
+            "question": "A body travels 75 m in 5 s. What is its speed in m/s?",
+            "options": [],
+            "answer": 15,
+            "tolerance": 0.01,
+            "explanation": (
+                "Speed equals distance divided by time, so 75 divided by 5 equals 15 metres per second. "
+                "The other arithmetic slips are incorrect because they invert or misread the printed data."
+            ),
+        }
+        fixed = catalog_repair.validate_fixed_item(
+            fixed_numeric, item=numeric_item,
+            context={"sources": [], "points": [], "other_items": [], "existing_fps": set(),
+                     "topic": {"id": 1, "title": "Physics", "slug": "physics"}},
+        )
+        self.assertEqual(fixed["answer"], {"value": 15.0, "tolerance": 0.01})
+        self.assertEqual(fixed["options"], [])
+        self.assertIn("answer", fixed["changed"])
+        self.assertIn("stem", fixed["changed"])
 
     def test_duplicate_fix_retires_the_reported_item(self):
         fixed_item = _fix_payload()["fixed"]
@@ -384,7 +443,7 @@ class CatalogRepairTests(unittest.TestCase):
         self.assertEqual(int(task["attempts"]), 1)
         item = self._row("catalog.items", "id = %s", (item_id,))
         self.assertIn("(edited)", item["stem"])
-        self.assertEqual(int(item["answer_idx"]), 0)
+        self.assertEqual(int(item["answer"]), 0)
         report = self._row("catalog.item_reports", "id = %s", (report_id,))
         self.assertEqual(report["status"], "open")
 
@@ -400,8 +459,8 @@ class CatalogRepairTests(unittest.TestCase):
                     (sid,),
                 )
                 conn.execute(
-                    "INSERT INTO prep_session_items (session_id, ord, catalog_item_id, option_order, correct_display_idx) "
-                    "VALUES (%s, 0, %s, %s, 1)",
+                    "INSERT INTO prep_session_items (session_id, ord, catalog_item_id, option_order, correct_display) "
+                    "VALUES (%s, 0, %s, %s, '1'::jsonb)",
                     (sid, item_id, history_db._jsonb([2, 0, 3, 1])),
                 )
         _report_id, task_id = self._make_report(item_id, reason="wrong_answer")
@@ -411,7 +470,7 @@ class CatalogRepairTests(unittest.TestCase):
             "prep_session_items", "session_id = %s AND ord = 0", (sid,),
         )
         self.assertEqual(row["option_order"], [2, 0, 3, 1])
-        self.assertEqual(int(row["correct_display_idx"]), 3)
+        self.assertEqual(int(row["correct_display"]), 3)
 
     def test_flag_off_uses_legacy_deterministic_triage(self):
         os.environ["ZIVO_CATALOG_REPAIR"] = "0"

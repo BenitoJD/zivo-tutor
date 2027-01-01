@@ -85,6 +85,8 @@ class ExamDirectoryTests(unittest.TestCase):
             self.assertIn(slug, by_slug, slug)
         self.assertEqual(by_slug["cbse-class-10"]["kind"], "board")
         self.assertEqual(by_slug["banking-po"]["profile_id"], "banking-po-prelims")
+        for subject in ("verbal-ability", "reasoning", "mathematics"):
+            self.assertIn(subject, by_slug["upsc-cse-prelims"]["subjects"])
 
     def test_profile_map_and_group_boundaries(self):
         self.assertEqual(exam_directory.infer_group("UP Police Constable exam"), "defence")

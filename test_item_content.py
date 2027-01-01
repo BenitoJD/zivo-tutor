@@ -46,7 +46,7 @@ def _item(**overrides):
     data = {
         "stem": "Which molecules carry energy from the light-dependent reactions to the Calvin cycle?",
         "options": ["ATP and NADPH", "Glucose and oxygen", "Carbon dioxide and water", "Chlorophyll and stroma"],
-        "answer_idx": 0,
+        "answer": 0,
         "explanation": {
             "core": "The light-dependent reactions produce ATP and NADPH, which carry energy to the Calvin cycle in the stroma.",
             "option_notes": ["Correct.", "Not it.", "Not it.", "Not it."],
@@ -251,13 +251,13 @@ class PassageDatabaseTests(unittest.TestCase):
                     "quote": SOURCE_TEXT[:150],
                 })
                 inserted = conn.execute(
-                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer_idx, "
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
                     "explanation, payload, source_ref, difficulty, cognitive, language, status, quality) "
                     "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, '{}'::jsonb, %s, 'medium', 'conceptual', "
                     "'en', 'approved', 90) RETURNING id",
                     (
                         "qa-passage-" + uuid.uuid4().hex, self.topic_id, item["stem"],
-                        history_db._jsonb(item["options"]), item["answer_idx"],
+                        history_db._jsonb(item["options"]), history_db._jsonb(item["answer"]),
                         history_db._jsonb(item["explanation"]), history_db._jsonb(item["source_ref"]),
                     ),
                 ).fetchone()

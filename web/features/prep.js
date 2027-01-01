@@ -74,6 +74,7 @@
     searchQ: '', searchTimer: 0, searchSeq: 0, searchResults: null, searchLoading: false, searchError: '',
     roomOpen: false, roomLoading: false, session: null, queue: [], current: null,
     feedback: null, answerBusy: false, selected: null, shownAt: 0,
+    inputMode: 'single', multiSubmitEl: null, numericInputEl: null, numericSubmitEl: null,
     nextPromise: null, exhaustedInfo: null, summary: null, ending: false,
     reportOpen: false, reportReason: '', reportBusy: false,
     reportedItems: {}, seenContent: {}, optEls: null, feedbackEl: null, qcard: null, qmainEl: null, qasideEl: null, checkingEl: null, answerHintEl: null,
@@ -1896,7 +1897,12 @@
     state.roomLoading = false;
     state.current = state.queue[0];
     state.feedback = null;
-    state.selected = null;
+    var currentMode = state.current.input_mode || (state.current.format === 'multi_select' ? 'multiple' : (state.current.format === 'numerical_entry' ? 'numeric' : 'single'));
+    state.inputMode = currentMode;
+    state.multiSubmitEl = null;
+    state.numericInputEl = null;
+    state.numericSubmitEl = null;
+    state.selected = currentMode === 'multiple' ? [] : null;
     state.answerBusy = false;
     state.shownAt = Date.now();
     state.feedbackEl = null;
@@ -1961,26 +1967,71 @@
     state.optEls = [];
     var options = Array.isArray(q.options) ? q.options : [];
     var optionCount = Math.max(1, Math.min(5, options.length || 4));
-    for (var i = 0; i < optionCount; i++) {
-      var b = button('', 'prep-opt', (function (idx) { return function () { selectOption(idx); }; })(i), 'prepOpt-' + i);
-      b.dataset.optionIndex = String(i);
-      b.style.setProperty('--opt-i', String(i));
-      b.appendChild(mk('span', 'prep-opt-letter', LETTERS[i] || '?'));
-      b.appendChild(mk('span', 'prep-opt-text', options[i] !== undefined ? options[i] : ''));
-      var mark = mk('span', 'prep-opt-mark', '');
-      b.appendChild(mark);
-      state.optEls.push(b);
-      opts.appendChild(b);
-    }
-    qmain.appendChild(opts);
     var hint = mk('div', 'prep-answer-hint');
     hint.setAttribute('aria-hidden', 'true');
-    var keys = mk('span', 'prep-answer-keys');
-    ['1', '2', '3', '4', '5'].slice(0, optionCount).forEach(function (k) { keys.appendChild(mk('kbd', '', k)); });
-    hint.appendChild(keys);
-    hint.appendChild(mk('span', '', 'Number keys or A-E to answer. Take your time.'));
-    state.answerHintEl = hint;
-    qmain.appendChild(hint);
+    if (currentMode === 'numeric') {
+      var numericWrap = mk('div', 'prep-numeric');
+      var numericLabel = mk('label', 'prep-numeric-label', 'Your numeric answer');
+      numericLabel.htmlFor = 'prepNumericInput';
+      var numericInput = mk('input', 'prep-numeric-input');
+      numericInput.id = 'prepNumericInput';
+      numericInput.type = 'text';
+      numericInput.inputMode = 'decimal';
+      numericInput.autocomplete = 'off';
+      numericInput.setAttribute('aria-label', 'Your numeric answer');
+      var numericSubmit = button('Check answer', 'prep-multi-submit', function () { submitNumeric(); }, 'prepNumericSubmit');
+      numericSubmit.disabled = true;
+      numericInput.addEventListener('input', function () {
+        state.selected = numericInput.value;
+        numericSubmit.disabled = !String(numericInput.value || '').trim();
+      });
+      numericInput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); submitNumeric(); }
+      });
+      numericWrap.appendChild(numericLabel);
+      numericWrap.appendChild(numericInput);
+      numericWrap.appendChild(numericSubmit);
+      qmain.appendChild(numericWrap);
+      state.numericInputEl = numericInput;
+      state.numericSubmitEl = numericSubmit;
+      var numericHint = mk('span', '', 'Type the numeric answer, then press Check answer.');
+      hint.appendChild(numericHint);
+      state.answerHintEl = hint;
+      qmain.appendChild(hint);
+    } else {
+      for (var i = 0; i < optionCount; i++) {
+        var handler = currentMode === 'multiple'
+          ? (function (idx) { return function () { toggleOption(idx); }; })(i)
+          : (function (idx) { return function () { selectOption(idx); }; })(i);
+        var b = button('', currentMode === 'multiple' ? 'prep-opt is-multi' : 'prep-opt', handler, 'prepOpt-' + i);
+        b.dataset.optionIndex = String(i);
+        b.style.setProperty('--opt-i', String(i));
+        b.setAttribute('aria-pressed', 'false');
+        b.appendChild(mk('span', 'prep-opt-letter', LETTERS[i] || '?'));
+        b.appendChild(mk('span', 'prep-opt-text', options[i] !== undefined ? options[i] : ''));
+        var mark = mk('span', 'prep-opt-mark', '');
+        b.appendChild(mark);
+        state.optEls.push(b);
+        opts.appendChild(b);
+      }
+      qmain.appendChild(opts);
+      if (currentMode === 'multiple') {
+        var multiSubmit = button('Check answer', 'prep-multi-submit', function () {
+          if (state.selected && state.selected.length) submitAnswer(state.selected.slice().sort(function (a, b) { return a - b; }));
+        }, 'prepMultiSubmit');
+        multiSubmit.disabled = true;
+        state.multiSubmitEl = multiSubmit;
+        qmain.appendChild(multiSubmit);
+      }
+      var keys = mk('span', 'prep-answer-keys');
+      ['1', '2', '3', '4', '5'].slice(0, optionCount).forEach(function (k) { keys.appendChild(mk('kbd', '', k)); });
+      hint.appendChild(keys);
+      hint.appendChild(mk('span', '', currentMode === 'multiple'
+        ? 'Select one or more options, then press Check answer.'
+        : 'Number keys or A-E to answer. Take your time.'));
+      state.answerHintEl = hint;
+      qmain.appendChild(hint);
+    }
     card.appendChild(qmain);
     card.appendChild(qaside);
     stage.appendChild(card);
@@ -1994,16 +2045,89 @@
     state.checkingEl = null;
   }
 
-  function selectOption(idx) {
-    if (!state.current || state.feedback || state.answerBusy) return;
+  function resetAnswerUi() {
+    var els = state.optEls || [];
+    for (var j = 0; j < els.length; j++) {
+      els[j].disabled = false;
+      els[j].classList.remove('is-selected', 'is-correct', 'is-wrong', 'is-muted');
+      els[j].setAttribute('aria-pressed', 'false');
+    }
+    if (state.inputMode === 'multiple') {
+      state.selected = [];
+      if (state.multiSubmitEl) state.multiSubmitEl.disabled = true;
+    } else if (state.inputMode === 'numeric') {
+      state.selected = state.numericInputEl ? state.numericInputEl.value : null;
+      if (state.numericInputEl) state.numericInputEl.disabled = false;
+      if (state.numericSubmitEl) state.numericSubmitEl.disabled = !String(state.selected || '').trim();
+    } else {
+      state.selected = null;
+    }
+  }
+
+  function toggleOption(idx) {
+    if (!state.current || state.feedback || state.answerBusy || state.inputMode !== 'multiple') return;
     var currentOptions = Array.isArray(state.current.options) ? state.current.options : [];
     if (idx < 0 || idx >= currentOptions.length) return;
+    var selected = Array.isArray(state.selected) ? state.selected.slice() : [];
+    var at = selected.indexOf(idx);
+    if (at >= 0) selected.splice(at, 1); else selected.push(idx);
+    selected.sort(function (a, b) { return a - b; });
+    state.selected = selected;
+    var els = state.optEls || [];
+    for (var i = 0; i < els.length; i++) {
+      var on = selected.indexOf(i) >= 0;
+      els[i].classList.toggle('is-selected', on);
+      els[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (state.multiSubmitEl) state.multiSubmitEl.disabled = selected.length < 1;
+  }
+
+  function submitNumeric() {
+    if (!state.current || state.feedback || state.answerBusy || state.inputMode !== 'numeric') return;
+    var input = state.numericInputEl;
+    var raw = input ? String(input.value || '').trim() : '';
+    if (!raw) {
+      var oldEmpty = document.getElementById('prepAnswerError');
+      if (oldEmpty && oldEmpty.parentNode) oldEmpty.parentNode.removeChild(oldEmpty);
+      var peEmpty = mk('p', 'prep-inline-error', 'Type a numeric answer first.');
+      peEmpty.id = 'prepAnswerError';
+      if (state.qmainEl || state.qcard) (state.qmainEl || state.qcard).appendChild(peEmpty);
+      return;
+    }
+    var value = Number(raw);
+    if (!isFinite(value)) {
+      var oldBad = document.getElementById('prepAnswerError');
+      if (oldBad && oldBad.parentNode) oldBad.parentNode.removeChild(oldBad);
+      var peBad = mk('p', 'prep-inline-error', 'Enter a valid number.');
+      peBad.id = 'prepAnswerError';
+      if (state.qmainEl || state.qcard) (state.qmainEl || state.qcard).appendChild(peBad);
+      return;
+    }
+    submitAnswer(value);
+  }
+
+  function selectOption(idx) {
+    if (!state.current || state.feedback || state.answerBusy) return;
+    if (state.inputMode === 'multiple') { toggleOption(idx); return; }
+    if (state.inputMode === 'numeric') return;
+    var currentOptions = Array.isArray(state.current.options) ? state.current.options : [];
+    if (idx < 0 || idx >= currentOptions.length) return;
+    submitAnswer(idx);
+  }
+
+  function submitAnswer(choice) {
+    if (!state.current || state.feedback || state.answerBusy) return;
     state.answerBusy = true;
-    state.selected = idx;
+    state.selected = choice;
     var els = state.optEls || [];
     for (var i = 0; i < els.length; i++) {
       els[i].disabled = true;
-      els[i].classList.toggle('is-selected', i === idx);
+      if (state.inputMode === 'single') els[i].classList.toggle('is-selected', i === choice);
+    }
+    if (state.inputMode === 'multiple' && state.multiSubmitEl) state.multiSubmitEl.disabled = true;
+    if (state.inputMode === 'numeric') {
+      if (state.numericInputEl) state.numericInputEl.disabled = true;
+      if (state.numericSubmitEl) state.numericSubmitEl.disabled = true;
     }
     if (!state.checkingEl && (state.qmainEl || state.qcard)) {
       state.checkingEl = mk('div', 'prep-checking', 'Checking…');
@@ -2014,17 +2138,16 @@
     var sessionId = state.session.id;
     var elapsed = Math.max(0, Date.now() - state.shownAt);
     api('/sessions/' + encodeURIComponent(sessionId) + '/answer', {
-      method: 'POST', body: { ord: ord, choice: idx, elapsed_ms: elapsed }
+      method: 'POST', body: { ord: ord, choice: choice, elapsed_ms: elapsed }
     }).then(function (res) {
       if (!state.roomOpen || !state.current || state.current.ord !== ord) return;
       state.answerBusy = false;
       removeChecking();
       if (!res.ok) {
-        state.selected = null;
-        for (var j = 0; j < els.length; j++) { els[j].disabled = false; els[j].classList.remove('is-selected'); }
+        resetAnswerUi();
         var oldErr = document.getElementById('prepAnswerError');
         if (oldErr && oldErr.parentNode) oldErr.parentNode.removeChild(oldErr);
-        var pe = mk('p', 'prep-inline-error', apiError(res, 'Could not save your answer. Tap an option to try again.'));
+        var pe = mk('p', 'prep-inline-error', apiError(res, 'Could not save your answer. Try again.'));
         pe.id = 'prepAnswerError';
         if (state.qmainEl || state.qcard) (state.qmainEl || state.qcard).appendChild(pe);
         return;
@@ -2036,20 +2159,30 @@
     });
   }
 
+  function formatNumericValue(value) {
+    var n = Number(value);
+    if (!isFinite(n)) return String(value === null || value === undefined ? '' : value);
+    if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
+    return String(n);
+  }
+
   function applyFeedback(data) {
     notifyCoachContext();
     if (state.roomEls && state.roomEls.stage) state.roomEls.stage.classList.add('is-feedback');
     if (state.qcard) state.qcard.classList.add('has-feedback');
+    var kind = data.input_mode || (data.format === 'multi_select' ? 'multiple' : (data.format === 'numerical_entry' ? 'numeric' : 'single'));
+    var correctIndices = Array.isArray(data.correct_indices) ? data.correct_indices.slice() : (data.correct_index !== null && data.correct_index !== undefined ? [data.correct_index] : []);
+    var chosenIndices = Array.isArray(data.chosen_indices) ? data.chosen_indices.slice() : (data.chosen_index !== null && data.chosen_index !== undefined ? [data.chosen_index] : []);
     var els = state.optEls || [];
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
       el.disabled = true;
       el.classList.remove('is-selected');
       var mark = el.querySelector('.prep-opt-mark');
-      if (i === data.correct_index) {
+      if (correctIndices.indexOf(i) >= 0) {
         el.classList.add('is-correct');
         if (mark) mark.textContent = '✓ Correct answer';
-      } else if (i === data.chosen_index) {
+      } else if (chosenIndices.indexOf(i) >= 0 && !data.correct) {
         el.classList.add('is-wrong');
         if (mark) mark.textContent = '✗ Your answer';
       } else {
@@ -2057,6 +2190,9 @@
         if (mark) mark.textContent = '';
       }
     }
+    if (state.multiSubmitEl) state.multiSubmitEl.disabled = true;
+    if (state.numericInputEl) state.numericInputEl.disabled = true;
+    if (state.numericSubmitEl) state.numericSubmitEl.disabled = true;
     if (state.answerHintEl && state.answerHintEl.parentNode) state.answerHintEl.parentNode.removeChild(state.answerHintEl);
     state.answerHintEl = null;
     var explanation = data.explanation || {};
@@ -2064,6 +2200,19 @@
     fb.id = 'prepFeedback';
     var head = mk('div', 'prep-feedback-head');
     var letter = LETTERS[data.correct_index] || '?';
+    var correctSummary;
+    if (kind === 'numeric') {
+      correctSummary = formatNumericValue(data.correct_value);
+    } else if (kind === 'multiple') {
+      correctSummary = correctIndices.map(function (idx) { return LETTERS[idx] || '?'; }).join(', ');
+    } else {
+      correctSummary = letter;
+    }
+    var verdictText = data.correct ? '✓ Correct' : (
+      kind === 'multiple'
+        ? ('✗ Not quite. The correct answers are ' + correctSummary + '.')
+        : ('✗ Not quite. The correct answer is ' + correctSummary + '.')
+    );
     var top = mk('div', 'prep-feedback-top');
     var stamp = mk('span', 'prep-feedback-stamp', '');
     stamp.setAttribute('aria-hidden', 'true');
@@ -2073,7 +2222,7 @@
     top.appendChild(stamp);
     var verdict = mk('div', 'prep-feedback-verdict');
     verdict.appendChild(mk('span', 'prep-feedback-kicker', 'Answer notes'));
-    verdict.appendChild(mk('p', 'prep-feedback-result', data.correct ? '✓ Correct' : ('✗ Not quite. The correct answer is ' + letter + '.')));
+    verdict.appendChild(mk('p', 'prep-feedback-result', verdictText));
     top.appendChild(verdict);
     head.appendChild(top);
     if (explanation.core) head.appendChild(mk('p', 'prep-feedback-core', explanation.core));
@@ -2084,7 +2233,7 @@
       for (var n = 0; n < notes.length && n < 5; n++) {
         var note = notes[n];
         if (!note) continue;
-        var liCls = n === data.correct_index ? 'is-correct' : (n === data.chosen_index && !data.correct ? 'is-wrong' : '');
+        var liCls = correctIndices.indexOf(n) >= 0 ? 'is-correct' : (chosenIndices.indexOf(n) >= 0 && !data.correct ? 'is-wrong' : '');
         var li = mk('li', liCls);
         li.appendChild(mk('b', '', LETTERS[n] || '?'));
         li.appendChild(mk('span', '', note));
@@ -2130,7 +2279,11 @@
     var host = state.qasideEl || state.qcard;
     if (host) host.appendChild(fb);
     state.roomEls.endBtn.style.display = '';
-    announce((data.correct ? 'Correct. ' : ('Not quite. The correct answer is ' + letter + '. ')) + (explanation.core || ''));
+    var announceLead = data.correct ? 'Correct. ' : (
+      kind === 'multiple' ? ('Not quite. The correct answers are ' + correctSummary + '. ')
+      : ('Not quite. The correct answer is ' + correctSummary + '. ')
+    );
+    announce(announceLead + (explanation.core || ''));
     try { nextBtn.focus({ preventScroll: true }); } catch (e) { try { nextBtn.focus(); } catch (err) {} }
     var sideBySide = false;
     if (state.qmainEl && state.qasideEl) {
@@ -2551,10 +2704,19 @@
     if (state.current && !state.feedback && !state.roomLoading) {
       var map = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, 'a': 0, 'b': 1, 'c': 2, 'd': 3, 'e': 4 };
       var k = String(e.key || '').toLowerCase();
-      if (map[k] !== undefined) {
+      var mode = state.inputMode || 'single';
+      if (mode === 'multiple' && e.key === 'Enter') {
+        if (state.selected && state.selected.length) {
+          e.preventDefault(); e.stopPropagation();
+          if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+          submitAnswer(state.selected.slice().sort(function (a, b) { return a - b; }));
+        }
+        return;
+      }
+      if (mode !== 'numeric' && map[k] !== undefined) {
         e.preventDefault(); e.stopPropagation();
         if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-        selectOption(map[k]);
+        if (mode === 'multiple') toggleOption(map[k]); else selectOption(map[k]);
         return;
       }
     }
@@ -2577,7 +2739,8 @@
         passage: !!state.current.passage, item_id: state.current.item_id } : null,
       queueLength: state.queue.length,
       feedback: state.feedback ? { correct: state.feedback.correct, correct_index: state.feedback.correct_index,
-        chosen_index: state.feedback.chosen_index, citation: state.feedback.citation } : null,
+        chosen_index: state.feedback.chosen_index, format: state.feedback.format,
+        input_mode: state.feedback.input_mode, citation: state.feedback.citation } : null,
       exhausted: !!state.exhaustedInfo,
       summary: state.summary ? { answered: state.summary.answered, correct: state.summary.correct,
         accuracy: state.summary.accuracy } : null,

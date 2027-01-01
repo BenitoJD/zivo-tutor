@@ -23,6 +23,7 @@ from datetime import date
 from typing import Any, Dict, List, Optional, Tuple
 
 import blog_site
+import mcq_formats
 import mcq_public
 from blog_site import _head, _organization_nodes, _site_footer, _site_header, _wrap_title, esc
 
@@ -140,12 +141,32 @@ def _question_seo_title(item: Dict[str, Any]) -> str:
     return cut.rstrip(" ,.;:?") + "..." + suffix
 
 
-def _question_description(item: Dict[str, Any]) -> str:
+def _item_format(item: Dict[str, Any]) -> str:
+    return str(item.get("format") or item.get("question_format") or "single_best").strip().lower() or "single_best"
+
+
+def _item_answer_indices(item: Dict[str, Any]) -> List[int]:
     options = item.get("options") or []
-    answer_idx = int(item.get("answer_idx") if item.get("answer_idx") is not None else 0)
-    answer = _option_for_text(options[answer_idx]) if 0 <= answer_idx < len(options) else ""
+    return [idx for idx in mcq_formats.answer_indices(item.get("answer")) if 0 <= idx < len(options)]
+
+
+def _item_answer_summary(item: Dict[str, Any]) -> str:
+    return mcq_formats.answer_text(_item_format(item), item.get("answer"), item.get("options") or [])
+
+
+def _excerpt_answer(item: Dict[str, Any]) -> str:
+    fmt = _item_format(item)
+    if mcq_formats.answer_kind(fmt) == "numeric":
+        return mcq_formats.answer_text(fmt, item.get("answer"), [])
+    options = item.get("options") or []
+    texts = [str(o) for o in options]
+    return mcq_formats.answer_text(fmt, item.get("answer"), texts)
+
+
+def _question_description(item: Dict[str, Any]) -> str:
+    answer = _excerpt_answer(item)
     core = _plain((item.get("explanation") or {}).get("core") or "")
-    raw = "Answer: %s - %s. %s" % (LETTERS[answer_idx] if 0 <= answer_idx < len(LETTERS) else "?", answer, core)
+    raw = "Answer: %s. %s" % (answer, core)
     return _trim_words(raw, 158)
 
 
@@ -320,25 +341,27 @@ def _jsonld_question(item: Dict[str, Any], catalog: Dict[str, Any]) -> Dict[str,
     core = _plain(explanation.get("core") or "")
     takeaway = _plain(explanation.get("takeaway") or "")
     notes = explanation.get("option_notes") if isinstance(explanation.get("option_notes"), list) else []
-    answer_idx = int(item.get("answer_idx") or 0)
+    fmt = _item_format(item)
+    kind = mcq_formats.answer_kind(fmt)
     options = item.get("options") or []
-    answer_option = _option_for_text(options[answer_idx]) if 0 <= answer_idx < len(options) else ""
-    letter = LETTERS[answer_idx] if 0 <= answer_idx < len(LETTERS) else "?"
-    accepted_text = _plain("%s. %s. %s %s" % (letter, answer_option, core, takeaway))
+    correct_indices = set(_item_answer_indices(item))
+    answer_label = _item_answer_summary(item)
+    accepted_text = _plain("%s. %s. %s" % (answer_label, core, takeaway))
     question_text = title
     payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
     if payload.get("code"):
         question_text = title + "\n\n" + _clean_lines(payload.get("code"))
     suggested = []
-    for i, option in enumerate(options[:5]):
-        if i == answer_idx:
-            continue
-        note = notes[i] if i < len(notes) else ""
-        note_text = _strip_note_label(note, False)
-        suggested.append({
-            "@type": "Answer",
-            "text": _plain("%s. %s. %s" % (LETTERS[i], _option_for_text(option), note_text)),
-        })
+    if kind != "numeric":
+        for i, option in enumerate(options[:5]):
+            if i in correct_indices:
+                continue
+            note = notes[i] if i < len(notes) else ""
+            note_text = _strip_note_label(note, False)
+            suggested.append({
+                "@type": "Answer",
+                "text": _plain("%s. %s. %s" % (LETTERS[i], _option_for_text(option), note_text)),
+            })
     keywords = ", ".join(dict.fromkeys([
         "%s MCQ" % item["topic_title"],
         "%s multiple choice questions" % item["topic_title"],
@@ -434,7 +457,10 @@ def _jsonld_question(item: Dict[str, Any], catalog: Dict[str, Any]) -> Dict[str,
                 "name": title,
                 "description": description,
                 "educationalLevel": item.get("difficulty") or "medium",
-                "learningResourceType": "Multiple-choice question",
+                "learningResourceType": (
+                    "Multiple-select question" if kind == "multi"
+                    else ("Numerical-entry question" if kind == "numeric" else "Multiple-choice question")
+                ),
                 "about": {"@type": "Thing", "name": item["topic_title"]},
                 "isAccessibleForFree": True,
                 "inLanguage": "en",
@@ -663,7 +689,7 @@ def _related_cards(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         cover = "../%s/cover.svg" % q["slug"]
         excerpt = _trim_words(
             "Answer: %s. %s" % (
-                _option_for_text((q.get("options") or [""])[int(q.get("answer_idx") or 0)]),
+                _excerpt_answer(q),
                 _plain((q.get("explanation") or {}).get("core") or "")),
             150)
         cards.append("""        <article class="blog-card">
@@ -1018,10 +1044,29 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
     takeaway = _plain(explanation.get("takeaway") or "")
     notes = explanation.get("option_notes") if isinstance(explanation.get("option_notes"), list) else []
     options = item.get("options") or []
-    answer_idx = int(item.get("answer_idx") if item.get("answer_idx") is not None else 0)
-    answer_letter = LETTERS[answer_idx] if 0 <= answer_idx < len(LETTERS) else "?"
-    answer_option = options[answer_idx] if 0 <= answer_idx < len(options) else ""
-    answer_plain = _option_for_text(answer_option)
+    fmt = _item_format(item)
+    kind = mcq_formats.answer_kind(fmt)
+    correct_indices = _item_answer_indices(item)
+    correct_set = set(correct_indices)
+    answer_summary = _item_answer_summary(item)
+    if kind == "single":
+        answer_idx = correct_indices[0] if correct_indices else 0
+        answer_letter = LETTERS[answer_idx] if 0 <= answer_idx < len(LETTERS) else "?"
+        answer_option = options[answer_idx] if 0 <= answer_idx < len(options) else ""
+        answer_plain = _option_for_text(answer_option)
+    elif kind == "multi":
+        answer_letter = ", ".join(
+            LETTERS[idx] for idx in correct_indices if 0 <= idx < len(LETTERS)
+        ) or "?"
+        answer_option = "; ".join(
+            _option_for_text(options[idx]) for idx in correct_indices if 0 <= idx < len(options)
+        )
+        answer_plain = answer_summary
+    else:
+        pair = mcq_formats.numeric_answer(item.get("answer")) or (0.0, 0.0)
+        answer_letter = mcq_formats.format_numeric(pair[0])
+        answer_option = answer_summary
+        answer_plain = answer_summary
     payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
     cover_url = SITE + item["cover_path"]
     date_iso, date_day, date_display = _item_dates(item)
@@ -1059,32 +1104,75 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
 
     options_html = []
     for i, option in enumerate(options[:5]):
-        is_correct = i == answer_idx
+        is_correct = i in correct_set
         options_html.append(
-            '<button type="button" class="mcq-option" data-index="%d" data-correct="%s">'
+            '<button type="button" class="mcq-option" data-index="%d" data-correct="%s" aria-pressed="false">'
             '<span class="mcq-option-letter" aria-hidden="true">%s</span>'
             '<span class="mcq-option-text">%s</span></button>'
             % (i, "true" if is_correct else "false", LETTERS[i], esc(_clean_lines(option)))
         )
-    quiz_html = """      <section class="mcq-quiz-card" id="quiz" data-mcq="%s" data-answer="%d" data-correct-letter="%s" data-correct-text="%s" data-core="%s" aria-labelledby="quiz-title">
+    if kind == "multi":
+        quiz_attrs = (
+            'data-answer-kind="multi" data-correct-indices="[%s]" data-correct-letter="%s" '
+            'data-correct-text="%s" data-core="%s"'
+            % (",".join(str(i) for i in correct_indices), esc(answer_letter),
+               esc(answer_plain), esc(core))
+        )
+        quiz_meta = "Select all correct options"
+        quiz_hint = "Select one or more options, then check your answer. The full explanation is below too."
+        quiz_controls = (
+            '<div class="mcq-quiz-actions">'
+            '<button type="button" class="mcq-check-btn" data-mcq-check>Check answer</button>'
+            '</div>'
+        )
+    elif kind == "numeric":
+        value, tolerance = mcq_formats.numeric_answer(item.get("answer")) or (0.0, 0.0)
+        quiz_attrs = (
+            'data-answer-kind="numeric" data-correct-value="%s" data-tolerance="%s" '
+            'data-correct-letter="%s" data-correct-text="%s" data-core="%s"'
+            % (esc(mcq_formats.format_numeric(value)), esc(mcq_formats.format_numeric(tolerance)),
+               esc(answer_letter), esc(answer_plain), esc(core))
+        )
+        quiz_meta = "Type your numeric answer"
+        quiz_hint = "Type your answer, then check. The full explanation is below too."
+        quiz_controls = (
+            '<div class="mcq-numeric-wrap">'
+            '<label class="mcq-numeric-label" for="mcqNumericInput">Your answer</label>'
+            '<input id="mcqNumericInput" class="mcq-numeric-input" type="number" step="any" '
+            'inputmode="decimal" autocomplete="off" data-mcq-numeric>'
+            '<button type="button" class="mcq-check-btn" data-mcq-check>Check answer</button>'
+            '</div>'
+        )
+    else:
+        quiz_attrs = (
+            'data-answer-kind="single" data-answer="%d" data-correct-letter="%s" '
+            'data-correct-text="%s" data-core="%s"'
+            % (answer_idx, esc(answer_letter), esc(answer_plain), esc(core))
+        )
+        quiz_meta = "Choose one answer"
+        quiz_hint = "Pick an option to check your answer. The full explanation is below too."
+        quiz_controls = ""
+    quiz_html = """      <section class="mcq-quiz-card" id="quiz" data-mcq="%s" %s aria-labelledby="quiz-title">
         <div class="mcq-quiz-head">
           <p class="kicker" id="quiz-title">Test yourself</p>
-          <span class="mcq-quiz-meta">Choose one answer</span>
+          <span class="mcq-quiz-meta">%s</span>
         </div>
         <p class="mcq-quiz-stem">%s</p>
 %s
         <div class="mcq-options" role="group" aria-label="Answer options">
           %s
         </div>
-        <p class="mcq-quiz-hint">Pick an option to check your answer. The full explanation is below too.</p>
+%s
+        <p class="mcq-quiz-hint">%s</p>
         <div class="mcq-quiz-feedback" role="status" aria-live="polite" hidden></div>
       </section>""" % (
-        esc(item["slug"]), answer_idx, esc(answer_letter), esc(answer_plain), esc(core),
-        esc(title), code_html, "\n          ".join(options_html))
+        esc(item["slug"]), quiz_attrs, esc(quiz_meta),
+        esc(title), code_html, "\n          ".join(options_html),
+        quiz_controls, esc(quiz_hint))
 
     option_rows = []
     for i, option in enumerate(options[:5]):
-        is_correct = i == answer_idx
+        is_correct = i in correct_set
         label, note_text = _note_parts(notes[i] if i < len(notes) else "", is_correct)
         badge = "Correct answer" if is_correct else "Not the answer"
         option_rows.append(
@@ -1109,7 +1197,7 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         difficulty, cognitive, item["topic_title"], scope, skill))
     wrong_notes = []
     for i, option in enumerate(options[:5]):
-        if i == answer_idx:
+        if i in correct_set:
             continue
         if i < len(notes):
             wrong_notes.append((i, _strip_note_label(notes[i], False)))
@@ -1126,12 +1214,38 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
                         *[str(n) for n in notes], *[str(o) for o in options])
     read_min = max(1, round(words / 180))
 
-    hero_answer = (
-        '<div class="answer blog-answer">'
-        '<p class="answer-label">The short answer</p>'
-        '<p>The correct answer is <strong>%s - <span class="mcq-answer-option">%s</span></strong>. %s</p>'
-        '</div>'
-    ) % (answer_letter, esc(_clean_lines(answer_option)), esc(core))
+    if kind == "single":
+        hero_answer = (
+            '<div class="answer blog-answer">'
+            '<p class="answer-label">The short answer</p>'
+            '<p>The correct answer is <strong>%s - <span class="mcq-answer-option">%s</span></strong>. %s</p>'
+            '</div>'
+        ) % (answer_letter, esc(_clean_lines(answer_option)), esc(core))
+        why_heading = "Why %s is the correct answer" % answer_letter
+    elif kind == "multi":
+        hero_answer = (
+            '<div class="answer blog-answer">'
+            '<p class="answer-label">The short answer</p>'
+            '<p>The correct answers are <strong>%s - <span class="mcq-answer-option">%s</span></strong>. %s</p>'
+            '</div>'
+        ) % (esc(answer_letter), esc(_clean_lines(answer_option)), esc(core))
+        why_heading = "Why %s are the correct answers" % answer_letter
+    else:
+        hero_answer = (
+            '<div class="answer blog-answer">'
+            '<p class="answer-label">The short answer</p>'
+            '<p>The correct answer is <strong><span class="mcq-answer-option">%s</span></strong>. %s</p>'
+            '</div>'
+        ) % (esc(answer_summary), esc(core))
+        why_heading = "Why %s is the correct answer" % answer_summary
+    option_section_html = ""
+    if option_rows:
+        option_section_html = (
+            '          <h2 id="option-by-option">Option by option</h2>\n'
+            '          <ul class="mcq-option-list">\n'
+            '            %s\n'
+            '          </ul>'
+        ) % "\n            ".join(option_rows)
 
     meta_line = (
         '<p class="blog-meta"><a class="blog-chip" href="%s">%s</a> '
@@ -1170,13 +1284,10 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
 %s
 %s
         <div class="blog-prose mcq-prose">
-          <h2 id="why-this-is-correct">Why %s is the correct answer</h2>
+          <h2 id="why-this-is-correct">%s</h2>
           <p>%s</p>
 
-          <h2 id="option-by-option">Option by option</h2>
-          <ul class="mcq-option-list">
-            %s
-          </ul>
+%s
 
           <h2 id="how-this-question-works">How this question works</h2>
           <p>%s</p>
@@ -1208,8 +1319,8 @@ def _render_question_page(item: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         esc(title), esc(item["topic_title"]), esc(core),
         passage_html,
         quiz_html,
-        esc(answer_letter), esc(core),
-        "\n            ".join(option_rows),
+        esc(why_heading), esc(core),
+        option_section_html,
         esc(how_para1), esc(approach),
         ('<p class="mcq-trap">%s</p>' % esc(trap_para)) if trap_para else "",
         esc(takeaway or "Review the rule in the explanation above and try to state it in your own words."),
@@ -1249,7 +1360,7 @@ def _render_topic_page(topic: Dict[str, Any], catalog: Dict[str, Any]) -> str:
         href = "../../%s/" % q["slug"]
         cover = "../../%s/cover.svg" % q["slug"]
         excerpt = _trim_words("Answer: %s. %s" % (
-            _option_for_text((q.get("options") or [""])[int(q.get("answer_idx") or 0)]),
+            _excerpt_answer(q),
             _plain((q.get("explanation") or {}).get("core") or "")), 155)
         cards.append("""        <article class="blog-card">
           <a class="blog-card-link" href="%s">
@@ -1502,9 +1613,8 @@ def update_llms_txt(site_dir: Path, catalog: Dict[str, Any]) -> bool:
     if catalog.get("live_topics"):
         lines.append("")
     for item in catalog.get("items") or []:
-        quick = _plain("Answer: %s - %s. %s" % (
-            LETTERS[int(item.get("answer_idx") or 0)] if 0 <= int(item.get("answer_idx") or 0) < len(LETTERS) else "?",
-            _option_for_text((item.get("options") or [""])[int(item.get("answer_idx") or 0)]),
+        quick = _plain("Answer: %s. %s" % (
+            _excerpt_answer(item),
             _plain((item.get("explanation") or {}).get("core") or "")))
         lines.append("- [%s](%s): %s" % (_plain(item["stem"]).replace("|", "/"), SITE + item["path"], quick.replace("|", "/")))
     docs = mcq_public.source_docs()
