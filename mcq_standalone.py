@@ -22,10 +22,19 @@ _SCORING_PAIR_RE = re.compile(
 )
 _SCORING_MARKS_RE = re.compile(
     r"(?:\(\s*" + _NUMBER_TOKEN + r"\s*marks?(?:\s+each)?\s*\)"
-    r"|\[\s*" + _NUMBER_TOKEN + r"\s*marks?(?:\s+each)?\s*\])",
+    r"|\[\s*" + _NUMBER_TOKEN + r"\s*marks?(?:\s+each)?\s*\]"
+    r"|\(\s*\+\s*" + _NUMBER_TOKEN + r"\s*marks?\s*\))",
     re.I,
 )
+_SCORING_PAREN_RE = re.compile(
+    r"\(\s*\+\s*" + _NUMBER_TOKEN + r"\s*\)"
+)
 _SCORING_LABEL_RE = re.compile(r"\bmarks?\s*[:\-]\s*" + _NUMBER_TOKEN + r"\b", re.I)
+_EXAM_METADATA_RE = re.compile(
+    r"\b(?:Question\s*(?:Number|Id|Type)|Option\s+Shuffling|"
+    r"Is\s+Question\s+Mandatory|Correct\s+Wrong\s+Options)\s*[:：]",
+    re.I,
+)
 _OPTION_MARKER_RE = re.compile(
     r"(?<![A-Za-z0-9])(?:\(([a-eA-E])\)|([a-eA-E])[.)])(?=[ \t]+\S)"
 )
@@ -49,6 +58,7 @@ def strip_scoring_annotations(text: Any) -> str:
         return raw
     cleaned = _SCORING_PAIR_RE.sub(" ", raw)
     cleaned = _SCORING_MARKS_RE.sub(" ", cleaned)
+    cleaned = _SCORING_PAREN_RE.sub(" ", cleaned)
     cleaned = _SCORING_LABEL_RE.sub(" ", cleaned)
     cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
     cleaned = re.sub(r"[ \t]+([,.;:!?])", r"\1", cleaned)
@@ -111,8 +121,10 @@ def text_artifact_issue(text: Any, *, role: str = "stem") -> Optional[str]:
     if not raw.strip():
         return None
     if (_SCORING_PAIR_RE.search(raw) or _SCORING_MARKS_RE.search(raw)
-            or _SCORING_LABEL_RE.search(raw)):
+            or _SCORING_PAREN_RE.search(raw) or _SCORING_LABEL_RE.search(raw)):
         return "scoring_artifact"
+    if _EXAM_METADATA_RE.search(raw):
+        return "exam_metadata_artifact"
     if str(role or "stem").strip().lower() == "option" and _has_embedded_option_labels(raw):
         return "embedded_options"
     return None

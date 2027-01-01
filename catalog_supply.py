@@ -32,6 +32,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import flags
 import history_db
 import mcq_coverage
+import mcq_eval
 import mcq_formats
 import mcq_jobs
 import mcq_standalone
@@ -898,41 +899,227 @@ def _content_tokens(text: Any) -> set:
     return {w for w in words if len(w) >= 2}
 
 
-def _explanation_for_catalog(core: str, options: Sequence[str], answer: Any) -> Dict[str, Any]:
+_EXPLANATION_WORD_RE = re.compile(r"[A-Za-z0-9]+")
+_EXPLANATION_STOPWORDS = frozenset((
+    "the", "a", "an", "and", "or", "but", "for", "nor", "so", "yet", "of", "to",
+    "in", "on", "at", "by", "as", "is", "are", "was", "were", "be", "been",
+    "being", "that", "this", "these", "those", "it", "its", "they", "them",
+    "their", "there", "which", "what", "when", "where", "how", "who", "whom",
+    "whose", "with", "from", "into", "onto", "over", "under", "about", "above",
+    "below", "between", "during", "through", "before", "after", "than", "then",
+    "not", "no", "yes", "only", "just", "also", "too", "even", "very", "more",
+    "most", "some", "such", "any", "all", "each", "both", "either", "neither",
+    "can", "could", "may", "might", "will", "would", "shall", "should", "do",
+    "does", "did", "has", "have", "had", "having", "if", "because", "since",
+    "while", "whereas", "option", "options", "choice", "choices", "answer",
+    "correct", "incorrect", "statement", "statements", "following",
+))
+_EXPLANATION_FRAGMENT_RE = re.compile(
+    r"^(?:and|but|or|while|whereas|yet|so|as|which|who|whom|whose|where|when|"
+    r"that|because|if|unless|although|though|after|before|during|until|since|"
+    r"nor|then|than)\b",
+    re.I,
+)
+
+
+def _explanation_stem(word: str) -> str:
+    value = str(word or "").casefold()
+    for _pass in range(2):
+        if len(value) <= 4:
+            break
+        before = value
+        if value.endswith("ies") and len(value) > 5:
+            value = value[:-3] + "y"
+        elif value.endswith("ing") and len(value) > 5:
+            value = value[:-3]
+        elif value.endswith("ed") and len(value) > 4:
+            value = value[:-2]
+        elif value.endswith("ion") and len(value) > 5:
+            value = value[:-3]
+        elif value.endswith("es") and len(value) > 4:
+            value = value[:-2]
+        elif value.endswith("s") and not value.endswith(("ss", "us", "is")) and len(value) > 3:
+            value = value[:-1]
+        if len(value) > 4 and value.endswith("e"):
+            value = value[:-1]
+        if value == before:
+            break
+    return value
+
+
+_EXPLANATION_NUMBER_WORDS = {
+    "zero": "0", "one": "1", "two": "2", "three": "3", "four": "4",
+    "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9",
+    "ten": "10", "eleven": "11", "twelve": "12", "thirteen": "13",
+    "fourteen": "14", "fifteen": "15", "sixteen": "16", "seventeen": "17",
+    "eighteen": "18", "nineteen": "19", "twenty": "20", "thirty": "30",
+    "forty": "40", "fifty": "50", "sixty": "60", "seventy": "70",
+    "eighty": "80", "ninety": "90", "hundred": "100",
+}
+
+
+def _explanation_token(value: str) -> set:
+    low = str(value or "").casefold()
+    out = {_explanation_stem(low)}
+    mapped = _EXPLANATION_NUMBER_WORDS.get(low)
+    if mapped:
+        out.add(mapped)
+    return out
+
+
+def _explanation_raw_tokens(text: Any) -> set:
+    out: set = set()
+    for word in _EXPLANATION_WORD_RE.findall(str(text or "")):
+        out |= _explanation_token(word)
+    return out
+
+
+def _explanation_tokens(text: Any) -> set:
+    out: set = set()
+    for word in _EXPLANATION_WORD_RE.findall(str(text or "")):
+        low = word.casefold()
+        if low in _EXPLANATION_STOPWORDS and not (len(word) > 1 and word.isupper()):
+            continue
+        out |= _explanation_token(word)
+    return out
+
+
+def _explanation_option_tokens(text: Any) -> set:
+    out: set = set()
+    for word in _EXPLANATION_WORD_RE.findall(str(text or "")):
+        low = word.casefold()
+        if low in _EXPLANATION_STOPWORDS and not (len(word) > 1 and word.isupper()):
+            continue
+        out |= _explanation_token(word)
+    if out:
+        return out
+    return _explanation_raw_tokens(text)
+
+
+def _explanation_fragment(text: Any) -> bool:
+    raw = str(text or "").strip()
+    if not raw:
+        return True
+    word = raw.split()[0]
+    if word.isupper() and len(word) > 1:
+        return False
+    return bool(_EXPLANATION_FRAGMENT_RE.match(raw))
+
+
+def _explanation_capitalize(part: str) -> str:
+    value = str(part or "").strip(" ,;:")
+    if not value:
+        return value
+    if value[0].islower():
+        value = value[0].upper() + value[1:]
+    if not re.search(r"[.!?]$", value):
+        value += "."
+    return _narrow(value, 280)
+
+
+def _explanation_candidates(core: str) -> List[str]:
+    candidates: List[str] = []
+
+    def add(part: str) -> None:
+        value = _explanation_capitalize(part)
+        if value and len(_explanation_tokens(value)) >= 2:
+            candidates.append(value)
+
+    for sentence in re.split(r"(?<=[.!?])\s+", core):
+        sentence = sentence.strip()
+        if not sentence:
+            continue
+        add(sentence)
+        for semi in re.split(r";\s+", sentence):
+            semi = re.sub(r"^(?:and|but|or)\s+", "", semi.strip(), flags=re.I)
+            if not semi:
+                continue
+            if semi != sentence:
+                add(semi)
+            for piece in re.split(r",\s+(?:and|but|while|whereas|yet|so)\s+", semi, flags=re.I):
+                piece = re.sub(r"^(?:and|but|or)\s+", "", piece.strip(), flags=re.I)
+                if piece and piece != semi:
+                    add(piece)
+            for part in re.split(r",\s+", semi):
+                part = re.sub(r"^(?:and|but|or)\s+", "", part.strip(), flags=re.I)
+                if not part or _explanation_fragment(part):
+                    continue
+                if len(_explanation_tokens(part)) >= 2:
+                    add(part)
+    seen: set = set()
+    out: List[str] = []
+    for candidate in candidates:
+        key = re.sub(r"\W+", " ", candidate.casefold()).strip()
+        if key and key not in seen:
+            seen.add(key)
+            out.append(candidate)
+    return out
+
+
+def _explanation_note_ok(note: str, option: str, correct: bool) -> bool:
+    return mcq_eval.option_note_issue(note, option, correct=correct) is None
+
+
+def _explanation_for_catalog(core: str, options: Sequence[str], answer: Any,
+                             fmt: str = "single_best") -> Dict[str, Any]:
     clean_core = _narrow(mcq_standalone.strip_source_attribution(_narrow(core, 1000)), 1000)
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_core) if s.strip()]
-    units = [u.strip() for u in re.split(
-        r"(?<=[.!?])\s+|;\s+|,\s+(?=(?:while|whereas|but|and)\b)", clean_core,
-    ) if u.strip()]
-    if isinstance(answer, dict) or not options:
-        takeaway = _narrow(sentences[-1] if sentences else clean_core, 240)
+    takeaway = _narrow(sentences[0] if sentences else clean_core, 240)
+    kind = mcq_formats.answer_kind(fmt)
+    if (kind == "numeric" or not options
+            or fmt in getattr(mcq_eval, "FIXED_ORDER_FORMATS", frozenset())):
         return {"core": clean_core, "option_notes": [], "takeaway": takeaway}
     correct_indices = set(mcq_formats.answer_indices(answer))
-    notes: List[str] = []
-    for idx, option in enumerate(options):
-        opt_tokens = _content_tokens(option)
-        best_unit = ""
-        best_overlap = 0
-        for unit in units:
-            overlap = len(opt_tokens & _content_tokens(unit))
-            if overlap > best_overlap:
-                best_overlap = overlap
-                best_unit = unit
-        if idx in correct_indices:
-            if best_unit and best_overlap >= 1:
-                if not re.match(r"^correct\b", best_unit, re.I):
-                    best_unit = "Correct - " + best_unit
-                notes.append(_narrow(best_unit, 280))
-            else:
-                notes.append("")
+    option_texts = [str(o) for o in options]
+    option_filtered = [_explanation_tokens(o) for o in option_texts]
+    option_tokens = [
+        option_filtered[idx] or _explanation_raw_tokens(option_texts[idx])
+        for idx in range(len(option_texts))
+    ]
+    units = _explanation_candidates(clean_core)
+    unit_tokens = [_explanation_tokens(u) for u in units]
+    unit_raw_tokens = [_explanation_raw_tokens(u) for u in units]
+    pairs: List[Tuple[float, int, int]] = []
+    for oi, opt_tokens in enumerate(option_tokens):
+        compare_units = unit_tokens if option_filtered[oi] else unit_raw_tokens
+        for ui, unit_token_set in enumerate(compare_units):
+            if not opt_tokens or not unit_token_set:
+                continue
+            shared = len(opt_tokens & unit_token_set)
+            if shared <= 0:
+                continue
+            correct = oi in correct_indices
+            prefix = "Correct - " if correct else "Incorrect - "
+            note = prefix + units[ui]
+            if not _explanation_note_ok(note, option_texts[oi], correct):
+                continue
+            coverage = shared / float(max(1, len(opt_tokens)))
+            precision = shared / float(max(1, len(unit_token_set)))
+            text_bonus = 3 if option_texts[oi].strip().casefold() in units[ui].casefold() else 0
+            score = shared * 2 + text_bonus + coverage + precision * 0.5
+            pairs.append((score, oi, ui))
+    pairs.sort(key=lambda item: (-item[0], item[1], item[2]))
+    assigned: Dict[int, int] = {}
+    used_units: set = set()
+    used_bodies: set = set()
+    for _score, oi, ui in pairs:
+        if oi in assigned or ui in used_units:
             continue
-        if best_unit and best_overlap >= 2:
-            if not re.match(r"^(incorrect|wrong|not supported)\b", best_unit, re.I):
-                best_unit = "Incorrect - " + best_unit
-            notes.append(_narrow(best_unit, 280))
-        else:
+        note = ("Correct - " if oi in correct_indices else "Incorrect - ") + units[ui]
+        body_key = re.sub(r"[^a-z0-9]+", " ", mcq_eval.note_body(note).casefold()).strip()
+        if not body_key or body_key in used_bodies:
+            continue
+        assigned[oi] = ui
+        used_units.add(ui)
+        used_bodies.add(body_key)
+    notes: List[str] = []
+    for oi, option in enumerate(option_texts):
+        ui = assigned.get(oi)
+        if ui is None:
             notes.append("")
-    takeaway = _narrow(sentences[-1] if sentences else clean_core, 240)
+            continue
+        prefix = "Correct - " if oi in correct_indices else "Incorrect - "
+        notes.append(prefix + units[ui])
     return {"core": clean_core, "option_notes": notes, "takeaway": takeaway}
 
 
@@ -1028,7 +1215,7 @@ def _prepare_catalog_item(
             return None
         if any(mcq_standalone.standalone_issue(o, role="option", format_id=fmt) for o in options):
             return None
-        explanation_payload = _explanation_for_catalog(core, options, answer)
+        explanation_payload = _explanation_for_catalog(core, options, answer, fmt=fmt)
         if not _explanation_is_standalone(explanation_payload, fmt):
             return None
         try:

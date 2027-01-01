@@ -917,7 +917,8 @@ def _apply_decision(
                 duplicate_id = _find_duplicate(conn, item_id, int(current.get("topic_id") or 0), fixed)
             if action == "fix" and fixed is not None and duplicate_id is None:
                 explanation = catalog_supply_explanation(
-                    str(fixed["explanation"]), fixed["options"], fixed["answer"]
+                    str(fixed["explanation"]), fixed["options"], fixed["answer"],
+                    fmt=str(fixed.get("question_format") or current.get("format") or "single_best"),
                 )
                 source_ref = _merge_source_ref(conn, current, fixed)
                 prev_status = str(current.get("status") or "")
@@ -1057,10 +1058,11 @@ def _apply_decision(
     return result
 
 
-def catalog_supply_explanation(core: str, options: List[str], answer: Any) -> Dict[str, Any]:
+def catalog_supply_explanation(core: str, options: List[str], answer: Any,
+                               fmt: str = "single_best") -> Dict[str, Any]:
     import catalog_supply
 
-    return catalog_supply._explanation_for_catalog(core, options, answer)
+    return catalog_supply._explanation_for_catalog(core, options, answer, fmt=fmt)
 
 
 def _enqueue_refill(conn: Any, item: Dict[str, Any], report: Dict[str, Any], task_id: int) -> Optional[int]:

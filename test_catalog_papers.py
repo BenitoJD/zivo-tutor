@@ -52,10 +52,10 @@ D. Speed
 """
 
 MS_TEXT = """SCIENCE MARKING SCHEME CLASS X 2025
-1 B. Carbon dioxide; plants absorb carbon dioxide for photosynthesis. 1
-2 C. Mitochondria is the powerhouse of the cell. 1
-3 B. H2O is the chemical formula of water. 1
-4 D. Speed is a scalar quantity. 1
+1 B. Carbon dioxide is the gas absorbed for photosynthesis. Oxygen is released as a byproduct rather than absorbed, nitrogen is not used as a carbon source, and hydrogen is not absorbed as a gas. 1
+2 C. Mitochondria is the powerhouse of the cell because it releases energy as ATP. Ribosomes build proteins, the nucleus stores genetic material, and the Golgi body packages proteins. 1
+3 B. H2O is the chemical formula of water because it has two hydrogen atoms and one oxygen atom. CO2 contains carbon and oxygen, O2 is oxygen gas, and NaCl is sodium chloride. 1
+4 D. Speed is a scalar quantity because it has magnitude only. Velocity, acceleration and force are vector quantities with direction, so they are not scalars. 1
 """
 
 
@@ -160,6 +160,13 @@ class ParserTests(unittest.TestCase):
         options, idx = cp._normalize_options(qs[0]["options"], qs[0]["answer"])
         self.assertEqual(len(options), 5)
         self.assertEqual(idx, 2)
+
+    def test_answer_key_explanations_are_parsed(self):
+        notes = cp.parse_answer_key_explanations(MS_TEXT)
+        self.assertEqual(len(notes), 4)
+        self.assertIn("Mitochondria", notes[2])
+        self.assertIn("carbon dioxide", notes[1].lower())
+        self.assertNotIn("Among the given choices", " ".join(notes.values()))
 
     def test_numbered_option_scheme(self):
         text = (
@@ -281,7 +288,11 @@ class ParserTests(unittest.TestCase):
             "D. has been of considerable importance\n"
             "E. in the field of scientific and medical advancements\n"
             "a. aecdb b. ecdba c. adebc d. edcba\n"
-            "Ans. (b)\n"
+            "Ans. (b) The order ecdba forms the meaningful sentence E-C-D-B-A: in the field of "
+            "scientific and medical advancements, the use of animal research has been of considerable "
+            "importance throughout the past century, and it continues to be used to understand many "
+            "diseases. The code aecdb places the final parts first, adebc swaps the middle parts, and "
+            "edcba reverses the ending, so those orderings are incorrect.\n"
         )
         qs = cp.parse_questions_from_text(text)
         self.assertEqual(len(qs), 1)
@@ -532,7 +543,11 @@ class CrawlerPipelineTests(unittest.TestCase):
             "D. has been of considerable importance\n"
             "E. in the field of scientific and medical advancements\n"
             "a. aecdb b. ecdba c. adebc d. edcba\n"
-            "Ans. (b)\n"
+            "Ans. (b) The order ecdba forms the meaningful sentence E-C-D-B-A: in the field of "
+            "scientific and medical advancements, the use of animal research has been of considerable "
+            "importance throughout the past century, and it continues to be used to understand many "
+            "diseases. The code aecdb places the final parts first, adebc swaps the middle parts, and "
+            "edcba reverses the ending, so those orderings are incorrect.\n"
         )
         docs = {url: {"title": "UPSC Civil Services Prelims 2024 previous year paper", "text": text}}
         with history_db._raw_connect("public") as conn:
@@ -597,12 +612,14 @@ class CrawlerPipelineTests(unittest.TestCase):
         with history_db._raw_connect("public") as conn:
             paper2 = conn.execute("SELECT status, item_count, answer_key_url FROM catalog.previous_year_papers").fetchone()
             items2 = conn.execute(
-                "SELECT stem, answer FROM catalog.items WHERE source_ref->>'kind' = 'previous_year' ORDER BY id"
+                "SELECT stem, answer, explanation FROM catalog.items "
+                "WHERE source_ref->>'kind' = 'previous_year' ORDER BY id"
             ).fetchall()
         self.assertEqual(paper2["status"], "published")
         self.assertEqual(int(paper2["item_count"]), 4)
         self.assertEqual(len(items2), 4)
         self.assertIn("Science-MS.pdf", paper2["answer_key_url"])
+        self.assertTrue(all("Among the given choices" not in str(it["explanation"]) for it in items2))
 
     def test_answer_key_before_paper_is_stored_and_applied(self):
         with history_db._raw_connect("public") as conn:

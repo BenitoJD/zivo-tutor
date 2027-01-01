@@ -142,6 +142,16 @@ def _point_reply(prompt, *, formats=None, option_count=4, variant="v1"):
             correct_text = options[answer]
             options = [o for o in options if o != correct_text][:4] + [correct_text]
             answer = 4
+        fixed_order = {"assertion_reason", "statement_based", "match_list", "sequence_order",
+                       "error_spotting", "sentence_rearrangement"}
+        if chosen_fmt not in fixed_order:
+            correct_indices = set(answer if isinstance(answer, list) else [answer])
+            extra = []
+            for idx, option in enumerate(options):
+                short = " ".join(str(option).split()[:10]).rstrip(".")
+                status = "is correct" if idx in correct_indices else "is incorrect"
+                extra.append("%s %s." % (short, status))
+            explanation = ("%s %s" % (explanation, " ".join(extra))).strip()
         items.append({
             "point_id": pid,
             "question": question,
@@ -506,7 +516,11 @@ class CoverageDatabaseTests(unittest.TestCase):
             "question": "Which blue pigment is found in the outer bark of Nimbu roots?",
             "options": ["Nimbin", "Chlorophyll", "Anthocyanin", "Carotene", "Xanthophyll"],
             "answer": 0,
-            "explanation": "Nimbin is the blue pigment in the outer bark of Nimbu roots; the other pigments are not found there.",
+            "explanation": (
+                "Nimbin is the blue pigment in the outer bark of Nimbu roots. Chlorophyll is the green "
+                "photosynthetic pigment, anthocyanin is a red-purple vacuolar pigment, carotene is an "
+                "orange carotenoid pigment, and xanthophyll is a yellow carotenoid pigment."
+            ),
             "question_format": "single_best",
             "cognitive_level": "conceptual",
             "difficulty": "medium",

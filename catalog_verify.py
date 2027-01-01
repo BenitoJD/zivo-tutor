@@ -56,6 +56,7 @@ CRITICAL_ISSUES = frozenset((
     "explanation_mismatch",
     "arithmetic_error",
     "scoring_artifact",
+    "exam_metadata_artifact",
     "embedded_options",
     "misplaced_rearrangement_parts",
     "format_error",
@@ -66,6 +67,11 @@ CRITICAL_ISSUES = frozenset((
     "garbled_item",
     "multi_question_bleed",
     "generic_explanation",
+    "missing_option_notes",
+    "weak_option_notes",
+    "duplicate_option_notes",
+    "fragmented_option_notes",
+    "option_note_mismatch",
     "implausible_distractors",
     "overlapping_options",
     "unfocused_stem",
@@ -133,8 +139,9 @@ MCQ_VERIFY_SYSTEM = (
     "explain why the tempting distractors fail; a generic sentence that only restates the "
     "key is not enough. Use weak_distractor, implausible_distractors, option_clue, "
     "answer_clue, answer_length_cue, overlapping_options, garbled_item, multi_question_bleed, "
-    "generic_explanation, unfocused_stem, weak_explanation, "
-    "missing_distractor_rationale or format_error when needed. Options that swap two terms, "
+    "generic_explanation, missing_option_notes, weak_option_notes, duplicate_option_notes, "
+    "fragmented_option_notes, option_note_mismatch, exam_metadata_artifact, unfocused_stem, "
+    "weak_explanation, missing_distractor_rationale or format_error when needed. Options that swap two terms, "
     "list the same items in a different order, or differ only in truth value are distinct "
     "contrast options, not overlapping_options.\n"
     "6. Exam-paper artifacts: stems, options, passages and explanations must contain no "
@@ -1064,7 +1071,9 @@ def _apply_verify_result(conn: Any, *, original: Dict[str, Any], verified: Dict[
             before=before_state, after={"status": "approved", "verification": meta},
         )
         return "verified"
-    full_explanation = catalog_supply._explanation_for_catalog(new_core, new_options, new_answer)
+    full_explanation = catalog_supply._explanation_for_catalog(
+        new_core, new_options, new_answer, fmt=fmt
+    )
     fixed_probe = {
         "question": new_stem, "options": new_options,
         "fingerprint": quiz_packs.fingerprint({"question": new_stem, "options": new_options}),

@@ -746,6 +746,210 @@
           "generic_explanation"
         ]
       }
+    },
+    {
+      "id": "bad_duplicate_option_notes",
+      "description": "different options reuse the same explanation note body",
+      "item": {
+        "question": "At sea level, at what temperature does pure water boil?",
+        "options": [
+          "100 degrees Celsius",
+          "0 degrees Celsius",
+          "50 degrees Celsius",
+          "150 degrees Celsius"
+        ],
+        "answer": 0,
+        "explanation": {
+          "core": "Pure water boils at 100 degrees Celsius at sea level. Zero degrees Celsius is the freezing point of water, 50 degrees Celsius is halfway to boiling, and 150 degrees Celsius is above the boiling point.",
+          "option_notes": [
+            "Correct - Pure water boils at 100 degrees Celsius at sea level.",
+            "Incorrect - Zero degrees Celsius is the freezing point of water.",
+            "Incorrect - 50 degrees Celsius is halfway to boiling.",
+            "Incorrect - 50 degrees Celsius is halfway to boiling."
+          ],
+          "takeaway": "Pure water boils at 100 degrees Celsius at sea level."
+        },
+        "question_format": "single_best",
+        "difficulty": "easy",
+        "cognitive_level": "recall"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "duplicate_option_notes"
+        ]
+      }
+    },
+    {
+      "id": "bad_fragmented_option_notes",
+      "description": "an option note is a dangling clause fragment",
+      "item": {
+        "question": "Which Agile value is most directly reflected when a team revises its release plan after a market change?",
+        "options": [
+          "Responding to change",
+          "Individuals and interactions",
+          "Customer collaboration",
+          "Working software"
+        ],
+        "answer": 0,
+        "explanation": {
+          "core": "Responding to change means revising plans when market conditions change. Individuals and interactions concerns team communication, customer collaboration concerns working with customers, and working software concerns delivered software.",
+          "option_notes": [
+            "Correct - Responding to change means revising plans when market conditions change.",
+            "Incorrect - and customer collaboration concerns working with customers.",
+            "Incorrect - Customer collaboration concerns working with customers.",
+            "Incorrect - Working software concerns delivered software."
+          ],
+          "takeaway": "Responding to change means revising plans when market conditions change."
+        },
+        "question_format": "single_best",
+        "difficulty": "medium",
+        "cognitive_level": "application"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "fragmented_option_notes"
+        ]
+      }
+    },
+    {
+      "id": "bad_option_note_mismatch",
+      "description": "the correct option note is labelled incorrect and a distractor is labelled correct",
+      "item": {
+        "question": "Which article of the Indian Constitution guarantees equality before the law?",
+        "options": [
+          "Article 14",
+          "Article 15",
+          "Article 19",
+          "Article 21"
+        ],
+        "answer": 0,
+        "explanation": {
+          "core": "Article 14 guarantees equality before the law and equal protection of the laws within India.",
+          "option_notes": [
+            "Incorrect - Article 14 is the equality guarantee.",
+            "Correct - Article 15 prohibits discrimination on specified grounds.",
+            "Incorrect - Article 19 protects freedom of speech and other freedoms.",
+            "Incorrect - Article 21 protects life and personal liberty."
+          ],
+          "takeaway": "Article 14 is the equality guarantee."
+        },
+        "question_format": "single_best",
+        "difficulty": "easy",
+        "cognitive_level": "recall"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "option_note_mismatch"
+        ]
+      }
+    },
+    {
+      "id": "bad_missing_option_notes",
+      "description": "a structured explanation leaves one option without a note",
+      "item": {
+        "question": "Which article of the Indian Constitution guarantees equality before the law?",
+        "options": [
+          "Article 14",
+          "Article 15",
+          "Article 19",
+          "Article 21"
+        ],
+        "answer": 0,
+        "explanation": {
+          "core": "Article 14 guarantees equality before the law and equal protection of the laws within India.",
+          "option_notes": [
+            "Correct - Article 14 is the equality guarantee.",
+            "Incorrect - Article 15 prohibits discrimination on specified grounds.",
+            "",
+            "Incorrect - Article 21 protects life and personal liberty."
+          ],
+          "takeaway": "Article 14 is the equality guarantee."
+        },
+        "question_format": "single_best",
+        "difficulty": "easy",
+        "cognitive_level": "recall"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "missing_option_notes"
+        ]
+      }
+    },
+    {
+      "id": "bad_previous_year_template",
+      "description": "previous-year fallback explanation uses the accepted-answer template",
+      "item": {
+        "question": "Which is the longest river in India?",
+        "options": [
+          "Ganga",
+          "Godavari",
+          "Brahmaputra",
+          "Yamuna"
+        ],
+        "answer": 0,
+        "explanation": "Among the given choices, Ganga is the accepted answer, while Godavari; Brahmaputra; Yamuna do not answer the question as asked.",
+        "question_format": "single_best",
+        "difficulty": "easy",
+        "cognitive_level": "recall"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "generic_explanation"
+        ]
+      }
+    },
+    {
+      "id": "bad_exam_metadata_artifact",
+      "description": "raw exam-paper metadata leaked into the stem",
+      "item": {
+        "question": "Inculcate compassion for living creatures. Question Number: 80 Question Id: 953357298684 Question Type: MCQ",
+        "options": [
+          "Respect animals",
+          "Ignore animals",
+          "Trade animals",
+          "Abandon animals"
+        ],
+        "answer": 0,
+        "explanation": "Compassion for living creatures means respecting animals and treating them with care, while ignoring, trading or abandoning them shows the opposite attitude.",
+        "question_format": "single_best",
+        "difficulty": "easy",
+        "cognitive_level": "recall"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "exam_metadata_artifact"
+        ]
+      }
+    },
+    {
+      "id": "bad_scoring_plus_paren",
+      "description": "a bare plus-one scoring mark remains in the stem",
+      "item": {
+        "question": "Which gas do plants absorb during photosynthesis (+1) for sugar production?",
+        "options": [
+          "Oxygen",
+          "Carbon dioxide",
+          "Nitrogen",
+          "Hydrogen"
+        ],
+        "answer": 1,
+        "explanation": "Plants absorb carbon dioxide during photosynthesis, while oxygen is released, nitrogen is not used as a carbon source, and hydrogen is not absorbed as a gas.",
+        "question_format": "single_best",
+        "difficulty": "easy",
+        "cognitive_level": "recall"
+      },
+      "expect": {
+        "ready": false,
+        "issues_include": [
+          "scoring_artifact"
+        ]
+      }
     }
   ]
 }

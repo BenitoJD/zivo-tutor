@@ -48,15 +48,30 @@ _GENERIC_EXPLANATION_RE = re.compile(
     r"|\bremember the key fact behind the correct answer\b"
     r"|\bthis option is the (?:accurate|correct) answer\b"
     r"|\bthis option does not match the established fact\b"
-    r"|\bother options do not match the fact asked\b)",
+    r"|\bother options do not match the fact asked\b"
+    r"|\bamong the given choices\b[^.]{0,300}\b(?:is|are) the accepted answer\b"
+    r"|\bdo not answer the question as asked\b"
+    r"|\bdoes not answer the question as asked\b)",
     re.I | re.S,
 )
 _GENERIC_NOTE_RE = re.compile(
-    r"^\s*(?:correct|incorrect|wrong|not supported)\s*[-:]\s*"
+    r"^\s*(?:correct|incorrect|wrong|not supported)\s*-?\s*[-\u2012\u2013\u2014\u2015:]?\s*"
     r"(?:this option is the (?:accurate|correct) answer|"
     r"this option does not match the established fact|"
-    r"the other options do not match.*)\s*$",
+    r"the other options do not match[^.]*|"
+    r"this option does not answer the question as asked)"
+    r"[.!]?\s*$",
     re.I | re.S,
+)
+_NOTE_LABEL_RE = re.compile(
+    r"^\s*(correct|incorrect|wrong|not supported)\s*[-\u2012\u2013\u2014\u2015:]\s*(.*)$",
+    re.I | re.S,
+)
+_NOTE_FRAGMENT_RE = re.compile(
+    r"^(?:and|but|or|while|whereas|yet|so|as|which|who|whom|whose|where|when|"
+    r"that|because|if|unless|although|though|after|before|during|until|since|"
+    r"nor|then|than)\b",
+    re.I,
 )
 _GARBLED_CONNECTOR_RE = re.compile(
     r"\b(?:and|or|but|the|is|are|was|were)\s*[.,;:]?$",
@@ -87,17 +102,20 @@ _FIXED_ORDER_FORMATS = frozenset((
 ))
 _OPTIONAL_PASSAGE_WEIGHT = 10
 _BLOCKING_ISSUES = frozenset((
-    "validation_error", "scoring_artifact", "embedded_options",
+    "validation_error", "scoring_artifact", "exam_metadata_artifact", "embedded_options",
     "misplaced_rearrangement_parts", "source_reference", "missing_context",
     "missing_statements", "missing_data", "missing_scenario", "dangling_stem",
     "negative_stem", "unfocused_stem", "answer_length_cue",
     "overlapping_options", "weak_explanation", "explanation_missing_answer",
     "explanation_missing_distractor_analysis", "generic_explanation",
     "garbled_item", "multi_question_bleed",
+    "missing_option_notes", "weak_option_notes", "duplicate_option_notes",
+    "fragmented_option_notes", "option_note_mismatch",
     "option_label_reference", "markup_or_long_dash", "smart_quotes",
     "passage_missing",
 ))
 BLOCKING_ISSUES = _BLOCKING_ISSUES
+FIXED_ORDER_FORMATS = _FIXED_ORDER_FORMATS
 
 
 def _clean(value: Any, limit: int = 2400) -> str:
@@ -291,14 +309,50 @@ def _overlapping_options(fmt: str, options: Sequence[str]) -> bool:
     return False
 
 
+def _note_label_and_body(note: Any) -> Tuple[str, str]:
+    raw = str(note or "").strip()
+    match = _NOTE_LABEL_RE.match(raw)
+    if not match:
+        return "", raw
+    return match.group(1).lower(), match.group(2).strip()
+
+
+def note_body(note: Any) -> str:
+    """Return the learner-facing body of an option note without its label."""
+    return _note_label_and_body(note)[1]
+
+
+_HARD_NOTE_FRAGMENT_WORDS = frozenset((
+    "and", "but", "or", "nor", "yet", "so", "as", "which", "who", "whom",
+    "whose", "then", "than",
+))
+
+
+def _starts_with_fragment(body: str) -> bool:
+    raw = str(body or "").strip()
+    if not raw:
+        return True
+    first = raw.split()[0]
+    # Preserve all-caps SQL/concept keywords such as WHERE or ORDER.
+    if first.isupper() and len(first) > 1:
+        return False
+    if not _NOTE_FRAGMENT_RE.match(raw):
+        return False
+    word = re.sub(r"[^a-z]", "", first.casefold())
+    if word in _HARD_NOTE_FRAGMENT_WORDS:
+        return True
+    # A subordinate clause with its own comma-separated main clause is complete.
+    return "," not in raw
+
+
 def _note_substantive(note: str, option: str) -> bool:
     raw = str(note or "").strip()
     if not raw:
         return False
     if _GENERIC_NOTE_RE.match(raw) or _GENERIC_EXPLANATION_RE.search(raw):
         return False
-    body = re.sub(r"^\s*(?:correct|incorrect|wrong|not supported)\s*[-:]\s*", "", raw, flags=re.I).strip()
-    if not body:
+    body = note_body(raw)
+    if not body or _starts_with_fragment(body):
         return False
     option_words = re.findall(r"[a-z0-9]+", str(option or "").casefold())
     body_words = re.findall(r"[a-z0-9]+", body.casefold())
@@ -311,6 +365,57 @@ def _note_substantive(note: str, option: str) -> bool:
         or re.search(r"\b(?:because|since|refers?|describes?|instead|rather|unlike|but|while|whereas)\b", body, re.I)
     )
     return bool(extra) or reason_cue
+
+
+def option_note_issue(note: Any, option: Any, *, correct: Optional[bool] = None) -> Optional[str]:
+    """Return one blocking code for a structured option note, or None when clean."""
+    raw = str(note or "").strip()
+    if not raw:
+        return "missing_option_notes"
+    label, body = _note_label_and_body(raw)
+    if not label:
+        return "weak_option_notes"
+    if correct is not None and (label == "correct") != bool(correct):
+        return "option_note_mismatch"
+    if not body:
+        return "weak_option_notes"
+    if _GENERIC_NOTE_RE.match(raw) or _GENERIC_EXPLANATION_RE.search(raw):
+        return "weak_option_notes"
+    if _starts_with_fragment(body):
+        return "fragmented_option_notes"
+    if not _note_substantive(raw, str(option or "")):
+        return "weak_option_notes"
+    return None
+
+
+def _option_note_findings(fmt: str, options: Sequence[str], answer: Any,
+                          notes: Sequence[str], *, required: bool = False) -> Dict[str, Any]:
+    issues: List[str] = []
+    if not options or mcq_formats.answer_kind(fmt) == "numeric" or fmt in _FIXED_ORDER_FORMATS:
+        return {"issues": [], "bodies": []}
+    if not notes:
+        if required:
+            issues.append("missing_option_notes")
+        return {"issues": issues, "bodies": []}
+    if len(notes) != len(options):
+        issues.append("missing_option_notes")
+    correct = set(mcq_formats.answer_indices(answer))
+    bodies: List[str] = []
+    for idx, option in enumerate(options):
+        raw = str(notes[idx] if idx < len(notes) else "").strip()
+        if not raw:
+            issues.append("missing_option_notes")
+            continue
+        issue = option_note_issue(raw, option, correct=idx in correct)
+        if issue:
+            issues.append(issue)
+        body = note_body(raw)
+        normalized = re.sub(r"[^a-z0-9]+", " ", body.casefold()).strip()
+        if normalized:
+            bodies.append(normalized)
+    if bodies and len(set(bodies)) < len(bodies):
+        issues.append("duplicate_option_notes")
+    return {"issues": list(dict.fromkeys(issues)), "bodies": bodies}
 
 
 def _garbled_issues(question: str, options: Sequence[str]) -> List[str]:
@@ -562,6 +667,13 @@ def evaluate_item(item: Any, *, require_passage: bool = False,
     if explanation_findings["words"] < explanation_min_words:
         if "weak_explanation" not in issues:
             issues.append("weak_explanation")
+    option_note_findings = _option_note_findings(
+        fmt, options, answer, explanation_option_notes(item),
+        required=isinstance(item.get("explanation"), dict),
+    )
+    for code in option_note_findings["issues"]:
+        if code not in issues:
+            issues.append(code)
 
     passage_words = len(_WORD_RE.findall(passage.casefold())) if passage else 0
     passage_issue = None
@@ -626,6 +738,8 @@ def evaluate_item(item: Any, *, require_passage: bool = False,
         explanation_deductions.append(20)
     if explanation_findings.get("generic"):
         explanation_deductions.append(65)
+    if option_note_findings["issues"]:
+        explanation_deductions.append(25)
     if not explanation_findings["refutation"] and not explanation_findings["reasoning"]:
         explanation_deductions.append(10)
     explanation_dim = _dimension_score(100, explanation_deductions)
@@ -696,6 +810,7 @@ def evaluate_item(item: Any, *, require_passage: bool = False,
         "answer_length_cue": length_cue,
         "overlapping_options": overlapping,
         "distractor_mentions": explanation_findings["distractor_mentions"],
+        "option_note_issues": option_note_findings["issues"],
     }
 
 

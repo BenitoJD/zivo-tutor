@@ -111,6 +111,29 @@ class MCQEvaluationFixtureTests(unittest.TestCase):
         self.assertFalse(result2["ready"])
         self.assertIn("validation_error", result2["issues"])
 
+    def test_option_note_builder_creates_distinct_aligned_notes(self):
+        core = (
+            "The light-dependent reactions occur on the thylakoid membranes and release oxygen. "
+            "The stroma hosts the Calvin cycle, the mitochondrial matrix produces ATP during respiration, "
+            "and the Golgi apparatus packages proteins."
+        )
+        options = ["Stroma", "Thylakoid membranes", "Mitochondrial matrix", "Golgi apparatus"]
+        payload = catalog_supply._explanation_for_catalog(core, options, 1)
+        notes = payload["option_notes"]
+        self.assertEqual(len(notes), 4)
+        self.assertTrue(notes[1].startswith("Correct - "))
+        for idx in (0, 2, 3):
+            self.assertTrue(notes[idx].startswith("Incorrect - "), notes)
+        bodies = [mcq_eval.note_body(note) for note in notes]
+        self.assertEqual(len(set(bodies)), 4)
+        evaluated = mcq_eval.evaluate_item({
+            "question": "Where do the light-dependent reactions occur?",
+            "options": options, "answer": 1, "explanation": payload,
+            "question_format": "single_best",
+        })
+        self.assertTrue(evaluated["ready"], evaluated)
+        self.assertEqual(evaluated["option_note_issues"], [])
+
 
 class PipelineQualityGateTests(unittest.TestCase):
     def _profile(self):

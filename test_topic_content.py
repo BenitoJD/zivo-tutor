@@ -35,7 +35,9 @@ VALID_ITEM = {
     "answer": 0,
     "explanation": (
         "The light-dependent reactions produce ATP and NADPH, which carry energy to the Calvin cycle "
-        "in the stroma, so the other options are incorrect."
+        "in the stroma. Glucose and oxygen are products of the light reactions and the Calvin cycle, "
+        "not energy carriers. Carbon dioxide and water are inputs used to build glucose. Chlorophyll "
+        "and stroma are structures and pigments, not energy carriers."
     ),
     "topic": "Photosynthesis",
     "difficulty": "medium",

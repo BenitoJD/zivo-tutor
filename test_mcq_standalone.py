@@ -328,6 +328,20 @@ class StandaloneGateTests(unittest.TestCase):
         parsed4 = mcq_studio.parse_chunk_reply(json.dumps({"items": [bad_marks]}), chunk, profile)
         self.assertEqual(parsed4["items"], [])
         self.assertIn("scoring_artifact", parsed4["errors"])
+        self.assertEqual(
+            mcq_standalone.text_artifact_issue("Which gas is used? (+1) mark the best option", role="stem"),
+            "scoring_artifact",
+        )
+        self.assertEqual(
+            mcq_standalone.text_artifact_issue(
+                "Inculcate compassion. Question Number: 80 Question Id: 953357298684", role="stem",
+            ),
+            "exam_metadata_artifact",
+        )
+        self.assertEqual(
+            mcq_standalone.text_artifact_issue("Option Shuffling: Yes Is Question Mandatory: No", role="stem"),
+            "exam_metadata_artifact",
+        )
 
     def test_catalog_explanation_builder_is_clean(self):
         payload = catalog_supply._explanation_for_catalog(

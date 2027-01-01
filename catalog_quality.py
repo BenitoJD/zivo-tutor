@@ -258,7 +258,7 @@ def _deterministic_explanation_fix(conn: Any, row: Dict[str, Any]) -> bool:
         return False
     if mcq_standalone.standalone_issue(clean_core, role="explanation", format_id=fmt):
         return False
-    rebuilt = catalog_supply._explanation_for_catalog(clean_core, options, answer)
+    rebuilt = catalog_supply._explanation_for_catalog(clean_core, options, answer, fmt=fmt)
     if _explanation_issues(rebuilt, fmt):
         return False
     parts = _explanation_parts(rebuilt)

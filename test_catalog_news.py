@@ -465,8 +465,9 @@ class CatalogNewsTests(unittest.TestCase):
                     "options": options,
                     "answer": 0,
                     "explanation": (
-                        "%s The different, unrelated and made-up claims are incorrect and do not "
-                        "match the stated fact." % text
+                        "The claim that %s is correct because it restates the stated fact. A different "
+                        "unsupported claim is incorrect. An unrelated claim is incorrect. A made-up "
+                        "detail is incorrect." % text.rstrip(".")
                     ),
                     "topic": "Daily Current Affairs",
                     "difficulty": diff,

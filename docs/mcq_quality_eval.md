@@ -44,22 +44,36 @@ a letter grade and six dimension scores:
 | style | markup, long dashes, smart quotes |
 
 Blocking issue codes include `validation_error`, `scoring_artifact`,
-`embedded_options`, `misplaced_rearrangement_parts`, `source_reference`,
-`missing_context`, `missing_statements`, `missing_data`, `missing_scenario`,
-`dangling_stem`, `negative_stem`, `unfocused_stem`, `answer_length_cue`,
-`overlapping_options`, `weak_explanation`, `explanation_missing_answer`,
-`explanation_missing_distractor_analysis`, `generic_explanation`, `garbled_item`,
-`multi_question_bleed`, `option_label_reference`, `markup_or_long_dash`,
-`smart_quotes` and `passage_missing`.
+`exam_metadata_artifact`, `embedded_options`, `misplaced_rearrangement_parts`,
+`source_reference`, `missing_context`, `missing_statements`, `missing_data`,
+`missing_scenario`, `dangling_stem`, `negative_stem`, `unfocused_stem`,
+`answer_length_cue`, `overlapping_options`, `weak_explanation`,
+`explanation_missing_answer`, `explanation_missing_distractor_analysis`,
+`generic_explanation`, `garbled_item`, `multi_question_bleed`,
+`missing_option_notes`, `weak_option_notes`, `duplicate_option_notes`,
+`fragmented_option_notes`, `option_note_mismatch`, `option_label_reference`,
+`markup_or_long_dash`, `smart_quotes` and `passage_missing`.
 
 Key deterministic behaviour:
 
-- **Structured explanations are understood.** `evaluate_item()` reads all
-  explanation parts, including `option_notes`. A substantive option note counts
-  as distractor rationale, while placeholder notes such as `Incorrect - this
-  option does not match the established fact.` and template core text such as
+- **Structured explanations are understood and enforced.** `evaluate_item()`
+  reads all explanation parts, including `option_notes`. For structured
+  option-based items every option needs its own note: the note count must match
+  the option count, the `Correct` / `Incorrect` label must match the answer key,
+  each note body must be substantive and unique, and notes may not start or end
+  as dangling clause fragments. Placeholder notes such as `Incorrect - this
+  option does not match the established fact.`, template core text such as
   `The correct answer is X. The other options do not match the fact asked in the
-  question.` trigger blocking `generic_explanation`.
+  question.` and the previous-year `Among the given choices ... accepted answer`
+  fallback trigger blocking `generic_explanation` or `weak_option_notes`.
+- **Exam-paper metadata and bare plus-one marks are rejected.** Stems, options
+  and explanations may not contain `Question Number:`, `Question Id:`,
+  `Question Type:`, `Option Shuffling:`, `Is Question Mandatory:`,
+  `Correct Wrong Options:` or a bare `(+1)` scoring mark.
+- **Previous-year items need real explanations.** `catalog_papers` no longer
+  publishes an answer-only question with a template explanation. Marking-scheme
+  explanations are parsed and stored with the answer key, and items without a
+  substantive explanation are skipped.
 - **High-precision overlap detection.** Exact normalized duplicates, hedge-only
   duplicates (`ATP and NADPH` vs `ATP and NADPH only`) are flagged. Options that
   reorder the same terms, swap two terms or differ only in polarity/truth value
@@ -87,10 +101,13 @@ distribution and answer-position balance.
 - `mcq_studio._question_score()` penalizes `generic_explanation`, `garbled_item`
   and `multi_question_bleed`; `parse_chunk_reply()` rejects hard item-writing
   flaws, and review/fix paths re-run the full rubric.
-- `catalog_supply._explanation_for_catalog()` builds option notes from matched
-  explanation clauses and leaves unmatched notes empty instead of inventing
-  generic filler. `_prepare_catalog_item()` evaluates the full structured
-  explanation before publish.
+- `catalog_supply._explanation_for_catalog()` builds option notes by matching
+  each option to its own distinct explanation clause with lightweight stemming,
+  keeps the correct fact as the takeaway, and leaves an unmatched option empty
+  instead of duplicating another option's note or inventing generic filler.
+  `_prepare_catalog_item()` evaluates the full structured explanation before
+  publish, so an item with a missing, duplicate, mislabeled or fragmented option
+  note is rejected.
 - `catalog_papers.py` removes next-question bleed during option cleanup, rejects
   forbidden options, case-sensitive duplicates, overlaps and garble before
   parsing, infers `assertion_reason` and `statement_based` formats, improves
@@ -103,9 +120,16 @@ distribution and answer-position balance.
 ## Database cleanup
 
 Public migration `p0043_quarantine_blocked_mcq_items` audits every approved row
-once with the current rubric and moves blocked rows to `status = 'quarantined'`
-with a durable `catalog.item_revisions` record. Quarantined rows stay auditable
-but leave every practice pool.
+once with the deterministic rubric and moves blocked rows to
+`status = 'quarantined'` with a durable `catalog.item_revisions` record.
+Quarantined rows stay auditable but leave every practice pool.
+
+Public migration `p0044_repair_mcq_quality_gates` then repairs every approved
+row whose explanation and option notes can be rebuilt cleanly from its core
+text and quarantines rows that still fail the stricter option-note, template,
+metadata or scoring gates. It also adds the
+`catalog.paper_answer_keys.explanations` JSONB column used by the previous-year
+crawler. The migration is idempotent.
 
 `scripts/clean_mcq_catalog.py` provides the same deterministic audit on demand:
 

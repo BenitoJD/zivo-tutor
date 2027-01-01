@@ -989,6 +989,20 @@ def parse_questions_from_text(text: Any, *, max_questions: int = 200) -> List[Di
     return numbered
 
 
+def _answer_key_pairs(line: str, pair_re: re.Pattern) -> List[re.Match]:
+    stripped = str(line or "").strip()
+    if not stripped:
+        return []
+    pairs = list(pair_re.finditer(stripped))
+    if not pairs:
+        return []
+    # Accept lines that are answer-key-like: short, multiple pairs, or the
+    # pair starts near the beginning (marking scheme rows like "1 C. ...").
+    if len(pairs) == 1 and pairs[0].start() > 12:
+        return []
+    return pairs
+
+
 def parse_answer_key(text: Any) -> Dict[int, int]:
     """Parse numbered answer keys such as ``1. (b) 2. (c)`` or ``1 C. ...``."""
     clean = _dash_clean(text)
@@ -999,16 +1013,8 @@ def parse_answer_key(text: Any) -> Dict[int, int]:
         r"(?<![\w])(\d{1,3})\s*(?:[\.\)\-:]\s*|\s+)\(?([A-Ea-e])\)?(?=[\s,;.]|$)"
     )
     for line in clean.splitlines():
-        line_out = 0
-        stripped = line.strip()
-        if not stripped:
-            continue
-        pairs = list(pair_re.finditer(stripped))
+        pairs = _answer_key_pairs(line, pair_re)
         if not pairs:
-            continue
-        # Accept lines that are answer-key-like: short, multiple pairs, or the
-        # pair starts near the beginning (marking scheme rows like "1 C. ...").
-        if len(pairs) == 1 and pairs[0].start() > 12:
             continue
         for m in pairs:
             number = int(m.group(1))
@@ -1018,12 +1024,39 @@ def parse_answer_key(text: Any) -> Dict[int, int]:
             idx = _LETTER_SEQ.index(letter)
             if number not in found:
                 found[number] = idx
-            line_out += 1
     if len(found) < 3:
         return {}
     numbers = sorted(found)
     if max(numbers) > 300:
         return {}
+    return found
+
+
+def parse_answer_key_explanations(text: Any) -> Dict[int, str]:
+    """Parse the explanation text that follows a marking-scheme answer."""
+    clean = _dash_clean(text)
+    if not clean:
+        return {}
+    found: Dict[int, str] = {}
+    single_re = re.compile(
+        r"^\s*(\d{1,3})\s*(?:[\.\)\-:]\s*|\s+)\(?([A-Ea-e])\)?(?:\s*[\.\)\-:]|\s)+(.*)$"
+    )
+    for line in clean.splitlines():
+        match = single_re.match(line.strip())
+        if not match:
+            continue
+        number = int(match.group(1))
+        rest = _WS_RE.sub(" ", match.group(3) or "").strip()
+        rest = re.sub(r"\s+\d+(?:\.\d+)?\s*$", "", rest).strip()
+        rest = re.sub(r"^[:\-.;,\s]+", "", rest)
+        if len(rest.split()) < 8:
+            continue
+        if mcq_eval._GENERIC_EXPLANATION_RE.search(rest):
+            continue
+        if mcq_standalone.standalone_issue(rest, role="explanation"):
+            continue
+        if number not in found:
+            found[number] = rest[:700]
     return found
 
 
@@ -1262,22 +1295,14 @@ def _normalize_options(options: Sequence[Any], answer_idx: Optional[int]) -> Tup
 
 
 def _explanation_payload(answer_idx: int, options: Sequence[str], source_explanation: str,
-                         paper_label: str, stem: str = "") -> Optional[Dict[str, Any]]:
+                         paper_label: str, stem: str = "",
+                         fmt: str = "single_best") -> Optional[Dict[str, Any]]:
     core = mcq_standalone.strip_source_attribution(_narrow(source_explanation, 700))
-    if not core or len(core.split()) < 8 or mcq_standalone.standalone_issue(core, role="explanation"):
-        if len(options) < 2 or not 0 <= int(answer_idx) < len(options):
-            return None
-        correct = options[int(answer_idx)]
-        others = [o for i, o in enumerate(options) if i != int(answer_idx)]
-        prompt = _narrow(stem, 220).rstrip("?.! ")
-        lead = (prompt + ". ") if prompt else ""
-        core = (
-            "%sAmong the given choices, %s is the accepted answer, while %s do not answer "
-            "the question as asked."
-        ) % (lead, correct, "; ".join(others))
-        if mcq_standalone.standalone_issue(core, role="explanation"):
-            return None
-    payload = catalog_supply._explanation_for_catalog(core, options, answer_idx)
+    if (not core or len(core.split()) < 8
+            or mcq_standalone.standalone_issue(core, role="explanation")
+            or mcq_eval._GENERIC_EXPLANATION_RE.search(core)):
+        return None
+    payload = catalog_supply._explanation_for_catalog(core, options, answer_idx, fmt=fmt)
     if not str(payload.get("core") or "").strip():
         return None
     return payload
@@ -1402,16 +1427,27 @@ def _enqueue_source(conn: Any, url: str, *, kind: str = "paper", exam_slug: str 
 
 
 def _upsert_answer_key(conn: Any, *, exam_slug: str, year: int, source_url: str, title: str,
-                       answers: Dict[int, int]) -> None:
+                       answers: Dict[int, int], explanations: Optional[Dict[int, str]] = None) -> None:
     if len(answers) < 3:
         return
     payload = {str(k): int(v) for k, v in sorted(answers.items())}
+    notes = {
+        str(k): _narrow(v, 700)
+        for k, v in sorted((explanations or {}).items())
+        if str(v or "").strip()
+    }
     conn.execute(
-        "INSERT INTO catalog.paper_answer_keys (exam_slug, year, source_url, title, answers) "
-        "VALUES (%s, %s, %s, %s, %s) "
+        "INSERT INTO catalog.paper_answer_keys (exam_slug, year, source_url, title, answers, explanations) "
+        "VALUES (%s, %s, %s, %s, %s, %s) "
         "ON CONFLICT (source_url) DO UPDATE SET exam_slug = EXCLUDED.exam_slug, year = EXCLUDED.year, "
-        "title = EXCLUDED.title, answers = EXCLUDED.answers, updated_at = now()",
-        (exam_slug, int(year), str(source_url)[:500], _narrow(title, 200), _jsonb(payload)),
+        "title = EXCLUDED.title, answers = EXCLUDED.answers, "
+        "explanations = CASE WHEN EXCLUDED.explanations <> '{}'::jsonb "
+        "THEN EXCLUDED.explanations ELSE catalog.paper_answer_keys.explanations END, "
+        "updated_at = now()",
+        (
+            exam_slug, int(year), str(source_url)[:500], _narrow(title, 200),
+            _jsonb(payload), _jsonb(notes),
+        ),
     )
 
 
@@ -1435,14 +1471,14 @@ def _subject_tokens(*values: Any) -> set:
     return tokens
 
 
-def _lookup_answer_key(conn: Any, exam_slug: str, year: int, paper_hint: str = "") -> Tuple[Dict[int, int], str]:
+def _lookup_answer_key(conn: Any, exam_slug: str, year: int, paper_hint: str = "") -> Tuple[Dict[int, int], str, Dict[int, str]]:
     rows = conn.execute(
-        "SELECT answers, source_url, title FROM catalog.paper_answer_keys WHERE exam_slug = %s AND year = %s "
-        "ORDER BY updated_at DESC, id DESC LIMIT 20",
+        "SELECT answers, explanations, source_url, title FROM catalog.paper_answer_keys "
+        "WHERE exam_slug = %s AND year = %s ORDER BY updated_at DESC, id DESC LIMIT 20",
         (exam_slug, int(year)),
     ).fetchall()
     if not rows:
-        return {}, ""
+        return {}, "", {}
     hint_tokens = _subject_tokens(paper_hint)
     best = None
     best_score = 0
@@ -1452,7 +1488,7 @@ def _lookup_answer_key(conn: Any, exam_slug: str, year: int, paper_hint: str = "
             best_score = score
             best = row
     if best is None or best_score <= 0:
-        return {}, ""
+        return {}, "", {}
     raw = _json_load(best.get("answers"), {})
     out: Dict[int, int] = {}
     for key, value in raw.items():
@@ -1460,7 +1496,16 @@ def _lookup_answer_key(conn: Any, exam_slug: str, year: int, paper_hint: str = "
             out[int(key)] = int(value)
         except (TypeError, ValueError):
             continue
-    return out, str(best.get("source_url") or "")
+    raw_notes = _json_load(best.get("explanations"), {})
+    notes: Dict[int, str] = {}
+    for key, value in (raw_notes or {}).items():
+        try:
+            text = _narrow(value, 700)
+            if text:
+                notes[int(key)] = text
+        except (TypeError, ValueError):
+            continue
+    return out, str(best.get("source_url") or ""), notes
 
 
 def _find_paper_by_checksum(conn: Any, checksum: str) -> Optional[Dict[str, Any]]:
@@ -1520,7 +1565,8 @@ def _infer_question_format(stem: str) -> str:
 
 
 def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[str, Any]],
-                         answers: Dict[int, int], answer_key_url: str) -> Dict[str, Any]:
+                         answers: Dict[int, int], answer_key_url: str,
+                         explanations: Optional[Dict[int, str]] = None) -> Dict[str, Any]:
     exam_slug = str(paper.get("exam_slug") or "")
     year = int(paper.get("year") or 0)
     paper_slug = str(paper.get("slug") or "")
@@ -1554,11 +1600,14 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
         answer_idx = q.get("answer")
         if (answer_idx is None) and number is not None:
             answer_idx = answers.get(int(number))
+        source_explanation = str(q.get("explanation") or "").strip()
+        if not source_explanation and number is not None and explanations:
+            source_explanation = str(explanations.get(int(number)) or "").strip()
         if answer_idx is None:
             unanswered += 1
             pending.append({
                 "number": number, "stem": q.get("stem") or "", "options": q.get("options") or [],
-                "explanation": q.get("explanation") or "",
+                "explanation": source_explanation,
             })
             continue
         options, idx = _normalize_options(q.get("options") or [], int(answer_idx))
@@ -1582,7 +1631,10 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
         if not topic:
             skipped += 1
             continue
-        explanation = _explanation_payload(idx, options, str(q.get("explanation") or ""), label, stem=stem)
+        fmt = _infer_question_format(stem)
+        explanation = _explanation_payload(
+            idx, options, source_explanation, label, stem=stem, fmt=fmt,
+        )
         if not explanation:
             skipped += 1
             continue
@@ -1592,7 +1644,6 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
                for part in exp_parts if part):
             skipped += 1
             continue
-        fmt = _infer_question_format(stem)
         clean, err = mcq_formats.validate_item(
             {"question": stem, "options": options, "answer": idx, "explanation": explanation},
             fmt, option_count=len(options),
@@ -1707,7 +1758,8 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
 
 
 def _apply_answer_key_to_paper(conn: Any, paper_row: Dict[str, Any], answers: Dict[int, int],
-                               answer_key_url: str) -> Dict[str, Any]:
+                               answer_key_url: str,
+                               explanations: Optional[Dict[int, str]] = None) -> Dict[str, Any]:
     metadata = _json_load(paper_row.get("metadata"), {})
     pending = metadata.get("pending_questions") if isinstance(metadata.get("pending_questions"), list) else []
     if not pending:
@@ -1720,14 +1772,18 @@ def _apply_answer_key_to_paper(conn: Any, paper_row: Dict[str, Any], answers: Di
         return {"paper_slug": paper_row.get("slug"), "status": "no_pending", "inserted": 0,
                 "duplicates": 0, "skipped": 0, "unanswered": len(pending), "item_count": int(paper_row.get("item_count") or 0),
                 "question_count": int(paper_row.get("question_count") or 0)}
-    result = _publish_paper_items(conn, {**paper_row, "metadata": metadata}, pending, answers, answer_key_url)
+    result = _publish_paper_items(
+        conn, {**paper_row, "metadata": metadata}, pending, answers, answer_key_url,
+        explanations=explanations,
+    )
     result["question_count"] = max(int(paper_row.get("question_count") or 0), len(pending))
     return result
 
 
 def _apply_answer_keys_for_exam_year(conn: Any, exam_slug: str, year: int,
                                      answers: Dict[int, int], answer_key_url: str,
-                                     key_title: str = "") -> List[Dict[str, Any]]:
+                                     key_title: str = "",
+                                     explanations: Optional[Dict[int, str]] = None) -> List[Dict[str, Any]]:
     rows = conn.execute(
         "SELECT * FROM catalog.previous_year_papers WHERE exam_slug = %s AND year = %s "
         "AND status IN ('needs_key', 'parsed') ORDER BY updated_at DESC, id DESC LIMIT 12",
@@ -1743,7 +1799,9 @@ def _apply_answer_keys_for_exam_year(conn: Any, exam_slug: str, year: int,
         paper_tokens = _subject_tokens(row_dict.get("source_url"), row_dict.get("paper_title"))
         if key_tokens and paper_tokens and not (key_tokens & paper_tokens):
             continue
-        results.append(_apply_answer_key_to_paper(conn, row_dict, answers, answer_key_url))
+        results.append(_apply_answer_key_to_paper(
+            conn, row_dict, answers, answer_key_url, explanations=explanations,
+        ))
     return results
 
 
@@ -2183,14 +2241,17 @@ def _discover_page_links(conn: Any, source: Dict[str, Any], links: Sequence[Tupl
 
 
 def _handle_answer_key_document(conn: Any, source: Dict[str, Any], result: Dict[str, Any],
-                                exam_slug: str, year: int, answers: Dict[int, int]) -> Dict[str, Any]:
+                                exam_slug: str, year: int, answers: Dict[int, int],
+                                explanations: Optional[Dict[int, str]] = None) -> Dict[str, Any]:
     title = _narrow(result.get("title") or source.get("title") or _paper_title_from_url(result.get("final_url") or source["url"]), 200)
     answer_key_url = str(result.get("final_url") or source["url"])
     _upsert_answer_key(
-        conn, exam_slug=exam_slug, year=year, source_url=answer_key_url, title=title, answers=answers,
+        conn, exam_slug=exam_slug, year=year, source_url=answer_key_url, title=title,
+        answers=answers, explanations=explanations,
     )
     applied = _apply_answer_keys_for_exam_year(
         conn, exam_slug, year, answers, answer_key_url, key_title=title,
+        explanations=explanations,
     )
     return {"kind": "answer_key", "exam_slug": exam_slug, "year": year, "answers": len(answers),
             "papers": applied}
@@ -2219,6 +2280,7 @@ def _process_document(conn: Any, source: Dict[str, Any], result: Dict[str, Any])
 
     questions = parse_questions_from_text(text, max_questions=max_questions_per_paper())
     answers_map = parse_answer_key(text)
+    explanations_map = parse_answer_key_explanations(text)
     source_kind = str(source.get("kind") or "paper")
     # A pure answer-key document: no parsed MCQs, but a sizable key table.
     if (not questions) and len(answers_map) >= 3:
@@ -2226,17 +2288,23 @@ def _process_document(conn: Any, source: Dict[str, Any], result: Dict[str, Any])
             return {"kind": "rejected", "reason": "answer key on index page"}
         if source_kind != "answer_key" and len(answers_map) < 8:
             return {"kind": "rejected", "reason": "too few answers for an answer key"}
-        return _handle_answer_key_document(conn, source, result, exam_slug, year, answers_map)
+        return _handle_answer_key_document(
+            conn, source, result, exam_slug, year, answers_map, explanations_map,
+        )
 
     if questions:
         answers = answers_map
+        explanations = explanations_map
         answer_key_url = final_url if answers_map and not any(q.get("answer") is not None for q in questions) else ""
         paper_title = title or _paper_title_from_url(final_url)
         if not answers:
-            stored, stored_url = _lookup_answer_key(conn, exam_slug, year, final_url + " " + paper_title)
+            stored, stored_url, stored_explanations = _lookup_answer_key(
+                conn, exam_slug, year, final_url + " " + paper_title,
+            )
             if stored:
                 answers = stored
                 answer_key_url = stored_url
+                explanations = explanations or stored_explanations
         checksum = hashlib.sha256(text.encode("utf-8")).hexdigest()
         slug_seed = hashlib.sha1(final_url.encode("utf-8")).hexdigest()[:10]
         info = {
@@ -2263,14 +2331,18 @@ def _process_document(conn: Any, source: Dict[str, Any], result: Dict[str, Any])
             },
         }
         paper = _upsert_paper(conn, info)
-        published = _publish_paper_items(conn, paper, questions, answers, answer_key_url)
+        published = _publish_paper_items(
+            conn, paper, questions, answers, answer_key_url, explanations=explanations,
+        )
         if published["status"] == "needs_key":
             followup = '"%s" %d answer key marking scheme' % (paper_title[:100], year)
             _upsert_query(conn, followup, exam_slug=exam_slug, year=year, template="followup",
                           cooldown=followup_cooldown())
         return {"kind": "paper", **published}
     if len(answers_map) >= 3 and source_kind == "answer_key":
-        return _handle_answer_key_document(conn, source, result, exam_slug, year, answers_map)
+        return _handle_answer_key_document(
+            conn, source, result, exam_slug, year, answers_map, explanations_map,
+        )
     return {"kind": "no_questions", "exam_slug": exam_slug, "year": year, "chars": len(text)}
 
 
