@@ -1530,6 +1530,16 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
 
   <section class="blog-main">
     <div class="wrap blog-layout">
+      <aside class="blog-side" aria-label="Article sidebar">
+        <nav class="blog-toc" aria-label="On this page">
+          <b>On this page</b>
+          <ol>%s</ol>
+        </nav>
+        <div class="blog-side-note">
+          <b>Editorial note</b>
+          <p>%s Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
+        </div>
+      </aside>
       <article class="blog-article">
         <div class="answer blog-answer">
           <p class="answer-label">The short answer</p>
@@ -1548,21 +1558,6 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
       %s
         </section>
       </article>
-      <aside class="blog-side" aria-label="Article sidebar">
-        <nav class="card blog-toc" aria-label="On this page">
-          <b>On this page</b>
-          <ol>%s</ol>
-        </nav>
-        <div class="card blog-side-card">
-          <b>Study this with Zivo</b>
-          <p>Bring your notes, get a clear explanation, a quick check and review reminders.</p>
-          <a class="btn btn-primary" href="%s">%s</a>
-        </div>
-        <div class="card blog-side-card blog-side-note">
-          <b>Editorial note</b>
-          <p>%s Learning advice here is general study guidance, not medical or exam-outcome advice.</p>
-        </div>
-      </aside>
     </div>
   </section>
 
@@ -1584,10 +1579,9 @@ def render_post_page(post: Dict[str, Any], all_posts: List[Dict[str, Any]]) -> T
         esc((hero.get("alt") if hero else "Cover illustration for %s" % post["title"]) or post["title"]),
         (' width="%d" height="%d"' % (int(hero.get("width") or 1200), int(hero.get("height") or 630))) if hero else ' width="1200" height="630"',
         esc((hero.get("caption") if hero else post.get("cover_caption")) or post.get("cover_caption") or "Zivo Blog guide."),
+        toc_html, editorial_html,
         esc(post["quick_answer"]), takeaway_items, blocks_html, sources_html, cite_html,
-        _render_cta_band(post), toc_html,
-        _cta_href(post.get("cta") or DEFAULT_CTA), esc((post.get("cta") or DEFAULT_CTA).get("button_label") or "Open Zivo free"),
-        editorial_html, related_html, footer,
+        _render_cta_band(post), related_html, footer,
     )
     return html_doc, toc
 
@@ -1627,7 +1621,7 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
         category_sections.append("""  <section class="blog-category-section" id="%s" aria-labelledby="%s-title">
     <div class="wrap">
       <div class="section-head">
-        <p class="kicker">%s</p>
+        <p class="kicker">Topic</p>
         <h2 id="%s-title">%s</h2>
         <p>%s <a class="blog-cat-all" href="category/%s/">All %s guides</a></p>
       </div>
@@ -1636,7 +1630,7 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
       </div>
     </div>
   </section>""" % (
-            esc(cat["slug"]), esc(cat["slug"]), esc(cat["name"]), esc(cat["slug"]),
+            esc(cat["slug"]), esc(cat["slug"]), esc(cat["slug"]),
             esc(cat["name"]), esc(cat["blurb"]), esc(cat["slug"]), esc(cat["name"]), cards,
         ))
     category_nav = "".join(
@@ -1764,7 +1758,7 @@ def render_blog_index(posts: List[Dict[str, Any]]) -> str:
 
   <section class="blog-cta-section" aria-label="Try Zivo">
     <div class="wrap">
-      <div class="cta-band">
+      <div class="cta-band blog-cta-band">
         <div>
           <p class="kicker">Learn anything, out loud</p>
           <h2>Turn a guide into a study session.</h2>
@@ -1899,7 +1893,7 @@ def render_category_page(category: Dict[str, str], all_posts: List[Dict[str, Any
 
   <section class="blog-cta-section" aria-label="Try Zivo">
     <div class="wrap">
-      <div class="cta-band">
+      <div class="cta-band blog-cta-band">
         <div>
           <p class="kicker">Learn anything, out loud</p>
           <h2>Turn a guide into a study session.</h2>
