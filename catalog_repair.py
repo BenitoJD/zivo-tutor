@@ -426,9 +426,9 @@ def validate_fixed_item(
         option_count=option_count,
     )
     if clean is None:
-        err_code = "embedded_options" if err == "embedded_options" else (
-            "scoring_artifact" if err == "scoring_artifact" else "invalid_fixed_item"
-        )
+        err_code = err if err in (
+            "embedded_options", "scoring_artifact", "misplaced_rearrangement_parts",
+        ) else "invalid_fixed_item"
         raise RepairError("corrected item failed validation: %s" % (err or "invalid_item"), code=err_code)
     question = str(clean["question"])
     options = [str(o) for o in clean["options"]]
@@ -619,6 +619,14 @@ def normalize_decision(
             raise RepairError(
                 "cannot dismiss a question that is not self-contained",
                 code="not_self_contained",
+            )
+        structure_issue = mcq_standalone.item_artifact_issue({
+            "stem": item_stem, "options": item_options, "explanation": old_explanation,
+        })
+        if structure_issue:
+            raise RepairError(
+                "cannot dismiss a question with an exam-paper artifact",
+                code=structure_issue.split(":")[-1],
             )
         if not reasoning:
             reasoning = "The item is correct and the report did not identify a defect."

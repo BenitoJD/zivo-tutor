@@ -22,12 +22,21 @@ AUDIT_REPORTER = "quality_audit"
 PIPELINE_AUDIT = "catalog.quality_audit"
 DEFAULT_PER_TICK = 16
 
+_REARRANGEMENT_SQL_RE = (
+    r"parts?[[:space:]]+of[[:space:]]+a[[:space:]]+sentence"
+    r"|jumbled[[:space:]]+order"
+    r"|meaningful[[:space:]]+(and[[:space:]]+coherent[[:space:]]+)?(sentence|paragraph)"
+    r"|arrange[[:space:]]+the[[:space:]]+(parts|sentences)"
+    r"|sentence[[:space:]]+rearrangement"
+    r"|para[- ]?jumble"
+)
 _ARTIFACT_SQL_RE = (
     r"\(\s*\+\s*[0-9]+(?:\.[0-9]+)?\s*(?:marks?)?\s*[,/]\s*-\s*"
     r"[0-9]+(?:\.[0-9]+)?(?:/[0-9]+)?\s*(?:marks?)?\s*\)"
     r"|\(\s*[0-9]+(?:\.[0-9]+)?\s*marks?\s*\)"
     r"|\[\s*[0-9]+(?:\.[0-9]+)?\s*marks?\s*\]"
     r"|[a-e][.)][[:space:]]+[^[:space:]]+[[:space:]]+[b-e][.)][[:space:]]"
+    r"|" + _REARRANGEMENT_SQL_RE
 )
 
 _COARSE_RE = (
@@ -140,6 +149,9 @@ def audit_item(item: Dict[str, Any]) -> Dict[str, List[str]]:
         issue = mcq_standalone.standalone_issue(str(option or ""), role="option", format_id=fmt)
         if issue:
             option_codes.append("option_%d:%s" % (idx, issue))
+    structure_issue = mcq_standalone.item_structure_issue(item)
+    if structure_issue:
+        option_codes.append("structure:" + structure_issue)
     return {
         "stem": stem_codes,
         "options": option_codes,
@@ -331,11 +343,81 @@ def _enqueue_audit_repair(conn: Any, row: Dict[str, Any], codes: List[str]) -> O
     return int(task["id"])
 
 
+def _verbal_fallback_topic(conn: Any) -> Optional[Dict[str, Any]]:
+    row = conn.execute(
+        "SELECT t.id, t.slug FROM catalog.topics t JOIN catalog.subjects s ON s.id = t.subject_id "
+        "WHERE t.slug = 'previous-year-verbal-ability' AND s.slug = 'verbal-ability' LIMIT 1"
+    ).fetchone()
+    if row:
+        return dict(row)
+    subject = conn.execute(
+        "SELECT id FROM catalog.subjects WHERE slug = 'verbal-ability' LIMIT 1"
+    ).fetchone()
+    if not subject:
+        return None
+    row = conn.execute(
+        "INSERT INTO catalog.topics (slug, title, subject_id, scope_summary, status, ord) "
+        "VALUES ('previous-year-verbal-ability', 'Verbal Ability Previous Year Questions', %s, "
+        "'Previous year exam questions for Verbal Ability.', 'active', 900) "
+        "ON CONFLICT (slug) DO UPDATE SET title = EXCLUDED.title, subject_id = EXCLUDED.subject_id "
+        "RETURNING id, slug",
+        (int(subject["id"]),),
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def retopic_verbal_previous_year(conn: Any) -> int:
+    """Move valid verbal previous-year rearrangement items out of unrelated subjects."""
+    rows = conn.execute(
+        "SELECT i.id, i.topic_id, i.stem, i.options, i.source_ref, "
+        "t.slug AS topic_slug, s.slug AS subject_slug "
+        "FROM catalog.items i "
+        "JOIN catalog.topics t ON t.id = i.topic_id "
+        "JOIN catalog.subjects s ON s.id = t.subject_id "
+        "WHERE i.status = 'approved' AND i.source_ref->>'kind' = 'previous_year' "
+        "AND s.slug <> 'verbal-ability' AND i.stem ~* %s ORDER BY i.id DESC LIMIT 200",
+        (_REARRANGEMENT_SQL_RE,),
+    ).fetchall()
+    moved = 0
+    fallback = None
+    for raw in rows:
+        row = dict(raw)
+        if mcq_standalone.item_structure_issue(row) is not None:
+            continue
+        if fallback is None:
+            fallback = _verbal_fallback_topic(conn)
+        if not fallback or int(fallback["id"]) == int(row["topic_id"]):
+            continue
+        before = {
+            "topic_id": int(row["topic_id"]),
+            "topic_slug": str(row.get("topic_slug") or ""),
+            "subject_slug": str(row.get("subject_slug") or ""),
+        }
+        after = {
+            "topic_id": int(fallback["id"]),
+            "topic_slug": str(fallback.get("slug") or ""),
+            "subject_slug": "verbal-ability",
+        }
+        conn.execute(
+            "UPDATE catalog.items SET topic_id = %s, updated_at = now() "
+            "WHERE id = %s AND status = 'approved'",
+            (int(fallback["id"]), int(row["id"])),
+        )
+        _record_revision(
+            conn, item_id=int(row["id"]), action="rewritten", issue="verbal_topic_routing",
+            summary="Moved a verbal previous-year item to the verbal ability topic.",
+            before=before, after=after,
+        )
+        moved += 1
+    return moved
+
+
 def plan_audit_repairs(conn: Any) -> Dict[str, Any]:
     """Fix clean explanation defects and queue durable repairs for flagged items."""
     out: Dict[str, Any] = {
         "enabled": audit_enabled(), "scanned": 0, "fixed": 0,
         "enqueued": 0, "skipped": 0, "flagged": 0, "remaining": 0,
+        "retopiced": 0,
     }
     if not out["enabled"]:
         return out
@@ -369,4 +451,5 @@ def plan_audit_repairs(conn: Any) -> Dict[str, Any]:
         else:
             out["enqueued"] += int(1)
             per_tick_used += int(1)
+    out["retopiced"] = retopic_verbal_previous_year(conn)
     return out

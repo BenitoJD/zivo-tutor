@@ -405,7 +405,9 @@ validators.
   `embedded_options`).
 - `sentence_rearrangement` validates that the stem prints the labelled sentence
   parts and that every option is a pure ordering code over those labels with no
-  repeated or unknown labels.
+  repeated or unknown labels. The shared `item_structure_issue` check catches
+  any rearrangement stem paired with sentence fragments as options (code
+  `misplaced_rearrangement_parts`), even when the row is stored as `single_best`.
 - The gates run in `mcq_formats.validate_item`, `mcq_studio.parse_chunk_reply`
   (including option self-containment), `mcq_studio.apply_review_reply` pass,
   `catalog_supply._item_is_standalone`, `catalog_verify.apply_verify_reply`
@@ -424,11 +426,14 @@ validators.
   recognises CSAT and Paper II papers, and `upsc-cse-prelims` lists the CSAT
   subjects in both `exam_directory.py` and `catalog_seed.json`.
 - The legacy quality audit (`catalog_quality.py`) query now pre-filters stem,
-  option and explanation text for scoring tags and option-marker runs, and
-  prioritises those candidates. Scoring-only marks are stripped deterministically
-  with a `catalog.item_revisions` row; embedded option runs are quarantined and
-  queued to report triage repair. Report notes and the repair, review,
-  verification and authoring prompts all describe these defects.
-- Report notes and the repair, review, verification and authoring prompts all
-  describe these defects, and deploy verification asserts the two structural
-  gates are live on the production app container.
+  option and explanation text for scoring tags, option-marker runs and
+  arrangement stems, and prioritises those candidates. Scoring-only marks are
+  stripped deterministically with a `catalog.item_revisions` row; misplaced
+  sentence parts become `structure:misplaced_rearrangement_parts` and are
+  quarantined for report triage; embedded option runs are quarantined and
+  queued to report triage repair; valid verbal previous-year rearrangement
+  items in unrelated subjects are moved to `previous-year-verbal-ability` with
+  a `catalog.item_revisions` row. Report notes and the repair, review,
+  verification and authoring prompts all describe these defects, and deploy
+  verification asserts the structural gates are live on the production app
+  container.
