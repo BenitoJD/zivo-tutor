@@ -459,6 +459,7 @@ def gather_question_evidence(question: Dict[str, Any], paper: Dict[str, Any], *,
                 fetched_map[url] = {"ok": False, "error": str(exc)[:140]}
     sources: List[Dict[str, Any]] = []
     blocks: List[str] = []
+    seen_final_urls: set = set()
     option_count = len(question.get("options") or [])
     for candidate in ranked:
         fetched = fetched_map.get(candidate["url"]) or {}
@@ -470,6 +471,9 @@ def gather_question_evidence(question: Dict[str, Any], paper: Dict[str, Any], *,
             # Snippet-only evidence is not readable proof; skip it.
             continue
         final_candidate_url = str(fetched.get("final_url") or fetched.get("url") or candidate["url"]).strip()
+        final_key = final_candidate_url.split("#", 1)[0].rstrip("/")
+        if final_key in seen_final_urls:
+            continue
         final_tier = evidence_source_tier(final_candidate_url, official_domains=official_domains)
         if final_tier <= 0:
             errors.append("redirected to untrusted source: %s" % _host(final_candidate_url))
@@ -478,14 +482,17 @@ def gather_question_evidence(question: Dict[str, Any], paper: Dict[str, Any], *,
         title = _narrow(fetched.get("title") or candidate.get("title") or "", 200)
         snippet = _narrow(fetched.get("snippet") or candidate.get("snippet") or "", 600)
         excerpt = _evidence_excerpt(page_text, question)
-        if not excerpt and not snippet:
+        if not excerpt:
+            # Search snippets alone are not readable evidence; the fetched page
+            # must contain text relevant to this question.
+            errors.append("no readable page evidence at %s" % _host(final_candidate_url))
             continue
-        combined = " ".join([snippet, excerpt])
+        seen_final_urls.add(final_key)
         n = len(sources) + 1
         source = {
             "n": n, "title": title, "url": final_candidate_url, "site": _host(final_candidate_url),
             "tier": int(final_tier), "snippet": snippet,
-            "excerpt": excerpt, "answer_hint": _answer_hint(combined, option_count),
+            "excerpt": excerpt, "answer_hint": _answer_hint(excerpt, option_count),
             "fetched": True,
         }
         sources.append(source)
@@ -589,26 +596,25 @@ def _citation_entries(raw: Any, evidence: Dict[str, Any], *, answer: int = -1) -
         if source_n not in sources or source_n in seen:
             continue
         source = sources[source_n]
-        if not source.get("fetched"):
+        if not source.get("fetched") or not str(source.get("excerpt") or "").strip():
             continue
         quote = _narrow(entry.get("quote") or "", 320)
         basis = _narrow(entry.get("basis") or entry.get("why") or "", 300)
-        source_text = " ".join([
-            str(source.get("snippet") or ""), str(source.get("excerpt") or ""),
-        ])
-        norm_source = re.sub(r"[^a-z0-9]+", " ", source_text.casefold())
+        if not basis:
+            continue
+        norm_source = re.sub(r"[^a-z0-9]+", " ", str(source.get("excerpt") or "").casefold())
         verified_quote = ""
         hint_matches = source.get("answer_hint") is not None and int(source.get("answer_hint")) == answer
         if quote:
             norm_quote = re.sub(r"[^a-z0-9]+", " ", quote.casefold()).strip()
-            if len(norm_quote) < 4 or norm_quote not in norm_source:
-                # A fabricated or misquoted citation is rejected as a citation.
+            if len(norm_quote) < 12 or len(norm_quote.split()) < 2 or norm_quote not in norm_source:
+                # A fabricated, trivial or misquoted citation is rejected.
                 continue
             verified_quote = quote
         else:
             # Without a quote, only an explicit matching answer hint plus a
             # concrete basis can support the citation.
-            if not (hint_matches and basis):
+            if not hint_matches:
                 continue
         seen.add(source_n)
         out.append({
@@ -869,7 +875,7 @@ def sync_paper_questions(conn: Any, paper: Dict[str, Any], questions: Sequence[D
                     )
                 conn.execute(
                     "UPDATE catalog.previous_year_questions SET status = 'queued', item_id = NULL, "
-                    "attempts = 0, next_research_at = now(), answer = NULL, "
+                    "attempts = 0, next_research_at = now(), answer = NULL, research = '{}'::jsonb, "
                     "last_error = 'source question changed', updated_at = now() WHERE id = %s",
                     (int(existing["id"]),),
                 )
@@ -894,6 +900,11 @@ def sync_paper_questions(conn: Any, paper: Dict[str, Any], questions: Sequence[D
             " attempts = CASE WHEN catalog.previous_year_questions.status = 'quarantined' "
             "   AND (EXCLUDED.source_answer IS NOT NULL OR EXCLUDED.source_explanation <> '') "
             "   THEN 0 ELSE catalog.previous_year_questions.attempts END, "
+            " research = CASE WHEN catalog.previous_year_questions.stem <> EXCLUDED.stem "
+            "   OR catalog.previous_year_questions.options IS DISTINCT FROM EXCLUDED.options "
+            "   OR catalog.previous_year_questions.source_answer IS DISTINCT FROM COALESCE(EXCLUDED.source_answer, catalog.previous_year_questions.source_answer) "
+            "   OR (EXCLUDED.source_explanation <> '' AND catalog.previous_year_questions.source_explanation IS DISTINCT FROM EXCLUDED.source_explanation) "
+            "   THEN '{}'::jsonb ELSE catalog.previous_year_questions.research END, "
             " updated_at = now() RETURNING id",
             (
                 paper_id, number, stem, _jsonb(options),
@@ -925,7 +936,8 @@ def apply_answer_key_to_paper_questions(conn: Any, paper_row: Dict[str, Any],
     paper_id = int(paper_row.get("id") or 0)
     questions = conn.execute(
         "SELECT id, question_no, options, status, source_answer, source_explanation "
-        "FROM catalog.previous_year_questions WHERE paper_id = %s ORDER BY question_no", (paper_id,),
+        "FROM catalog.previous_year_questions WHERE paper_id = %s ORDER BY question_no FOR UPDATE",
+        (paper_id,),
     ).fetchall()
     updated = 0
     for row in questions:
@@ -933,7 +945,7 @@ def apply_answer_key_to_paper_questions(conn: Any, paper_row: Dict[str, Any],
         number = int(row["question_no"])
         options = _json_load(row.get("options"), [])
         status = str(row.get("status") or "")
-        if status in ("published", "duplicate", "rejected", "researching"):
+        if status in ("published", "duplicate", "rejected"):
             continue
         answer = answers.get(number)
         try:
@@ -948,12 +960,26 @@ def apply_answer_key_to_paper_questions(conn: Any, paper_row: Dict[str, Any],
         old_answer = _json_load(row.get("source_answer"), row.get("source_answer"))
         if old_answer == answer and str(row.get("source_explanation") or "").strip() == explanation:
             continue
+        if status == "researching":
+            # Persist the new hint while research is in flight; the handler's
+            # snapshot check requeues the question when its source changed.
+            conn.execute(
+                "UPDATE catalog.previous_year_questions SET "
+                " source_answer = COALESCE(%s, source_answer), "
+                " source_explanation = CASE WHEN %s <> '' THEN %s ELSE source_explanation END, "
+                " source_kind = 'answer_key', research = '{}'::jsonb, updated_at = now() "
+                "WHERE id = %s AND status = 'researching'",
+                (_jsonb(answer) if answer is not None else None, explanation, explanation, qid),
+            )
+            updated += 1
+            continue
         conn.execute(
             "UPDATE catalog.previous_year_questions SET "
             " source_answer = COALESCE(%s, source_answer), "
             " source_explanation = CASE WHEN %s <> '' THEN %s ELSE source_explanation END, "
-            " source_kind = 'answer_key', status = 'queued', attempts = 0, "
-            " next_research_at = now(), last_error = '', updated_at = now() WHERE id = %s",
+            " source_kind = 'answer_key', status = 'queued', attempts = 0, research = '{}'::jsonb, "
+            " next_research_at = now(), last_error = '', updated_at = now() "
+            "WHERE id = %s AND status IN ('queued', 'quarantined')",
             (_jsonb(answer) if answer is not None else None, explanation, explanation, qid),
         )
         updated += 1
@@ -1305,9 +1331,24 @@ def _paper_research_snapshot(paper: Dict[str, Any]) -> str:
     return json.dumps(payload, sort_keys=True, ensure_ascii=False)
 
 
+def _question_content_hash(row: Dict[str, Any]) -> str:
+    import hashlib
+    options = _json_load(row.get("options"), [])
+    payload = {
+        "stem": str(row.get("stem") or ""),
+        "options": [str(o) for o in options] if isinstance(options, list) else [],
+        "source_answer": _json_load(row.get("source_answer"), row.get("source_answer")),
+        "source_explanation": str(row.get("source_explanation") or ""),
+    }
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
 def _cached_verified_research(question_row: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     store = _json_load(question_row.get("research"), {})
     if not isinstance(store, dict) or store.get("status") != "candidate_pending":
+        return None
+    if str(store.get("question_hash") or "") != _question_content_hash(question_row):
         return None
     answer = store.get("answer")
     if isinstance(answer, bool) or not isinstance(answer, int):
@@ -1356,6 +1397,7 @@ def _record_candidate_failure(conn: Any, question_row: Dict[str, Any], paper_row
         "answer_origin": str(research.get("answer_origin") or "web_evidence"),
         "citations": list(research.get("citations") or []),
         "candidate_attempts": attempts,
+        "question_hash": _question_content_hash(question_row),
         "cached_evidence": str(research.get("_evidence_text") or research.get("solution") or "")[:6000],
     })
     if terminal:
@@ -1425,9 +1467,12 @@ def apply_research_result(conn: Any, question_row: Dict[str, Any], paper_row: Di
     item_id = int(question_row["item_id"]) if question_row.get("item_id") else None
     result_status = "published"
 
+    duplicate_detail: Dict[str, Any] = {}
+
     def _find_fp_owner() -> Optional[Dict[str, Any]]:
         row = conn.execute(
-            "SELECT id, status FROM catalog.items WHERE fingerprint = %s LIMIT 1",
+            "SELECT id, status FROM catalog.items WHERE fingerprint = %s "
+            "ORDER BY CASE WHEN status = 'approved' THEN 0 ELSE 1 END, id LIMIT 1",
             (candidate["fingerprint"],),
         ).fetchone()
         return dict(row) if row else None
@@ -1435,22 +1480,57 @@ def apply_research_result(conn: Any, question_row: Dict[str, Any], paper_row: Di
     if not item_id:
         owner = _find_fp_owner()
         if owner:
+            item_id = int(owner["id"])
             if str(owner.get("status") or "") == "approved":
                 result_status = "duplicate"
-                item_id = int(owner["id"])
-            else:
-                item_id = int(owner["id"])
+                duplicate_detail = {"reason": "exact_fingerprint", "matched_item_id": item_id}
     if item_id and result_status != "duplicate":
         other = conn.execute(
-            "SELECT id, status FROM catalog.items WHERE fingerprint = %s AND id <> %s LIMIT 1",
+            "SELECT id, status FROM catalog.items WHERE fingerprint = %s AND id <> %s "
+            "ORDER BY CASE WHEN status = 'approved' THEN 0 ELSE 1 END, id LIMIT 1",
             (candidate["fingerprint"], item_id),
         ).fetchone()
         if other:
+            item_id = int(other["id"])
             if str(other.get("status") or "") == "approved":
                 result_status = "duplicate"
-                item_id = int(other["id"])
-            else:
-                item_id = int(other["id"])
+                duplicate_detail = {"reason": "exact_fingerprint", "matched_item_id": item_id}
+    if result_status != "duplicate":
+        try:
+            existing_catalog = [
+                it for it in mcq_uniqueness.catalog_items_for_uniqueness(conn)
+                if str(it.get("status") or "") == "approved"
+                and int(it.get("id") or 0) != int(item_id or 0)
+            ]
+            uniqueness = mcq_uniqueness.filter_candidates(
+                [candidate["probe"]], existing_items=existing_catalog,
+                config=mcq_uniqueness.config_from_env(),
+            )
+            accepted = bool(uniqueness.get("accepted"))
+            rejected = list(uniqueness.get("rejected") or [])
+        except Exception as exc:
+            return _record_candidate_failure(
+                conn, question_row, paper,
+                reason="uniqueness_check_failed: %s" % str(exc)[:120],
+                research=research,
+            )
+        if not accepted:
+            result_status = "duplicate"
+            detail = rejected[0] if rejected and isinstance(rejected[0], dict) else {}
+            matches = detail.get("matches") if isinstance(detail.get("matches"), list) else []
+            matched_id = None
+            if matches and isinstance(matches[0], dict) and matches[0].get("matched_item_id"):
+                try:
+                    matched_id = int(matches[0]["matched_item_id"])
+                except (TypeError, ValueError):
+                    matched_id = None
+            item_id = matched_id
+            duplicate_detail = {
+                "reason": str(detail.get("primary_reason") or "semantic_duplicate"),
+                "matched_item_id": matched_id,
+                "matched_question": str((matches[0] if matches and isinstance(matches[0], dict) else {}).get("matched_question") or "")[:160],
+                "reasons": list(detail.get("reasons") or []),
+            }
     if item_id and result_status != "duplicate":
         existing = conn.execute(
             "SELECT id, status, options, answer, payload, source_ref FROM catalog.items WHERE id = %s",
@@ -1505,55 +1585,43 @@ def apply_research_result(conn: Any, question_row: Dict[str, Any], paper_row: Di
         else:
             item_id = None
     if result_status != "duplicate" and not item_id:
-        try:
-            existing_catalog = mcq_uniqueness.catalog_items_for_uniqueness(conn)
-            uniqueness = mcq_uniqueness.filter_candidates(
-                [candidate["probe"]], existing_items=existing_catalog,
-                config=mcq_uniqueness.config_from_env(),
+        catalog = catalog_papers._load_topic_catalog(conn)
+        topic = catalog_papers._resolve_topic(
+            conn, catalog, paper["exam_slug"], candidate["stem"], candidate["options"],
+            paper["paper_title"],
+        )
+        if topic is None:
+            return _record_candidate_failure(
+                conn, question_row, paper, reason="topic_unresolved", research=research,
             )
-            accepted = bool(uniqueness.get("accepted"))
-        except Exception:
-            accepted = True
-        if not accepted:
-            result_status = "duplicate"
-            item_id = None
+        inserted = conn.execute(
+            "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
+            "explanation, payload, source_ref, difficulty, cognitive, status, quality) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'medium', 'recall', 'approved', %s) "
+            "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
+            (
+                candidate["fingerprint"], int(topic["id"]), candidate["format"],
+                candidate["stem"], _jsonb(candidate["options"]),
+                _jsonb(candidate["answer"]), _jsonb(candidate["explanation"]),
+                _jsonb(candidate["payload"]), _jsonb(candidate["source_ref"]),
+                int(candidate["quality"]),
+            ),
+        ).fetchone()
+        if inserted:
+            item_id = int(inserted["id"])
+            _record_item_revision(
+                conn, item_id, "rewritten", "pyq_research_verified",
+                "Published a previous-year question after web research and verification.",
+                {"status": "new", "stem": candidate["stem"][:200]},
+                {"status": "approved", "answer": candidate["answer"],
+                 "confidence": public_research["confidence"],
+                 "citations": len(public_research["citations"])},
+            )
         else:
-            catalog = catalog_papers._load_topic_catalog(conn)
-            topic = catalog_papers._resolve_topic(
-                conn, catalog, paper["exam_slug"], candidate["stem"], candidate["options"],
-                paper["paper_title"],
-            )
-            if topic is None:
-                return _record_candidate_failure(
-                    conn, question_row, paper, reason="topic_unresolved", research=research,
-                )
-            inserted = conn.execute(
-                "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
-                "explanation, payload, source_ref, difficulty, cognitive, status, quality) "
-                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 'medium', 'recall', 'approved', %s) "
-                "ON CONFLICT (fingerprint) DO NOTHING RETURNING id",
-                (
-                    candidate["fingerprint"], int(topic["id"]), candidate["format"],
-                    candidate["stem"], _jsonb(candidate["options"]),
-                    _jsonb(candidate["answer"]), _jsonb(candidate["explanation"]),
-                    _jsonb(candidate["payload"]), _jsonb(candidate["source_ref"]),
-                    int(candidate["quality"]),
-                ),
-            ).fetchone()
-            if inserted:
-                item_id = int(inserted["id"])
-                _record_item_revision(
-                    conn, item_id, "rewritten", "pyq_research_verified",
-                    "Published a previous-year question after web research and verification.",
-                    {"status": "new", "stem": candidate["stem"][:200]},
-                    {"status": "approved", "answer": candidate["answer"],
-                     "confidence": public_research["confidence"],
-                     "citations": len(public_research["citations"])},
-                )
-            else:
-                result_status = "duplicate"
-                owner = _find_fp_owner()
-                item_id = int(owner["id"]) if owner and str(owner.get("status") or "") == "approved" else None
+            result_status = "duplicate"
+            owner = _find_fp_owner()
+            item_id = int(owner["id"]) if owner and str(owner.get("status") or "") == "approved" else None
+            duplicate_detail = {"reason": "fingerprint_conflict", "matched_item_id": item_id}
     if result_status == "duplicate" and not item_id:
         owner = _find_fp_owner()
         if owner and str(owner.get("status") or "") == "approved":
@@ -1563,6 +1631,7 @@ def apply_research_result(conn: Any, question_row: Dict[str, Any], paper_row: Di
     research_store["answer"] = candidate["answer"] if result_status == "published" else None
     if result_status == "duplicate":
         research_store["reason"] = "duplicate_in_catalog"
+        research_store["duplicate"] = duplicate_detail
     conn.execute(
         "UPDATE catalog.previous_year_questions SET status = %s, item_id = %s, answer = %s, "
         "confidence = %s, research = %s, attempts = attempts + 1, last_error = %s, updated_at = now() "

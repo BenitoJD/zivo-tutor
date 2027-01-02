@@ -83,7 +83,7 @@ def upgrade() -> None:
         "|| '{\"quality_rejected\": \"solution_page\"}'::jsonb, "
         "updated_at = now() "
         "WHERE status <> 'rejected' AND ("
-        "source_url ~* :bad OR paper_title ~* '(ncert solutions|textbook solutions)') "
+        "source_url ~* :bad OR paper_title ~* :bad) "
         "RETURNING id, slug"
     ), {"bad": _BAD_SOURCE_SQL}).mappings().all()
     bad_slugs = [str(row["slug"]) for row in bad_papers]
@@ -120,10 +120,15 @@ def upgrade() -> None:
     # Remove answer keys extracted from those non-paper solution pages and
     # detach any stale answer-key references from remaining papers.
     bad_key_urls = bind.execute(text(
-        "SELECT source_url FROM catalog.previous_year_papers "
-        "WHERE status = 'rejected' AND (source_url ~* :bad OR answer_key_url ~* :bad)"
-    ), {"bad": _BAD_SOURCE_SQL}).mappings().all()
-    urls = [str(r.get("source_url") or "") for r in bad_key_urls if str(r.get("source_url") or "")]
+        "SELECT source_url, answer_key_url FROM catalog.previous_year_papers WHERE status = 'rejected'"
+    )).mappings().all()
+    urls = []
+    for row in bad_key_urls:
+        for field in ("source_url", "answer_key_url"):
+            value = str(row.get(field) or "").strip()
+            if value:
+                urls.append(value)
+    urls = sorted(set(urls))
     bind.execute(text(
         "DELETE FROM catalog.paper_answer_keys WHERE source_url ~* :bad "
         "OR (cardinality(CAST(:urls AS text[])) > 0 AND source_url = ANY(CAST(:urls AS text[])))"
@@ -162,35 +167,37 @@ def upgrade() -> None:
     # Backfill pending questions from unfinished papers.
     bind.execute(text(
         """
-        WITH pending AS (
+        WITH pending_raw AS (
             SELECT p.id AS paper_id,
                    CASE WHEN elem->>'number' ~ '^[0-9]{1,6}$'
                         THEN (elem->>'number')::int END AS question_no,
                    elem->>'stem' AS stem,
                    CASE WHEN jsonb_typeof(elem->'options') = 'array'
                         THEN elem->'options' ELSE '[]'::jsonb END AS options,
-                   COALESCE(elem->>'explanation', '') AS explanation,
-                   row_number() OVER (
-                       PARTITION BY p.id,
-                                    CASE WHEN elem->>'number' ~ '^[0-9]{1,6}$'
-                                         THEN (elem->>'number')::int END
-                       ORDER BY elem::text
-                   ) AS rn
+                   COALESCE(elem->>'explanation', '') AS explanation
             FROM catalog.previous_year_papers p
             CROSS JOIN LATERAL jsonb_array_elements(
                 CASE WHEN jsonb_typeof(p.metadata->'pending_questions') = 'array'
                      THEN p.metadata->'pending_questions' ELSE '[]'::jsonb END
             ) AS elem
             WHERE p.status <> 'rejected'
+        ),
+        pending AS (
+            SELECT paper_id, question_no, stem, options, explanation,
+                   row_number() OVER (
+                       PARTITION BY paper_id, question_no ORDER BY stem, options::text, explanation
+                   ) AS rn
+            FROM pending_raw
+            WHERE question_no IS NOT NULL AND question_no BETWEEN 1 AND 10000
+              AND length(COALESCE(stem, '')) >= 8
+              AND jsonb_array_length(options) BETWEEN 4 AND 5
         )
         INSERT INTO catalog.previous_year_questions (
             paper_id, question_no, stem, options, source_explanation, source_kind, status
         )
         SELECT paper_id, question_no, stem, options, explanation, 'pending_question', 'queued'
         FROM pending
-        WHERE rn = 1 AND question_no IS NOT NULL AND question_no BETWEEN 1 AND 10000
-          AND length(COALESCE(stem, '')) >= 8
-          AND jsonb_array_length(options) BETWEEN 4 AND 5
+        WHERE rn = 1
         ON CONFLICT (paper_id, question_no) DO NOTHING
         """
     ))
@@ -208,7 +215,8 @@ def upgrade() -> None:
                         THEN (i.source_ref->>'question_no')::int END AS question_no,
                    i.id AS item_id,
                    i.stem AS stem,
-                   i.options AS options,
+                   CASE WHEN jsonb_typeof(i.options) = 'array'
+                        THEN i.options ELSE '[]'::jsonb END AS options,
                    i.answer AS source_answer,
                    COALESCE(i.explanation->>'core', '') AS source_explanation
             FROM catalog.items i
@@ -219,8 +227,8 @@ def upgrade() -> None:
               AND i.status IN ('approved', 'quarantined')
               AND (i.source_ref->>'question_no') ~ '^[0-9]{1,6}$'
               AND length(COALESCE(i.stem, '')) >= 8
-              AND jsonb_typeof(i.options) = 'array'
-              AND jsonb_array_length(i.options) BETWEEN 4 AND 5
+              AND jsonb_array_length(CASE WHEN jsonb_typeof(i.options) = 'array'
+                                          THEN i.options ELSE '[]'::jsonb END) BETWEEN 4 AND 5
             ORDER BY p.id,
                      CASE WHEN i.source_ref->>'question_no' ~ '^[0-9]{1,6}$'
                           THEN (i.source_ref->>'question_no')::int END,
@@ -258,7 +266,7 @@ def upgrade() -> None:
         """
         UPDATE catalog.previous_year_papers p
         SET status = 'researching', updated_at = now()
-        WHERE p.status NOT IN ('rejected', 'failed')
+        WHERE p.status <> 'rejected'
           AND EXISTS (
               SELECT 1 FROM catalog.previous_year_questions q
               WHERE q.paper_id = p.id AND q.status IN ('queued', 'researching')

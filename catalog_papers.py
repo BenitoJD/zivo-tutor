@@ -1320,7 +1320,7 @@ def _paper_label(exam_slug: str, year: int, title: str = "", exam_title: str = "
 
 _SOLUTION_PAGE_RE = re.compile(
     r"(ncert[-_/ ]?solutions?|textbook[-_/ ]?solutions?|exemplar[-_/ ]?solutions?|"
-    r"solutions-class-\d+|ncert[-_/ ]exemplar[-_/ ]solutions?)",
+    r"solutions-class-\d+|ncert[-_/ ]?exemplar[-_/ ]?solutions?)",
     re.I,
 )
 _PAPER_CODE_RE = re.compile(
@@ -1393,12 +1393,16 @@ def _exam_identity_tokens(conn: Any, exam_slug: str) -> set:
 
 def _exam_matches_document(conn: Any, exam_slug: str, title: str, url: str, text: str) -> bool:
     identity = _exam_identity_tokens(conn, exam_slug)
-    if not identity:
-        return True
     probe = "%s %s %s" % (
         str(title or ""), urllib.parse.unquote(str(url or "")), str(text or "")[:3000],
     )
     probe_low = probe.lower()
+    if str(exam_slug or "").strip().lower() == "school-boards":
+        if re.search(r"\b(?:cbse|icse|igcse|state\s+board|board\s+(?:exam|paper|question)|"
+                     r"class\s+(?:x|xii|10|11|12))\b", probe_low):
+            return True
+    if not identity:
+        return True
     probe_tokens = set(re.findall(r"[a-z0-9]{3,}", probe_low))
     compact = re.sub(r"[^a-z0-9]+", "", probe_low)
     for token in identity:
@@ -2443,6 +2447,9 @@ def _process_document(conn: Any, source: Dict[str, Any], result: Dict[str, Any])
             return {"kind": "rejected", "reason": "answer key on index page"}
         if source_kind != "answer_key" and len(answers_map) < 8:
             return {"kind": "rejected", "reason": "too few answers for an answer key"}
+        source_issue = paper_source_issue(conn, exam_slug, title, final_url, text)
+        if source_issue:
+            return {"kind": "rejected", "reason": source_issue}
         return _handle_answer_key_document(
             conn, source, result, exam_slug, year, answers_map, explanations_map,
         )

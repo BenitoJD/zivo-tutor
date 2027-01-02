@@ -52,6 +52,7 @@ def _clean_pyq():
         with conn.transaction():
             conn.execute("DELETE FROM catalog.previous_year_questions")
             conn.execute("DELETE FROM catalog.items WHERE source_ref->>'kind' = 'previous_year'")
+            conn.execute("DELETE FROM catalog.items WHERE fingerprint LIKE 'pyqtest-%'")
             conn.execute("DELETE FROM catalog.previous_year_papers")
             conn.execute("DELETE FROM catalog.paper_sources")
             conn.execute("DELETE FROM catalog.paper_queries")
@@ -295,6 +296,27 @@ class PreviousYearResearchTests(unittest.TestCase):
             pyq_research.parse_research_reply(single_tier2, question, tier2)["reason"],
             "research_needs_corroboration",
         )
+        trivial_quote = json.loads(self._research_reply(citations=[{
+            "source": 1, "quote": "the", "basis": "Trivial word.",
+        }])["text"])
+        self.assertEqual(
+            pyq_research.parse_research_reply(trivial_quote, question, evidence)["reason"],
+            "research_no_valid_citation",
+        )
+        snippet_quote = json.loads(self._research_reply(citations=[{
+            "source": 1, "quote": "1. B Carbon dioxide", "basis": "Only in search snippet.",
+        }])["text"])
+        self.assertEqual(
+            pyq_research.parse_research_reply(snippet_quote, question, evidence)["reason"],
+            "research_no_valid_citation",
+        )
+        unbasis = json.loads(self._research_reply(citations=[{
+            "source": 1, "quote": "Answer: B. Carbon dioxide.", "basis": "",
+        }])["text"])
+        self.assertEqual(
+            pyq_research.parse_research_reply(unbasis, question, evidence)["reason"],
+            "research_no_valid_citation",
+        )
 
     def test_run_research_uses_web_evidence_and_llm(self):
         with history_db._raw_connect("public") as conn:
@@ -396,7 +418,7 @@ class PreviousYearResearchTests(unittest.TestCase):
                     conn, q, p, research, passage_fn=lambda item, ev: {"passage": ""},
                 )
                 after = dict(conn.execute(
-                    "SELECT status, attempts, answer, options, research FROM catalog.previous_year_questions "
+                    "SELECT * FROM catalog.previous_year_questions "
                     "WHERE id = %s", (int(qrow["id"]),),
                 ).fetchone())
                 items = int(conn.execute(
@@ -575,6 +597,141 @@ class PreviousYearResearchTests(unittest.TestCase):
         self.assertEqual(row["status"], "rejected")
         self.assertIn("invalid_question", row["last_error"])
         self.assertEqual(items, 0)
+
+    def test_redirected_duplicate_and_snippet_only_sources_are_not_counted(self):
+        _outcome, paper, questions = self._process_paper()
+        question = dict(questions[0])
+        question["options"] = pyq_research._json_load(question.get("options"), [])
+        search_results = [
+            {"url": "https://www.examside.com/q1", "title": "Q1", "snippet": "Answer B"},
+            {"url": "https://www.examside.com/q1-amp", "title": "Q1 amp", "snippet": "Answer B"},
+            {"url": "https://www.examside.com/unrelated", "title": "Other", "snippet": "Answer: B. Carbon dioxide."},
+        ]
+
+        def _fetch(url):
+            if url.endswith("unrelated"):
+                return {"ok": True, "final_url": url, "title": "Other",
+                        "text": "Unrelated page body about something else entirely."}
+            return {"ok": True, "final_url": "https://www.examside.com/q1",
+                    "title": "Solution", "snippet": "Answer B",
+                    "text": "Which gas do plants absorb during photosynthesis? Answer: B. Carbon dioxide."}
+
+        real_excerpt = pyq_research._evidence_excerpt
+        with mock.patch.object(
+            pyq_research, "_evidence_excerpt",
+            side_effect=lambda text, q: "" if "Unrelated page body" in text else real_excerpt(text, q),
+        ):
+            evidence = pyq_research.gather_question_evidence(
+                question, paper,
+                search_fn=lambda query: {"results": search_results},
+                fetch_fn=_fetch, max_pages=6,
+            )
+        self.assertTrue(evidence["ok"], evidence)
+        self.assertEqual(len(evidence["sources"]), 1)
+        self.assertEqual(evidence["sources"][0]["url"], "https://www.examside.com/q1")
+
+    def test_semantic_duplicate_does_not_upgrade_quarantined_item(self):
+        _outcome, paper, questions = self._process_paper()
+        qrow = questions[0]
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                topic_id = int(conn.execute(
+                    "SELECT id FROM catalog.topics ORDER BY id LIMIT 1"
+                ).fetchone()["id"])
+                other = conn.execute(
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
+                    "explanation, payload, source_ref, status, quality) "
+                    "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, '{}'::jsonb, '{}'::jsonb, 'approved', 90) "
+                    "RETURNING id",
+                    ("pyqtest-sem-" + uuid.uuid4().hex, topic_id,
+                     "Another wording of the photosynthesis gas question?",
+                     history_db._jsonb(qrow["options"]), history_db._jsonb(1),
+                     history_db._jsonb({"core": "Existing approved explanation.", "option_notes": [], "takeaway": ""})),
+                ).fetchone()
+                other_id = int(other["id"])
+                old = conn.execute(
+                    "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
+                    "explanation, payload, source_ref, status, quality) "
+                    "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, '{}'::jsonb, %s, 'quarantined', 50) "
+                    "RETURNING id",
+                    ("pyqtest-q-" + uuid.uuid4().hex, topic_id, qrow["stem"],
+                     history_db._jsonb(qrow["options"]), history_db._jsonb(0),
+                     history_db._jsonb({"core": "Old explanation sufficient length.", "option_notes": [], "takeaway": ""}),
+                     history_db._jsonb({"kind": "previous_year", "paper_slug": paper["slug"]})),
+                ).fetchone()
+                old_id = int(old["id"])
+                conn.execute(
+                    "UPDATE catalog.previous_year_questions SET item_id = %s WHERE id = %s",
+                    (old_id, int(qrow["id"])),
+                )
+                q = dict(conn.execute(
+                    "SELECT * FROM catalog.previous_year_questions WHERE id = %s", (int(qrow["id"]),),
+                ).fetchone())
+                p = dict(conn.execute(
+                    "SELECT * FROM catalog.previous_year_papers WHERE id = %s", (int(paper["id"]),),
+                ).fetchone())
+                research = {
+                    "ok": True, "answer": 1, "confidence": 0.94, "solution": SOLUTION,
+                    "citations": [{"source": 1, "url": "https://nta.ac.in/key.pdf", "tier": 3,
+                                   "quote": "Answer: B. Carbon dioxide.", "basis": "Official key."}],
+                    "issues": [], "answer_origin": "official_key", "queries": [],
+                    "_evidence_text": self._evidence()["evidence_text"],
+                }
+                fake_result = {
+                    "accepted": [],
+                    "rejected": [{
+                        "primary_reason": "same_fact_same_perspective",
+                        "reasons": ["same_fact_same_perspective"],
+                        "matches": [{"matched_item_id": other_id,
+                                     "matched_question": "Another wording..."}],
+                    }],
+                }
+                with mock.patch.object(
+                    pyq_research.mcq_uniqueness, "filter_candidates", return_value=fake_result,
+                ):
+                    outcome = pyq_research.apply_research_result(
+                        conn, q, p, research,
+                        passage_fn=lambda item, ev: {"passage": PASSAGE},
+                    )
+                old_status = conn.execute(
+                    "SELECT status FROM catalog.items WHERE id = %s", (old_id,),
+                ).fetchone()["status"]
+                linked = dict(conn.execute(
+                    "SELECT status, item_id, research, source_answer FROM catalog.previous_year_questions "
+                    "WHERE id = %s", (int(qrow["id"]),),
+                ).fetchone())
+        self.assertEqual(outcome["status"], "duplicate")
+        self.assertEqual(outcome["item_id"], other_id)
+        self.assertEqual(old_status, "quarantined")
+        self.assertEqual(linked["status"], "duplicate")
+        self.assertEqual(int(linked["item_id"]), other_id)
+        self.assertEqual(linked["research"]["duplicate"]["reason"], "same_fact_same_perspective")
+
+    def test_answer_key_update_during_research_persists_and_clears_cache(self):
+        _outcome, paper, questions = self._process_paper()
+        q1 = questions[0]
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE catalog.previous_year_questions SET status = 'researching', "
+                    "research = %s WHERE id = %s",
+                    (history_db._jsonb({"status": "candidate_pending", "answer": 0,
+                                        "solution": SOLUTION, "confidence": 0.9,
+                                        "citations": [{"source": 1}],
+                                        "question_hash": "stale"}), int(q1["id"])),
+                )
+                applied = pyq_research.apply_answer_key_to_paper_questions(
+                    conn, paper, {1: 1}, "https://nta.ac.in/jee-main-2025-answer-key.pdf",
+                    {1: "New explanation from the key update for photosynthesis."},
+                )
+                after = dict(conn.execute(
+                    "SELECT * FROM catalog.previous_year_questions WHERE id = %s", (int(q1["id"]),),
+                ).fetchone())
+        self.assertEqual(int(after["status"] == "researching"), 1)
+        self.assertEqual(after["source_answer"], 1)
+        self.assertEqual(after["research"], {})
+        self.assertIsNone(pyq_research._cached_verified_research(after))
+        self.assertGreaterEqual(applied["questions_updated"], 1)
 
     def test_existing_quarantined_item_is_upgraded_in_place(self):
         _outcome, paper, questions = self._process_paper()
