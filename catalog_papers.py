@@ -1302,7 +1302,7 @@ def _explanation_payload(answer_idx: int, options: Sequence[str], source_explana
             or mcq_standalone.standalone_issue(core, role="explanation")
             or mcq_eval._GENERIC_EXPLANATION_RE.search(core)):
         return None
-    payload = catalog_supply._explanation_for_catalog(core, options, answer_idx, fmt=fmt)
+    payload = catalog_supply._explanation_for_catalog(core, options, answer_idx, fmt=fmt, stem=stem)
     if not str(payload.get("core") or "").strip():
         return None
     return payload

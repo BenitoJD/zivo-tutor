@@ -54,7 +54,7 @@ def audit_catalog(conn: Any, *, limit: int = 5000) -> Dict[str, Any]:
     for row in rows:
         data = dict(row)
         item = _row_item(data)
-        result = mcq_eval.evaluate_item(item)
+        result = mcq_eval.evaluate_item(item, require_passage=True)
         if result.get("blocking_issues"):
             blocked.append({
                 "id": int(data["id"]),
@@ -116,6 +116,60 @@ def quarantine_items(conn: Any, blocked: List[Dict[str, Any]]) -> int:
     return changed
 
 
+def repair_items(conn: Any, blocked: List[Dict[str, Any]]) -> tuple:
+    """Rebuild clean explanations first, returning (repaired, remaining)."""
+    import catalog_supply
+    import history_db
+
+    repaired = 0
+    remaining: List[Dict[str, Any]] = []
+    for entry in blocked:
+        item_id = int(entry["id"])
+        row = conn.execute(
+            "SELECT id, format, stem, options, answer, explanation, payload "
+            "FROM catalog.items WHERE id = %s AND status = 'approved'", (item_id,)
+        ).fetchone()
+        if not row:
+            continue
+        data = dict(row)
+        item = _row_item(data)
+        fmt = item["question_format"]
+        core = mcq_eval.explanation_core(item)
+        rebuilt = None
+        if core and str(item.get("passage") or "").strip():
+            rebuilt = catalog_supply._explanation_for_catalog(
+                core, item["options"], item["answer"], fmt=fmt, stem=item["question"],
+            )
+            checked = mcq_eval.evaluate_item(
+                dict(item, explanation=rebuilt), require_passage=True,
+            )
+            if not checked.get("ready") or checked.get("blocking_issues"):
+                rebuilt = None
+        if rebuilt is None:
+            remaining.append(entry)
+            continue
+        updated = conn.execute(
+            "UPDATE catalog.items SET explanation = %s, updated_at = now() "
+            "WHERE id = %s AND status = 'approved' RETURNING id",
+            (history_db._jsonb(rebuilt), item_id),
+        ).fetchone()
+        if not updated:
+            continue
+        repaired += 1
+        issues = list(entry.get("issues") or ["quality_rubric"])
+        note = "Rebuilt explanation and option notes for the MCQ quality goal: %s" % ", ".join(issues[:8])
+        conn.execute(
+            "INSERT INTO catalog.item_revisions (item_id, action, issue, summary, reasoning, "
+            "before_state, after_state) VALUES (%s, 'rewritten', %s, %s, %s, %s, %s)",
+            (
+                item_id, issues[0][:120], note[:240], note[:1200],
+                history_db._jsonb({"status": "approved", "explanation": data.get("explanation")}),
+                history_db._jsonb({"status": "approved", "explanation": rebuilt}),
+            ),
+        )
+    return repaired, remaining
+
+
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true", help="quarantine blocked approved items")
@@ -134,18 +188,22 @@ def main(argv: List[str] | None = None) -> int:
     with history_db._raw_connect("public") as conn:
         report = audit_catalog(conn, limit=int(args.limit))
         changed = 0
+        repaired = 0
         if args.apply and report["blocked_items"]:
             with conn.transaction():
-                changed = quarantine_items(conn, report["blocked_items"])
+                repaired, remaining = repair_items(conn, report["blocked_items"])
+                changed = quarantine_items(conn, remaining)
+        report["repaired"] = repaired
         report["quarantined"] = changed
         report["applied"] = bool(args.apply)
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         print(
-            "MCQ catalog audit: %d checked | %d ready | %d blocked | %d quarantined%s"
+            "MCQ catalog audit: %d checked | %d ready | %d blocked | %d repaired | %d quarantined%s"
             % (
-                report["checked"], report["ready"], report["blocked"], report["quarantined"],
+                report["checked"], report["ready"], report["blocked"], report["repaired"],
+                report["quarantined"],
                 "" if args.apply else " (dry run; use --apply)",
             )
         )

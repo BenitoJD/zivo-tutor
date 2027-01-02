@@ -39,9 +39,9 @@ a letter grade and six dimension scores:
 | validity | format validation, answer shape, self-containment, exam artifacts, OCR garble, multi-question bleed |
 | clarity | negative or unfocused stems, markup, excessive stem length |
 | distractors | answer-length cue, repeated or subsuming options, absolute terms |
-| explanation | thin explanation, generic template explanations, missing key rationale, missing distractor rationale, option labels |
+| explanation | thin explanation, generic template explanations, missing key rationale, missing distractor rationale, option labels, and complete option notes for every option-based format including fixed-order formats |
 | passage | passage validity and requirement, using the passage-first rules |
-| style | markup, long dashes, smart quotes |
+| style | markup, long dashes and smart quotes across the stem, options, passage, core, takeaway and every option note |
 
 Blocking issue codes include `validation_error`, `scoring_artifact`,
 `exam_metadata_artifact`, `embedded_options`, `misplaced_rearrangement_parts`,
@@ -58,14 +58,29 @@ Key deterministic behaviour:
 
 - **Structured explanations are understood and enforced.** `evaluate_item()`
   reads all explanation parts, including `option_notes`. For structured
-  option-based items every option needs its own note: the note count must match
-  the option count, the `Correct` / `Incorrect` label must match the answer key,
-  each note body must be substantive and unique, and notes may not start or end
-  as dangling clause fragments. Placeholder notes such as `Incorrect - this
-  option does not match the established fact.`, template core text such as
-  `The correct answer is X. The other options do not match the fact asked in the
-  question.` and the previous-year `Among the given choices ... accepted answer`
-  fallback trigger blocking `generic_explanation` or `weak_option_notes`.
+  option-based items every option needs its own note in every format that has
+  options, including `assertion_reason`, `statement_based`, `match_list`,
+  `sequence_order`, `error_spotting` and `sentence_rearrangement`: the note
+  count must match the option count, the `Correct` / `Incorrect` label must
+  match the answer key, each note body must be a complete statement (not a
+  fragment, abbreviation stub, operator-led piece or truncated clause) and
+  unique, and notes may not start or end as dangling clause fragments. The
+  builder splits sentences safely around initials and abbreviations such as
+  `S.P. Charan`, `P.G.V.R. Naidu` and `Dr B. R. Ambedkar`, keeps full candidate
+  sentences, and builds format-aware notes for statement combinations, match
+  codes, assertion-reason choices, orderings and error-spotting parts.
+  Placeholder notes such as `Incorrect - this option does not match the
+  established fact.`, template core text such as `The correct answer is X. The
+  other options do not match the fact asked in the question.` and the
+  previous-year `Among the given choices ... accepted answer` fallback trigger
+  blocking `generic_explanation` or `weak_option_notes`.
+- **Every learner-facing text is style-checked.** Markup, long dashes and smart
+  quotes are rejected in stems, options, passages, explanation cores, takeaways
+  and option notes.
+- **Passages are mandatory for published catalog rows.** Database evaluation
+  with `--require-passage` treats a missing or invalid reading passage as
+  blocking, and deploy verification requires that flag for the full approved
+  catalog.
 - **Exam-paper metadata and bare plus-one marks are rejected.** Stems, options
   and explanations may not contain `Question Number:`, `Question Id:`,
   `Question Type:`, `Option Shuffling:`, `Is Question Mandatory:`,
@@ -131,13 +146,31 @@ metadata or scoring gates. It also adds the
 `catalog.paper_answer_keys.explanations` JSONB column used by the previous-year
 crawler. The migration is idempotent.
 
-`scripts/clean_mcq_catalog.py` provides the same deterministic audit on demand:
+Public migration `p0045_mcq_quality_goal` applies the complete quality goal to
+every approved row: curated seed rows are refreshed from `catalog_seed.json`
+(restoring their reading passages and clean explanations), failing
+non-seed rows get complete rebuilt explanations and option notes when possible,
+and any row that still fails the rubric with a required passage is quarantined
+with an audit record. Deploy verification then asserts that 100% of approved
+rows are ready with no blocking issue across every format present.
+
+**Continuous production tracking:** `catalog_quality.plan_quality_goal_sweep`
+runs inside `catalog_ops.ops_tick` on a bounded rolling cursor over approved
+rows. It evaluates each row against the full rubric with required passages,
+rebuilds a clean explanation when possible, quarantines residual failures with
+an audited revision, and stores cycle progress in the
+`catalog.quality_audit` heartbeat (`quality_goal` block). `catalog_health`
+exposes that block, and `catalog_quality.quality_goal_report()` gives an
+on-demand per-format readiness report.
+
+`scripts/clean_mcq_catalog.py` provides the same deterministic audit and repair
+on demand:
 
 ```bash
 # Dry run report
 .venv/bin/python scripts/clean_mcq_catalog.py
 
-# Quarantine every approved row with blocking issues
+# Rebuild clean explanations and quarantine rows that still fail
 .venv/bin/python scripts/clean_mcq_catalog.py --apply
 
 # JSON report
@@ -149,7 +182,12 @@ quarantined 194 rows: 186 generic/template explanations, 15 garbled items,
 12 answer-length cues, 3 validation failures, 2 multi-question bleeds and 2
 embedded-option runs (some rows had several codes). The 8 affected seed items
 were rewritten in `catalog_seed.json` into parallel options and re-imported;
-after cleanup all 116 approved items pass the rubric.
+after cleanup all 116 approved items pass the rubric. The 2027-01-02 production
+audit found 1,071 approved rows with 153 rubric failures under the stricter
+gates (mostly malformed option notes and fixed-order notes, plus 30 legacy seed
+rows missing passages). Migration `p0045` and the seed refresh repaired every
+recoverable row and left the catalog at 100% readiness with one stale-source
+row quarantined.
 
 ## Evaluation commands
 
@@ -160,12 +198,17 @@ after cleanup all 116 approved items pass the rubric.
 # Fixture with full JSON detail
 .venv/bin/python scripts/eval_mcq_quality.py --fixture qa_fixtures/mcq_quality_eval.json --json
 
-# Approved catalog items in the configured database
-ZIVO_DATABASE_URL=postgresql:///zivo_tutor_test .venv/bin/python scripts/eval_mcq_quality.py --db --limit 200 --require-passage
+# Approved catalog items in the configured database, strict exit code
+ZIVO_DATABASE_URL=postgresql:///zivo_tutor_test .venv/bin/python scripts/eval_mcq_quality.py --db --limit 5000 --require-passage --strict
 
 # Unit and integration tests
 .venv/bin/python -m unittest test_mcq_eval test_mcq_studio test_mcq_standalone test_catalog_supply test_catalog_verify test_catalog_repair test_catalog_papers
 ```
 
-Deploy verification runs the golden rubric assertion and prints the production
-catalog quality summary for the most recent 120 approved items.
+`evaluate_items()` returns a `by_format` block with count, readiness, average
+and minimum score and blocking issue codes per format so format-level quality
+can be tracked alongside the overall 100% readiness goal.
+
+Deploy verification runs the golden rubric assertion against the full approved
+catalog with required passages and prints the production summary plus the
+per-format readiness summary. A failed item blocks the rollout.

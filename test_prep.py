@@ -165,14 +165,18 @@ class PrepEndToEndTests(unittest.TestCase):
                 item_ids = []
                 for i in range(int(item_count)):
                     stem = "QA %s question %d for topic %s?" % (prefix, i + 1, slug[-4:])
-                    options = ["Correct option %d" % (i + 1), "Wrong option A %d" % (i + 1),
-                               "Wrong option B %d" % (i + 1), "Wrong option C %d" % (i + 1)]
+                    options = ["Fundamental principle %d" % (i + 1), "Doctrine alpha %d" % (i + 1),
+                               "Doctrine beta %d" % (i + 1), "Doctrine gamma %d" % (i + 1)]
                     answer_idx = i % 4
                     options = options[1:]
-                    options.insert(answer_idx, "Correct option %d" % (i + 1))
+                    options.insert(answer_idx, "Fundamental principle %d" % (i + 1))
                     fp = quiz_packs.fingerprint({"question": stem, "options": options})
                     expl = {
-                        "core": "Correct option %d is right because QA explanation %d." % (i + 1, i + 1),
+                        "core": (
+                            "Fundamental principle %d is right because QA explanation %d. "
+                            "Doctrine alpha %d, doctrine beta %d and doctrine gamma %d do not state that rule."
+                            % (i + 1, i + 1, i + 1, i + 1, i + 1)
+                        ),
                         "option_notes": [
                             ("Correct - %s." if idx == answer_idx else "Incorrect - %s.")
                             % options[idx] for idx in range(4)
@@ -327,7 +331,7 @@ class PrepEndToEndTests(unittest.TestCase):
         self.assertEqual(fb["chosen_index"], correct0)
         self.assertFalse(fb["already_answered"])
         self.assertEqual(len(fb["explanation"]["option_notes"]), 4)
-        self.assertTrue(fb["explanation"]["core"].startswith("Correct option"))
+        self.assertTrue(fb["explanation"]["core"].startswith("Fundamental principle"))
         self.assertEqual(fb["citation"], "QA source ref")
         self.assertEqual(fb["session"]["answered"], 1)
         self.assertEqual(fb["session"]["correct"], 1)
@@ -700,6 +704,9 @@ class PrepEndToEndTests(unittest.TestCase):
             conn.commit()
             row = conn.execute("SELECT stem, options FROM catalog.items WHERE id = %s", (item0,)).fetchone()
         eta_test_support.clear_eta_tables()
+        choice_options = list(row["options"])
+        correct_choice = str(choice_options[1])
+        other_choices = [str(o) for i, o in enumerate(choice_options) if i != 1]
         payload = {
             "action": "fix",
             "issue": "wrong_answer",
@@ -708,12 +715,18 @@ class PrepEndToEndTests(unittest.TestCase):
             "summary": "Corrected the answer key.",
             "fixed": {
                 "question": str(row["stem"]),
-                "options": list(row["options"]),
+                "options": choice_options,
                 "answer": 1,
                 "explanation": (
-                    "The second choice matches the stated fact and is correct because the wrong option "
-                    "wording follows the rule established in this topic. The other choices are incorrect "
-                    "distractors that contradict the same fact."
+                    "%s matches the stated fact and is correct because it follows the rule established "
+                    "in this topic. %s, %s and %s are incorrect distractors that contradict the same fact."
+                    % (correct_choice, other_choices[0], other_choices[1], other_choices[2])
+                ),
+                "passage": (
+                    "Fundamental Rights are protected by the Constitution of India. They guarantee "
+                    "equality, freedom, dignity and remedies for citizens. The Supreme Court can enforce "
+                    "these rights when they are violated. Public authorities must respect these guarantees "
+                    "in their actions and decisions."
                 ),
             },
         }
@@ -739,7 +752,7 @@ class PrepEndToEndTests(unittest.TestCase):
             item = conn.execute("SELECT status, answer, explanation FROM catalog.items WHERE id = %s", (item0,)).fetchone()
             self.assertEqual(item["status"], "approved")
             self.assertEqual(int(item["answer"]), 1)
-            self.assertIn("second choice matches", item["explanation"]["core"])
+            self.assertIn("matches the stated fact", item["explanation"]["core"])
             rep_row = conn.execute(
                 "SELECT status, resolution FROM catalog.item_reports WHERE id = %s", (report_id,)
             ).fetchone()

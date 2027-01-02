@@ -16,6 +16,7 @@ import catalog_seed  # noqa: E402
 import catalog_supply  # noqa: E402
 import exam_profiles  # noqa: E402
 import history_db  # noqa: E402
+import mcq_eval  # noqa: E402
 import mcq_formats  # noqa: E402
 import mcq_public  # noqa: E402
 import mcq_standalone  # noqa: E402
@@ -558,11 +559,11 @@ class CatalogQualityTests(unittest.TestCase):
             with conn.transaction():
                 row = conn.execute(
                     "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
-                    "explanation, source_ref, difficulty, cognitive, status, quality) "
-                    "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, '{}'::jsonb, 'medium', 'recall', "
+                    "explanation, payload, source_ref, difficulty, cognitive, status, quality) "
+                    "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, '{}'::jsonb, 'medium', 'recall', "
                     "'approved', 80) RETURNING id",
                     (fp, self.topic_id, stem, history_db._jsonb(options), history_db._jsonb(int(answer_idx)),
-                     history_db._jsonb(expl)),
+                     history_db._jsonb(expl), history_db._jsonb({"passage": _item()["passage"]})),
                 ).fetchone()
         iid = int(row["id"])
         self.item_ids.append(iid)
@@ -653,6 +654,7 @@ class CatalogQualityTests(unittest.TestCase):
                     "while the other options name other energy forms."
                 ),
                 "source_quote": "",
+                "passage": _item()["passage"],
             },
         }
         import tutor_harness
@@ -676,6 +678,55 @@ class CatalogQualityTests(unittest.TestCase):
         self.assertIsNone(mcq_standalone.standalone_issue(row["stem"], role="stem"))
         self.assertEqual(row["payload"].get("public_slug"), "old-photosynthesis-slug")
         self.assertEqual(report["resolution"], "auto_fixed")
+
+    def test_quality_goal_sweep_rebuilds_malformed_notes(self):
+        item_id = self._make_item(
+            stem="What does photosynthesis convert light energy into?",
+            explanation=(
+                "Photosynthesis converts light energy into chemical energy. Sound energy is not produced "
+                "during photosynthesis. Nuclear energy is not released by photosynthesis. Kinetic energy "
+                "is not the stored form of energy in glucose."
+            ),
+        )
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE catalog.items SET explanation = %s WHERE id = %s",
+                    (history_db._jsonb({
+                        "core": (
+                            "Photosynthesis converts light energy into chemical energy. Sound energy is not "
+                            "produced during photosynthesis. Nuclear energy is not released by photosynthesis. "
+                            "Kinetic energy is not the stored form of energy in glucose."
+                        ),
+                        "takeaway": "S.P.",
+                        "option_notes": [
+                            "Incorrect - S.P.", "Correct - = 6 ways.",
+                            "Incorrect - S.P.", "Correct - S.P.",
+                        ],
+                    }), item_id),
+                )
+        with history_db._raw_connect("public") as conn:
+            before = catalog_quality.quality_goal_report(conn)
+            self.assertFalse(before["achieved"])
+            flagged = {row["id"] for row in before["flagged"]}
+            self.assertIn(item_id, flagged)
+            with conn.transaction():
+                result = catalog_quality.plan_quality_goal_sweep(conn, batch=5000)
+            self.assertGreaterEqual(int(result.get("fixed") or 0), 1, result)
+            row = dict(conn.execute(
+                "SELECT format, stem, options, answer, explanation, payload "
+                "FROM catalog.items WHERE id = %s", (item_id,),
+            ).fetchone())
+        payload = row.get("payload") if isinstance(row.get("payload"), dict) else {}
+        checked = mcq_eval.evaluate_item({
+            "question_format": row["format"], "question": row["stem"],
+            "options": row["options"], "answer": row["answer"],
+            "explanation": row["explanation"], "passage": payload.get("passage") or "",
+        }, require_passage=True)
+        self.assertTrue(checked["ready"], checked)
+        with history_db._raw_connect("public") as conn:
+            after = catalog_quality.quality_goal_report(conn)
+        self.assertTrue(after["achieved"], after.get("flagged"))
 
     def test_artifact_items_are_audited_fixed_or_quarantined(self):
         marks_id = self._make_item(

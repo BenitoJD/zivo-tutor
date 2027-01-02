@@ -26,6 +26,13 @@ SOURCE_TEXT = (
     "Stomata on the leaf surface let carbon dioxide enter and oxygen leave the leaf."
 )
 QUOTE = "The light-dependent reactions occur on the thylakoid membranes and split water molecules, releasing oxygen gas as a byproduct."
+PASSAGE = (
+    "Photosynthesis in plant cells takes place in chloroplasts, which contain the green pigment "
+    "chlorophyll. Chlorophyll absorbs light energy. The light-dependent reactions occur on the "
+    "thylakoid membranes, where water molecules split and release oxygen gas as a byproduct. These "
+    "reactions produce ATP and NADPH, which carry energy to the Calvin cycle in the stroma. The "
+    "Calvin cycle uses carbon dioxide to build glucose."
+)
 
 
 def _reply(payload):
@@ -49,6 +56,7 @@ def _fix_payload(**overrides):
                 "matrix are not the site of the light reactions."
             ),
             "source_quote": QUOTE,
+            "passage": PASSAGE,
         },
     }
     payload.update(overrides)
@@ -157,11 +165,12 @@ class CatalogRepairTests(unittest.TestCase):
             with conn.transaction():
                 row = conn.execute(
                     "INSERT INTO catalog.items (fingerprint, topic_id, format, stem, options, answer, "
-                    "explanation, source_ref, difficulty, cognitive, status, quality) "
-                    "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, 'medium', 'recall', %s, 82) RETURNING id",
+                    "explanation, payload, source_ref, difficulty, cognitive, status, quality) "
+                    "VALUES (%s, %s, 'single_best', %s, %s, %s, %s, %s, %s, 'medium', 'recall', %s, 82) RETURNING id",
                     (
                         fp, self.topic_id, stem, history_db._jsonb(options), history_db._jsonb(int(answer_idx)),
-                        history_db._jsonb(expl), history_db._jsonb(ref), status,
+                        history_db._jsonb(expl), history_db._jsonb({"passage": PASSAGE}),
+                        history_db._jsonb(ref), status,
                     ),
                 ).fetchone()
         iid = int(row["id"])
@@ -360,6 +369,7 @@ class CatalogRepairTests(unittest.TestCase):
                 "incorrect because they perform respiration and ribosomes are incorrect because they build proteins."
             ),
             "source_quote": QUOTE,
+            "passage": PASSAGE,
         }
         context = {
             "sources": [{"id": 1, "text": SOURCE_TEXT}],
@@ -389,6 +399,7 @@ class CatalogRepairTests(unittest.TestCase):
                 "Speed equals distance divided by time, so 75 divided by 5 equals 15 metres per second. "
                 "The other arithmetic slips are incorrect because they invert or misread the printed data."
             ),
+            "passage": PASSAGE,
         }
         fixed = catalog_repair.validate_fixed_item(
             fixed_numeric, item=numeric_item,

@@ -454,19 +454,6 @@ def validate_fixed_item(
                           code="not_self_contained")
     if _OPTION_LABEL_RE.search(explanation):
         raise RepairError("explanation references option letters", code="option_label_reference")
-    try:
-        import mcq_eval
-
-        evaluation = mcq_eval.evaluate_item({
-            "question": question, "options": options, "answer": answer,
-            "explanation": explanation, "question_format": fmt,
-        })
-        blocking = list(evaluation.get("blocking_issues") or [])
-    except Exception:
-        blocking = []
-    if blocking:
-        raise RepairError("corrected item failed quality evaluation: %s" % blocking[0],
-                          code=blocking[0])
     import item_content
     old_payload = item.get("payload") if isinstance(item.get("payload"), dict) else {}
     old_passage = item_content.payload_passage(old_payload)
@@ -475,8 +462,26 @@ def validate_fixed_item(
         passage = item_content.clean_passage(fixed.get("passage"), stem=question, options=options)
         if not passage:
             raise RepairError("corrected reading passage is invalid", code="invalid_passage")
-    elif old_passage:
+    elif not old_passage:
         raise RepairError("corrected item is missing its reading passage", code="missing_passage")
+    try:
+        import catalog_supply
+        import mcq_eval
+
+        structured_explanation = catalog_supply._explanation_for_catalog(
+            explanation, options, answer, fmt=fmt, stem=question,
+        )
+        evaluation = mcq_eval.evaluate_item({
+            "question": question, "options": options, "answer": answer,
+            "explanation": structured_explanation, "question_format": fmt,
+            "passage": passage,
+        }, require_passage=True)
+        blocking = list(evaluation.get("blocking_issues") or [])
+    except Exception:
+        blocking = []
+    if blocking:
+        raise RepairError("corrected item failed quality evaluation: %s" % blocking[0],
+                          code=blocking[0])
     quote = str(fixed.get("source_quote") or "").strip()
     sources = context.get("sources") or []
     source_hit: Optional[Tuple[Dict[str, Any], Tuple[int, int]]] = None
@@ -919,6 +924,7 @@ def _apply_decision(
                 explanation = catalog_supply_explanation(
                     str(fixed["explanation"]), fixed["options"], fixed["answer"],
                     fmt=str(fixed.get("question_format") or current.get("format") or "single_best"),
+                    stem=str(fixed["question"]),
                 )
                 source_ref = _merge_source_ref(conn, current, fixed)
                 prev_status = str(current.get("status") or "")
@@ -1059,10 +1065,11 @@ def _apply_decision(
 
 
 def catalog_supply_explanation(core: str, options: List[str], answer: Any,
-                               fmt: str = "single_best") -> Dict[str, Any]:
+                               fmt: str = "single_best", *,
+                               stem: str = "") -> Dict[str, Any]:
     import catalog_supply
 
-    return catalog_supply._explanation_for_catalog(core, options, answer, fmt=fmt)
+    return catalog_supply._explanation_for_catalog(core, options, answer, fmt=fmt, stem=stem)
 
 
 def _enqueue_refill(conn: Any, item: Dict[str, Any], report: Dict[str, Any], task_id: int) -> Optional[int]:

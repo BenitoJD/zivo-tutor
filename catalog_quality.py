@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import time
 from typing import Any, Dict, List, Optional
 
 import flags
@@ -258,7 +259,9 @@ def _deterministic_explanation_fix(conn: Any, row: Dict[str, Any]) -> bool:
         return False
     if mcq_standalone.standalone_issue(clean_core, role="explanation", format_id=fmt):
         return False
-    rebuilt = catalog_supply._explanation_for_catalog(clean_core, options, answer, fmt=fmt)
+    rebuilt = catalog_supply._explanation_for_catalog(
+        clean_core, options, answer, fmt=fmt, stem=str(row.get("stem") or ""),
+    )
     if _explanation_issues(rebuilt, fmt):
         return False
     parts = _explanation_parts(rebuilt)
@@ -459,4 +462,213 @@ def plan_audit_repairs(conn: Any) -> Dict[str, Any]:
             out["enqueued"] += int(1)
             per_tick_used += int(1)
     out["retopiced"] = retopic_verbal_previous_year(conn)
+    return out
+
+
+DEFAULT_GOAL_BATCH = 60
+
+
+def _goal_item(row: Dict[str, Any]) -> Dict[str, Any]:
+    import mcq_eval
+
+    payload = row.get("payload") if isinstance(row.get("payload"), dict) else {}
+    return {
+        "id": int(row["id"]),
+        "question_format": str(row.get("format") or "single_best"),
+        "question": str(row.get("stem") or ""),
+        "options": row.get("options") if isinstance(row.get("options"), list) else [],
+        "answer": row.get("answer"),
+        "explanation": row.get("explanation"),
+        "passage": str(payload.get("passage") or ""),
+        "payload": payload,
+    }
+
+
+def quality_goal_report(conn: Any, *, limit: int = 5000, require_passage: bool = True) -> Dict[str, Any]:
+    """Evaluate every approved item and report readiness for each format."""
+    import mcq_eval
+
+    rows = conn.execute(
+        "SELECT id, format, stem, options, answer, explanation, payload "
+        "FROM catalog.items WHERE status = 'approved' ORDER BY id LIMIT %s",
+        (int(limit),),
+    ).fetchall()
+    items = [_goal_item(dict(row)) for row in rows]
+    summary = mcq_eval.evaluate_items(items, require_passage=bool(require_passage))
+    flagged = []
+    for item, result in zip(items, summary.get("items") or []):
+        if not result.get("ready") or result.get("blocking_issues"):
+            flagged.append({
+                "id": int(item["id"]),
+                "format": result.get("format"),
+                "score": result.get("score"),
+                "issues": list(result.get("blocking_issues") or []),
+            })
+    import mcq_formats
+
+    supported = list(mcq_formats.enabled_format_ids())
+    by_format = summary.get("by_format") or {}
+    return {
+        "target": 100,
+        "achieved": bool(summary.get("count")) and summary.get("ready") == summary.get("count")
+                    and not summary.get("blocking_issues"),
+        "count": int(summary.get("count") or 0),
+        "ready": int(summary.get("ready") or 0),
+        "ready_pct": round(100.0 * float(summary.get("ready_rate") or 0.0), 1),
+        "average_score": summary.get("average_score"),
+        "blocking_issues": summary.get("blocking_issues") or {},
+        "by_format": by_format,
+        "supported_formats": supported,
+        "formats_with_items": sorted(by_format.keys()),
+        "formats_without_items": sorted(fmt for fmt in supported if fmt not in by_format),
+        "answer_balance": summary.get("answer_balance") or {},
+        "flagged": flagged,
+    }
+
+
+def _goal_state(conn: Any) -> Dict[str, Any]:
+    row = conn.execute(
+        "SELECT detail FROM catalog.pipeline_heartbeats WHERE pipeline = %s",
+        (PIPELINE_AUDIT,),
+    ).fetchone()
+    detail = row.get("detail") if row and isinstance(row.get("detail"), dict) else {}
+    state = detail.get("quality_goal") if isinstance(detail.get("quality_goal"), dict) else {}
+    return dict(state)
+
+
+def _save_goal_state(conn: Any, state: Dict[str, Any]) -> None:
+    row = conn.execute(
+        "SELECT detail FROM catalog.pipeline_heartbeats WHERE pipeline = %s",
+        (PIPELINE_AUDIT,),
+    ).fetchone()
+    detail = dict(row.get("detail") or {}) if row and isinstance(row.get("detail"), dict) else {}
+    detail["quality_goal"] = state
+    conn.execute(
+        "INSERT INTO catalog.pipeline_heartbeats (pipeline, last_ok_at, detail, updated_at) "
+        "VALUES (%s, now(), %s, now()) ON CONFLICT (pipeline) DO UPDATE "
+        "SET last_ok_at = now(), detail = EXCLUDED.detail, updated_at = now()",
+        (PIPELINE_AUDIT, _jsonb(detail)),
+    )
+
+
+def plan_quality_goal_sweep(conn: Any, *, batch: Optional[int] = None) -> Dict[str, Any]:
+    """Continuously audit approved items in bounded batches and self-heal the rubric."""
+    import catalog_supply
+    import mcq_eval
+
+    out: Dict[str, Any] = {
+        "enabled": audit_enabled(), "scanned": 0, "ready": 0, "fixed": 0,
+        "quarantined": 0, "cursor_id": 0, "cycle_complete": False,
+    }
+    if not out["enabled"]:
+        return out
+    size = int(batch or max(1, min(200, audit_per_tick() * 3 or DEFAULT_GOAL_BATCH)))
+    state = _goal_state(conn)
+    cursor = int(state.get("cursor_id") or 0)
+    cycle = {
+        "scanned": int(state.get("cycle_scanned") or 0),
+        "ready": int(state.get("cycle_ready") or 0),
+        "fixed": int(state.get("cycle_fixed") or 0),
+        "quarantined": int(state.get("cycle_quarantined") or 0),
+    }
+    rows = conn.execute(
+        "SELECT id, format, stem, options, answer, explanation, payload "
+        "FROM catalog.items WHERE status = 'approved' AND id > %s ORDER BY id LIMIT %s",
+        (cursor, size + 1),
+    ).fetchall()
+    carry_cycle = None
+    if not rows and cursor > 0:
+        if cycle["scanned"]:
+            carry_cycle = dict(cycle)
+        cycle = {"scanned": 0, "ready": 0, "fixed": 0, "quarantined": 0}
+        cursor = 0
+        rows = conn.execute(
+            "SELECT id, format, stem, options, answer, explanation, payload "
+            "FROM catalog.items WHERE status = 'approved' AND id > 0 ORDER BY id LIMIT %s",
+            (size + 1,),
+        ).fetchall()
+    has_more = len(rows) > size
+    rows = rows[:size]
+    last_id = cursor
+    for raw in rows:
+        row = dict(raw)
+        item_id = int(row["id"])
+        last_id = item_id
+        item = _goal_item(row)
+        fmt = item["question_format"]
+        result = mcq_eval.evaluate_item(item, require_passage=True)
+        out["scanned"] += 1
+        cycle["scanned"] += 1
+        if result.get("ready") and not result.get("blocking_issues"):
+            out["ready"] += 1
+            cycle["ready"] += 1
+            continue
+        blocking = list(result.get("blocking_issues") or [])
+        core = mcq_eval.explanation_core(item)
+        rebuilt = None
+        if core and str(item.get("passage") or "").strip():
+            rebuilt = catalog_supply._explanation_for_catalog(
+                core, item["options"], item["answer"], fmt=fmt, stem=item["question"],
+            )
+            checked = mcq_eval.evaluate_item(
+                dict(item, explanation=rebuilt), require_passage=True,
+            )
+            if checked.get("ready") and not checked.get("blocking_issues"):
+                blocking = []
+        if rebuilt is not None and not blocking:
+            updated = conn.execute(
+                "UPDATE catalog.items SET explanation = %s, updated_at = now() "
+                "WHERE id = %s AND status = 'approved' RETURNING id",
+                (_jsonb(rebuilt), item_id),
+            ).fetchone()
+            if updated:
+                _record_revision(
+                    conn, item_id=item_id, action="rewritten",
+                    issue=(list(result.get("blocking_issues") or ["quality_goal"])[0])[:120],
+                    summary="Rebuilt explanation and option notes for the MCQ quality goal.",
+                    before={"status": "approved", "explanation": row.get("explanation")},
+                    after={"status": "approved", "explanation": rebuilt},
+                )
+                out["fixed"] += 1
+                cycle["fixed"] += 1
+                continue
+        issue = blocking[0] if blocking else "quality_goal"
+        updated = conn.execute(
+            "UPDATE catalog.items SET status = 'quarantined', updated_at = now() "
+            "WHERE id = %s AND status = 'approved' RETURNING id",
+            (item_id,),
+        ).fetchone()
+        if updated:
+            note = "Quarantined by continuous MCQ quality goal sweep: %s" % ", ".join(blocking[:8])
+            _record_revision(
+                conn, item_id=item_id, action="quarantined", issue=issue[:120],
+                summary=note[:240], before={"status": "approved", "issues": blocking[:12]},
+                after={"status": "quarantined", "issues": blocking[:12]},
+            )
+            out["quarantined"] += 1
+            cycle["quarantined"] += 1
+    if not has_more and rows:
+        completed = dict(cycle)
+        if carry_cycle:
+            for key in ("scanned", "ready", "fixed", "quarantined"):
+                completed[key] = int(completed.get(key) or 0) + int(carry_cycle.get(key) or 0)
+        state["last_cycle"] = dict(
+            completed, completed_at=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        )
+        state["cursor_id"] = 0
+        state["cycle_scanned"] = 0
+        state["cycle_ready"] = 0
+        state["cycle_fixed"] = 0
+        state["cycle_quarantined"] = 0
+        out["cycle_complete"] = True
+    else:
+        state["cursor_id"] = last_id
+        state["cycle_scanned"] = cycle["scanned"]
+        state["cycle_ready"] = cycle["ready"]
+        state["cycle_fixed"] = cycle["fixed"]
+        state["cycle_quarantined"] = cycle["quarantined"]
+    state["target"] = 100
+    state["last_sweep_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    out["cursor_id"] = int(state.get("cursor_id") or 0)
+    _save_goal_state(conn, state)
     return out

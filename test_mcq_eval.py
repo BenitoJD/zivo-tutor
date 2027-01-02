@@ -135,6 +135,96 @@ class MCQEvaluationFixtureTests(unittest.TestCase):
         self.assertEqual(evaluated["option_note_issues"], [])
 
 
+    def test_structured_fixed_order_items_require_complete_option_notes(self):
+        case = _case("good_statement_based")["item"]
+        stem = case["question"]
+        core = case["explanation"]
+        broken = {
+            "question": stem, "options": case["options"], "answer": 0,
+            "question_format": "statement_based",
+            "explanation": {
+                "core": core, "takeaway": "Only statement 1 is correct.",
+                "option_notes": ["Correct - Statement 1 is correct.", "", "", ""],
+            },
+        }
+        result = mcq_eval.evaluate_item(broken)
+        self.assertFalse(result["ready"])
+        self.assertIn("missing_option_notes", result["blocking_issues"])
+        payload = catalog_supply._explanation_for_catalog(
+            core, case["options"], 0, fmt="statement_based", stem=stem,
+        )
+        self.assertEqual(len(payload["option_notes"]), 4)
+        fixed = dict(broken, explanation=payload)
+        checked = mcq_eval.evaluate_item(fixed)
+        self.assertTrue(checked["ready"], checked)
+        self.assertEqual(checked["option_note_issues"], [])
+
+    def test_option_builder_preserves_initials_and_complete_sentences(self):
+        core = (
+            "S.P. Charan and Malavika performed on the main stage, so this is the correct pair. "
+            "Kandula Durgesh and Vangalapudi Anitha were the ministers who declared the festival open, "
+            "not main-stage performers. S.S. Rawat and M. Abhishikth Kishore were officials attending "
+            "the opening ceremony. P.G.V.R. Naidu and K. Tanusha were an MLA and a visitor, respectively."
+        )
+        options = [
+            "S.S. Rawat and M. Abhishikth Kishore",
+            "S.P. Charan and Malavika",
+            "P.G.V.R. Naidu and K. Tanusha",
+            "Kandula Durgesh and Vangalapudi Anitha",
+        ]
+        payload = catalog_supply._explanation_for_catalog(core, options, 1)
+        self.assertIn("S.P. Charan and Malavika performed on the main stage", payload["takeaway"])
+        self.assertTrue(all(note.strip() for note in payload["option_notes"]))
+        self.assertNotIn("Incorrect - S.P.", payload["option_notes"])
+        evaluated = mcq_eval.evaluate_item({
+            "question": "Which performers took the main stage on the opening day?",
+            "options": options, "answer": 1, "explanation": payload,
+            "question_format": "single_best",
+        })
+        self.assertTrue(evaluated["ready"], evaluated)
+        self.assertEqual(evaluated["option_note_issues"], [])
+
+    def test_style_fragments_and_missing_passage_are_blocking(self):
+        base = dict(_case("good_single_best")["item"])
+        notes = [
+            "Correct - Thylakoid membranes host the light-dependent reactions.",
+            "Incorrect - The stroma hosts the Calvin cycle.",
+            "Incorrect - The mitochondrial matrix powers respiration.",
+            "Incorrect - The Golgi apparatus packages proteins.",
+        ]
+        bad_notes = list(notes)
+        bad_notes[0] = "Incorrect \u2014 it is not supported."
+        bad_notes[1] = "Correct - = 6 ways."
+        broken = dict(base, explanation={
+            "core": base["explanation"],
+            "takeaway": "S.P.",
+            "option_notes": bad_notes,
+        })
+        result = mcq_eval.evaluate_item(broken, require_passage=True)
+        self.assertIn("fragmented_option_notes", result["blocking_issues"])
+        self.assertIn("markup_or_long_dash", result["blocking_issues"])
+        self.assertIn("passage_missing", result["blocking_issues"])
+        self.assertFalse(result["ready"])
+
+    def test_match_list_builder_creates_specific_notes(self):
+        core = (
+            "Photosynthesis takes place in chloroplasts and aerobic respiration takes place in "
+            "mitochondria, so A-1 and B-2 are correct while the other codes swap or misassign the organelles."
+        )
+        options = ["A-1, B-2", "A-2, B-1", "A-1, B-1", "A-2, B-2"]
+        payload = catalog_supply._explanation_for_catalog(
+            core, options, 0, fmt="match_list", stem="Match List-I with List-II: A. Photosynthesis, B. Respiration.",
+        )
+        self.assertTrue(payload["option_notes"][0].startswith("Correct - A matches 1"))
+        self.assertIn("A is matched with 2 instead of 1", payload["option_notes"][1])
+        evaluated = mcq_eval.evaluate_item({
+            "question": "Match List-I with List-II: A. Photosynthesis, B. Respiration.",
+            "options": options, "answer": 0, "explanation": payload,
+            "question_format": "match_list",
+        })
+        self.assertTrue(evaluated["ready"], evaluated)
+
+
 class PipelineQualityGateTests(unittest.TestCase):
     def _profile(self):
         profile = exam_profiles.load_profile("professional-cert")

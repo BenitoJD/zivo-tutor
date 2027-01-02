@@ -225,6 +225,9 @@ def ops_tick() -> Dict[str, Any]:
         "news_enqueued": 0, "news_paused": "",
         "papers_enqueued": 0, "papers_paused": "",
         "quality_fixed": 0, "quality_enqueued": 0, "quality_paused": "",
+        "quality_goal_scanned": 0, "quality_goal_ready": 0,
+        "quality_goal_fixed": 0, "quality_goal_quarantined": 0,
+        "quality_goal_cycle_complete": False, "quality_goal_paused": "",
         "verify_enqueued": 0, "verify_items": 0, "verify_paused": "",
         "content_enqueued": 0, "content_paused": "",
         "passages_enqueued": 0, "passages_paused": "",
@@ -267,6 +270,16 @@ def ops_tick() -> Dict[str, Any]:
             except Exception as exc:
                 summary["quality_paused"] = "planner_error"
                 print("[catalog] quality planner failed: %r" % (exc,), flush=True)
+            try:
+                goal_plan = catalog_quality.plan_quality_goal_sweep(conn)
+                summary["quality_goal_scanned"] = int(goal_plan.get("scanned") or 0)
+                summary["quality_goal_ready"] = int(goal_plan.get("ready") or 0)
+                summary["quality_goal_fixed"] = int(goal_plan.get("fixed") or 0)
+                summary["quality_goal_quarantined"] = int(goal_plan.get("quarantined") or 0)
+                summary["quality_goal_cycle_complete"] = bool(goal_plan.get("cycle_complete"))
+            except Exception as exc:
+                summary["quality_goal_paused"] = "planner_error"
+                print("[catalog] quality goal sweep failed: %r" % (exc,), flush=True)
             try:
                 verify_plan = catalog_verify.plan_verification(conn)
                 summary["verify_enqueued"] = int(verify_plan.get("enqueued") or 0)
@@ -439,7 +452,8 @@ def catalog_health() -> Dict[str, Any]:
             verify_paused = str(ops_detail.get("verify_paused") or "")
             content_paused = str(ops_detail.get("content_paused") or "")
             passages_paused = str(ops_detail.get("passages_paused") or "")
-            if refill_paused or verify_paused or content_paused or passages_paused:
+            quality_goal_paused = str(ops_detail.get("quality_goal_paused") or "")
+            if refill_paused or verify_paused or content_paused or passages_paused or quality_goal_paused:
                 fresh = False
             stalled = conn.execute(
                 "SELECT count(*) AS c FROM catalog.agent_tasks "
@@ -469,6 +483,13 @@ def catalog_health() -> Dict[str, Any]:
             out["verify_paused"] = verify_paused
             out["content_paused"] = content_paused
             out["passages_paused"] = passages_paused
+            out["quality_goal_paused"] = quality_goal_paused
+            try:
+                audit_detail = (pipelines.get("catalog.quality_audit") or {}).get("detail") or {}
+                if isinstance(audit_detail, dict) and isinstance(audit_detail.get("quality_goal"), dict):
+                    out["quality_goal"] = audit_detail["quality_goal"]
+            except Exception:
+                pass
             try:
                 import catalog_verify
 

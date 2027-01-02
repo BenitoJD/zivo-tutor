@@ -1072,7 +1072,7 @@ def _apply_verify_result(conn: Any, *, original: Dict[str, Any], verified: Dict[
         )
         return "verified"
     full_explanation = catalog_supply._explanation_for_catalog(
-        new_core, new_options, new_answer, fmt=fmt
+        new_core, new_options, new_answer, fmt=fmt, stem=new_stem,
     )
     fixed_probe = {
         "question": new_stem, "options": new_options,
@@ -1093,6 +1093,26 @@ def _apply_verify_result(conn: Any, *, original: Dict[str, Any], verified: Dict[
         _flag_item(
             conn, row=current, task_id=task_id, index=index, reason="verify_fix_not_self_contained",
             issues=issues + ["incomplete_item"], evidence="Corrected explanation failed the self-contained gate",
+            meta=meta,
+        )
+        return "flagged"
+    try:
+        import mcq_eval
+
+        fixed_eval = mcq_eval.evaluate_item({
+            "question": new_stem, "options": new_options, "answer": new_answer,
+            "explanation": full_explanation, "question_format": fmt,
+            "passage": new_passage,
+        }, require_passage=True)
+        fixed_blocking = list(fixed_eval.get("blocking_issues") or [])
+    except Exception:
+        fixed_blocking = ["quality_evaluation_error"]
+    if fixed_blocking:
+        _flag_item(
+            conn, row=current, task_id=task_id, index=index,
+            reason="verify_fix_" + str(fixed_blocking[0]),
+            issues=issues + fixed_blocking[:6],
+            evidence="Corrected item failed the full quality rubric: %s" % ", ".join(fixed_blocking[:6]),
             meta=meta,
         )
         return "flagged"

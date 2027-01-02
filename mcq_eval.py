@@ -70,8 +70,55 @@ _NOTE_LABEL_RE = re.compile(
 _NOTE_FRAGMENT_RE = re.compile(
     r"^(?:and|but|or|while|whereas|yet|so|as|which|who|whom|whose|where|when|"
     r"that|because|if|unless|although|though|after|before|during|until|since|"
-    r"nor|then|than)\b",
+    r"nor|then|than|divided|given|based|called|known|considered|used|taken|"
+    r"formed|written|derived|obtained|calculated|multiplied|subtracted|added|"
+    r"giving|making|leaving|showing|meaning|using|allowing|resulting|requiring|"
+    r"including|placing|putting|subtracting|multiplying|dividing|covering|"
+    r"assigning|representing|depending|stating|assuming|in|on|at|by|from|for|"
+    r"with|without|through|under|over|per)\b",
     re.I,
+)
+_NOTE_OPERATOR_START_RE = re.compile(r"^\s*(?:[=+*/<>]|[-+]\s*\d)")
+_NOTE_EQUATION_RE = re.compile(
+    r"\d\s*(?:[+\-*/x×÷^]|equals?)\s*\d|\d\s*=\s*[-+]?\d|=\s*[-+]?\d"
+)
+_NOTE_FINITE_VERB_RE = re.compile(
+    r"\b(?:am|is|are|was|were|be|been|being|has|have|had|do|does|did|"
+    r"can|could|may|might|must|shall|should|will|would|"
+    r"mean|means|equal|equals|refer|refers|show|shows|give|gives|occur|occurs|"
+    r"require|requires|represent|represents|indicate|indicates|measure|measures|"
+    r"result|results|lead|leads|leave|leaves|make|makes|take|takes|took|"
+    r"come|comes|came|go|goes|went|follow|follows|match|matches|contain|contains|"
+    r"include|includes|exclude|excludes|describe|describes|name|names|list|lists|"
+    r"state|states|use|uses|work|works|fail|fails|count|counts|add|adds|"
+    r"subtract|subtracts|multiply|multiplies|divide|divides|produce|produces|"
+    r"build|builds|form|forms|host|hosts|reject|rejects|keep|keeps|hold|holds|"
+    r"remove|removes|store|stores|return|returns|print|prints|set|sets|get|gets|"
+    r"call|calls|create|creates|allow|allows|prevent|prevents|stop|stops|"
+    r"start|starts|run|runs|ran|move|moves|change|changes|increase|increases|"
+    r"decrease|decreases|reduce|reduces|depend|depends|matter|matters|explain|"
+    r"explains|teach|teaches|prove|proves|support|supports|fit|fits|belong|"
+    r"belongs|apply|applies|arise|arises|cause|causes|avoid|avoids|protect|"
+    r"protects|prohibit|prohibits|guarantee|guarantees|abolish|abolishes|"
+    r"establish|establishes|announce|announces|declare|declares|ask|asks|"
+    r"answer|answers|carry|carries|begin|begins|began|end|ends|put|puts|"
+    r"say|says|tell|tells|know|knows|think|thinks|see|sees|look|looks|feel|feels|"
+    r"need|needs|want|wants|live|lives|die|dies|remain|remains|seem|seems|"
+    r"become|becomes|help|helps|play|plays|stay|stays|try|tries|write|writes|"
+    r"wrote|find|finds|found|keep|keeps|kept|left|meant|made|gave|built)\b",
+    re.I,
+)
+_NOTE_LOWER_VERB_RE = re.compile(r"\b[a-z]{2,}(?:s|ed)\b")
+_LEADING_PARTICIPLE_RE = re.compile(
+    r"^(?:divided|given|based|called|known|considered|used|taken|formed|"
+    r"written|derived|obtained|calculated|multiplied|subtracted|added|giving|"
+    r"making|leaving|showing|meaning|using|allowing|resulting|requiring|"
+    r"including|placing|putting|multiplying|dividing|covering|assigning|"
+    r"representing|depending|stating|assuming)\b",
+    re.I,
+)
+_NOTE_TRAILING_INITIAL_RE = re.compile(
+    r"(?:^|\s)(?:[A-Za-z]\.){2,}\s*$|\b(?:Dr|Mr|Mrs|Ms|Prof|Sr|Jr)\.?\s+[A-Za-z]\.\s*$"
 )
 _GARBLED_CONNECTOR_RE = re.compile(
     r"\b(?:and|or|but|the|is|are|was|were)\s*[.,;:]?$",
@@ -309,6 +356,65 @@ def _overlapping_options(fmt: str, options: Sequence[str]) -> bool:
     return False
 
 
+_DOT_SENTINEL = "\u0001"
+_ABBREV_DOT_RE = re.compile(
+    r"\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|No|Fig|Figs|Rs|approx|Inc|"
+    r"Ltd|Co|Govt|Vol|Vols|Pg|pp|Ed|Eds|al|cf|Dept|Dist|Univ|Assoc|Est|"
+    r"Min|Max|Misc|Viz)\.",
+    re.I,
+)
+_DOTTED_CHAIN_RE = re.compile(r"(?<![A-Za-z0-9])(?:[A-Za-z]{1,2}\.){2,}")
+_INITIAL_BEFORE_NAME_RE = re.compile(
+    r"(?<![A-Za-z0-9])([A-Z])\.(?=\s+(?:[A-Z]\.(?:\s+|$)|[A-Z][a-z]))"
+)
+_DECIMAL_DOT_RE = re.compile(r"(?<=\d)\.(?=\d)")
+_ELLIPSIS_DOT_RE = re.compile(r"\.{2,}")
+_SENTENCE_BOUNDARY_SPLIT_RE = re.compile(
+    r"(?:(?<=[.!?])|(?<=[.!?][\"')\]]))\s+(?=[A-Z0-9\"'(])"
+)
+
+
+def _mask_periods(text: str) -> str:
+    def mask(match: "re.Match[str]") -> str:
+        return match.group(0).replace(".", _DOT_SENTINEL)
+
+    out = str(text or "")
+    for pattern in (
+        _DECIMAL_DOT_RE, _ELLIPSIS_DOT_RE, _DOTTED_CHAIN_RE,
+        _ABBREV_DOT_RE, _INITIAL_BEFORE_NAME_RE,
+    ):
+        out = pattern.sub(mask, out)
+    return out
+
+
+def split_sentences(text: Any) -> List[str]:
+    """Split prose into complete sentences without breaking initials or abbreviations."""
+    masked = _mask_periods(str(text or ""))
+    parts: List[str] = []
+    for chunk in _SENTENCE_BOUNDARY_SPLIT_RE.split(masked):
+        restored = chunk.replace(_DOT_SENTINEL, ".").strip()
+        if restored:
+            parts.append(restored)
+    return parts
+
+
+def note_complete(body: Any) -> bool:
+    """True when a note body reads as a complete statement rather than a fragment."""
+    raw = str(body or "").strip()
+    if not raw:
+        return False
+    if _NOTE_OPERATOR_START_RE.match(raw):
+        return False
+    if _NOTE_TRAILING_INITIAL_RE.search(raw):
+        return False
+    words = re.findall(r"[A-Za-z0-9]+", raw)
+    if len(words) < 3:
+        return False
+    if _NOTE_EQUATION_RE.search(raw):
+        return True
+    return bool(_NOTE_FINITE_VERB_RE.search(raw) or _NOTE_LOWER_VERB_RE.search(raw))
+
+
 def _note_label_and_body(note: Any) -> Tuple[str, str]:
     raw = str(note or "").strip()
     match = _NOTE_LABEL_RE.match(raw)
@@ -332,6 +438,10 @@ def _starts_with_fragment(body: str) -> bool:
     raw = str(body or "").strip()
     if not raw:
         return True
+    if _NOTE_OPERATOR_START_RE.match(raw):
+        return True
+    if _LEADING_PARTICIPLE_RE.match(raw):
+        return not bool(_NOTE_FINITE_VERB_RE.search(raw) or _NOTE_LOWER_VERB_RE.search(raw))
     first = raw.split()[0]
     # Preserve all-caps SQL/concept keywords such as WHERE or ORDER.
     if first.isupper() and len(first) > 1:
@@ -352,19 +462,20 @@ def _note_substantive(note: str, option: str) -> bool:
     if _GENERIC_NOTE_RE.match(raw) or _GENERIC_EXPLANATION_RE.search(raw):
         return False
     body = note_body(raw)
-    if not body or _starts_with_fragment(body):
+    if not body or _starts_with_fragment(body) or not note_complete(body):
         return False
     option_words = re.findall(r"[a-z0-9]+", str(option or "").casefold())
     body_words = re.findall(r"[a-z0-9]+", body.casefold())
     if not body_words or body_words == option_words:
         return False
     extra = [w for w in body_words if w not in _SUBSET_STOPWORDS and w not in option_words]
+    extra_content = content_tokens(body) - content_tokens(option)
     reason_cue = bool(
         _REASONING_RE.search(body)
         or _REFUTATION_RE.search(body)
         or re.search(r"\b(?:because|since|refers?|describes?|instead|rather|unlike|but|while|whereas)\b", body, re.I)
     )
-    return bool(extra) or reason_cue
+    return bool(extra_content or (extra and len(extra) >= 2)) or reason_cue
 
 
 def option_note_issue(note: Any, option: Any, *, correct: Optional[bool] = None) -> Optional[str]:
@@ -391,7 +502,7 @@ def option_note_issue(note: Any, option: Any, *, correct: Optional[bool] = None)
 def _option_note_findings(fmt: str, options: Sequence[str], answer: Any,
                           notes: Sequence[str], *, required: bool = False) -> Dict[str, Any]:
     issues: List[str] = []
-    if not options or mcq_formats.answer_kind(fmt) == "numeric" or fmt in _FIXED_ORDER_FORMATS:
+    if not options or mcq_formats.answer_kind(fmt) == "numeric":
         return {"issues": [], "bodies": []}
     if not notes:
         if required:
@@ -643,9 +754,16 @@ def evaluate_item(item: Any, *, require_passage: bool = False,
     )
     if unfocused_stem:
         issues.append("unfocused_stem")
-    if _MARKUP_RE.search(question) or _MARKUP_RE.search(core) or _LONG_DASH_RE.search(question):
+    takeaway_text = ""
+    if isinstance(item.get("explanation"), dict):
+        takeaway_text = str(item.get("explanation", {}).get("takeaway") or "")
+    style_parts = [
+        question, *options, core, takeaway_text,
+        *explanation_option_notes(item), passage,
+    ]
+    if any(_MARKUP_RE.search(part) or _LONG_DASH_RE.search(part) for part in style_parts if part):
         issues.append("markup_or_long_dash")
-    if _SMART_QUOTE_RE.search(question) or _SMART_QUOTE_RE.search(core):
+    if any(_SMART_QUOTE_RE.search(part) for part in style_parts if part):
         issues.append("smart_quotes")
 
     length_cue = _answer_length_cue(fmt, options, answer)
@@ -859,6 +977,7 @@ def evaluate_items(items: Sequence[Any], *, require_passage: bool = False,
     blocking_counts: Dict[str, int] = {}
     grade_counts: Dict[str, int] = {"A": 0, "B": 0, "C": 0, "D": 0}
     format_counts: Dict[str, int] = {}
+    format_stats: Dict[str, Dict[str, Any]] = {}
     dimension_totals: Dict[str, float] = {}
     dimension_counts: Dict[str, int] = {}
     valid_items: List[Dict[str, Any]] = []
@@ -877,6 +996,16 @@ def evaluate_items(items: Sequence[Any], *, require_passage: bool = False,
         grade_counts[grade] = grade_counts.get(grade, 0) + 1
         fmt = str(result["format"])
         format_counts[fmt] = format_counts.get(fmt, 0) + 1
+        fstats = format_stats.setdefault(fmt, {
+            "count": 0, "ready": 0, "score_total": 0, "min_score": 100,
+            "blocking_issues": {},
+        })
+        fstats["count"] += 1
+        fstats["ready"] += int(bool(result["ready"]))
+        fstats["score_total"] += int(result["score"])
+        fstats["min_score"] = min(int(fstats["min_score"]), int(result["score"]))
+        for code in result["blocking_issues"]:
+            fstats["blocking_issues"][code] = fstats["blocking_issues"].get(code, 0) + 1
         for code in result["issues"]:
             issue_counts[code] = issue_counts.get(code, 0) + 1
         for code in result["blocking_issues"]:
@@ -890,6 +1019,17 @@ def evaluate_items(items: Sequence[Any], *, require_passage: bool = False,
         key: round(dimension_totals[key] / float(dimension_counts[key]), 1)
         for key in sorted(dimension_totals) if dimension_counts.get(key)
     }
+    by_format = {
+        fmt: {
+            "count": int(stats["count"]),
+            "ready": int(stats["ready"]),
+            "ready_rate": round(stats["ready"] / float(stats["count"]), 3) if stats["count"] else 0.0,
+            "average_score": round(stats["score_total"] / float(stats["count"]), 1) if stats["count"] else 0.0,
+            "min_score": int(stats["min_score"]) if stats["count"] else 0,
+            "blocking_issues": stats["blocking_issues"],
+        }
+        for fmt, stats in sorted(format_stats.items())
+    }
     return {
         "ok": True,
         "count": count,
@@ -901,6 +1041,7 @@ def evaluate_items(items: Sequence[Any], *, require_passage: bool = False,
         "blocking_issues": blocking_counts,
         "dimensions": dimensions,
         "formats": format_counts,
+        "by_format": by_format,
         "answer_balance": _answer_balance(valid_items),
         "items": results,
     }

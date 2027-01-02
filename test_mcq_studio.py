@@ -305,13 +305,15 @@ class PureCoreTests(unittest.TestCase):
         bad_res = mcq_studio.parse_chunk_reply(json.dumps(bad), chunk, prof)
         self.assertEqual(bad_res["items"], [])
         self.assertIn("ungrounded_quote", bad_res["errors"])
-        # Duplicate/near duplicate candidates dedupe and answer positions balance.
+        # Duplicate/near duplicate candidates dedupe and answers stay mapped after shuffling.
         dup = json.loads(_reply(2))["items"]
         dup.append(json.loads(json.dumps(dup[0])))
         sel = mcq_studio.select_items(parsed["items"] + parsed["items"], 2, prof, seed="test")
         self.assertEqual(len(sel["items"]), 2)
         self.assertEqual(sum(sel["report"]["answer_distribution"].values()), 2)
-        self.assertLessEqual(max(sel["report"]["answer_distribution"].values()), 1)
+        expected_answer = {p["question"]: p["options"][p["answer"]] for p in parsed["items"]}
+        for item in sel["items"]:
+            self.assertEqual(item["options"][item["answer"]], expected_answer[item["question"]])
         # Prompt carries profile format notes and only positive quota keys.
         upsc = exam_profiles.load_profile("upsc-cse-prelims")
         upsc_prompt = mcq_studio.build_chunk_prompt(
@@ -341,6 +343,53 @@ class PureCoreTests(unittest.TestCase):
         self.assertEqual(fixed["items"][0]["options"],
                          ["1 only", "2 only", "Both 1 and 2", "Neither 1 nor 2"])
         self.assertEqual(fixed["items"][0]["answer"], 1)
+
+    def test_shuffle_item_options_randomizes_and_preserves_answers(self):
+        import random
+        item = {
+            "question": "Which number is prime?",
+            "options": ["Two", "Four", "Six", "Eight"],
+            "answer": 0, "question_format": "single_best",
+            "explanation": {
+                "core": "Two is prime while four, six and eight are even composite numbers.",
+                "option_notes": [
+                    "Correct - Two is prime.",
+                    "Incorrect - Four is divisible by two.",
+                    "Incorrect - Six is divisible by two and three.",
+                    "Incorrect - Eight is divisible by two.",
+                ],
+            },
+        }
+        seen = set()
+        for seed in range(60):
+            got = mcq_formats.shuffle_item_options(item, rng=random.Random(seed))
+            self.assertEqual(got["options"][got["answer"]], "Two")
+            self.assertEqual(sorted(got["options"]), sorted(item["options"]))
+            for idx, option in enumerate(got["options"]):
+                note = got["explanation"]["option_notes"][idx]
+                if idx == got["answer"]:
+                    self.assertTrue(note.startswith("Correct - "))
+                else:
+                    self.assertTrue(note.startswith("Incorrect - "))
+                self.assertIn(option, note)
+            seen.add(got["answer"])
+        self.assertEqual(seen, {0, 1, 2, 3})
+        multi = {
+            "question": "Which are even?", "options": ["Two", "Three", "Four", "Five"],
+            "answer": [0, 2], "question_format": "multi_select",
+        }
+        for seed in range(20):
+            got = mcq_formats.shuffle_item_options(multi, rng=random.Random(seed))
+            self.assertEqual(
+                sorted(got["options"][i] for i in got["answer"]), ["Four", "Two"],
+            )
+        fixed = {
+            "question": "Which statement is correct?",
+            "options": ["1 only", "2 only", "Both 1 and 2", "Neither 1 nor 2"],
+            "answer": 1, "question_format": "statement_based",
+        }
+        got = mcq_formats.shuffle_item_options(fixed, rng=random.Random(3))
+        self.assertEqual(got, fixed)
 
     def test_exception_negative_format_allows_negative_stem(self):
         prof = exam_profiles.load_profile("professional-cert")

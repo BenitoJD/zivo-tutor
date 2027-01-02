@@ -649,7 +649,10 @@ class CatalogVerifyTests(unittest.TestCase):
         self.assertEqual(int(verify_stats.get("fixed") or 0), 1)
         items = self._items()
         self.assertEqual(len(items), 1)
-        self.assertEqual(int(items[0]["answer"]), 0)
+        self.assertEqual(
+            items[0]["options"][int(items[0]["answer"])],
+            FIXED_ITEM["options"][int(FIXED_ITEM["answer"])],
+        )
         self.assertEqual(items[0]["stem"], FIXED_ITEM["question"])
         payload = items[0]["payload"] if isinstance(items[0]["payload"], dict) else {}
         self.assertEqual((payload.get("verification") or {}).get("status"), "verified")

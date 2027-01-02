@@ -1007,49 +1007,65 @@ def _explanation_fragment(text: Any) -> bool:
 
 
 def _explanation_capitalize(part: str) -> str:
-    value = str(part or "").strip(" ,;:")
+    value = re.sub(r"\s+", " ", str(part or "")).strip(" ,;:")
     if not value:
-        return value
+        return ""
     if value[0].islower():
         value = value[0].upper() + value[1:]
     if not re.search(r"[.!?]$", value):
         value += "."
-    return _narrow(value, 280)
+    if len(value) > 600:
+        return ""
+    return value
 
 
-def _explanation_candidates(core: str) -> List[str]:
+def _explanation_candidates(core: str, options: Sequence[str] = ()) -> List[str]:
     candidates: List[str] = []
+    phrase_options = sorted(
+        {str(o).strip() for o in options if str(o).strip() and ("," in str(o) or ";" in str(o))},
+        key=len, reverse=True,
+    )
+
+    def protect(text: str) -> str:
+        out = text
+        for phrase in phrase_options:
+            out = re.sub(
+                re.escape(phrase),
+                lambda m: m.group(0).replace(",", "\x1f").replace(";", "\x1e"),
+                out, flags=re.I,
+            )
+        return out
+
+    def restore(text: str) -> str:
+        return text.replace("\x1f", ",").replace("\x1e", ";")
 
     def add(part: str) -> None:
-        value = _explanation_capitalize(part)
-        if value and len(_explanation_tokens(value)) >= 2:
+        value = _explanation_capitalize(restore(part))
+        if value and len(value.split()) >= 3:
             candidates.append(value)
 
-    for sentence in re.split(r"(?<=[.!?])\s+", core):
+    for sentence in mcq_eval.split_sentences(core):
         sentence = sentence.strip()
         if not sentence:
             continue
         add(sentence)
-        for semi in re.split(r";\s+", sentence):
-            semi = re.sub(r"^(?:and|but|or)\s+", "", semi.strip(), flags=re.I)
-            if not semi:
-                continue
-            if semi != sentence:
+        safe = protect(sentence)
+        for semi in re.split(r";\s+", safe):
+            semi = semi.strip()
+            if semi and semi != safe:
                 add(semi)
-            for piece in re.split(r",\s+(?:and|but|while|whereas|yet|so)\s+", semi, flags=re.I):
-                piece = re.sub(r"^(?:and|but|or)\s+", "", piece.strip(), flags=re.I)
-                if piece and piece != semi:
-                    add(piece)
-            for part in re.split(r",\s+", semi):
-                part = re.sub(r"^(?:and|but|or)\s+", "", part.strip(), flags=re.I)
-                if not part or _explanation_fragment(part):
-                    continue
-                if len(_explanation_tokens(part)) >= 2:
-                    add(part)
+        comma_parts = [p.strip() for p in re.split(r",\s+", safe) if p.strip()]
+        if len(comma_parts) > 1:
+            for part in comma_parts:
+                cleaned = re.sub(
+                    r"^(?:and|but|or|while|whereas|yet|so|then)\s+", "", part, flags=re.I,
+                )
+                if cleaned and cleaned != safe:
+                    add(cleaned)
     seen: set = set()
     out: List[str] = []
     for candidate in candidates:
-        key = re.sub(r"\W+", " ", candidate.casefold()).strip()
+        key = re.sub(r"[^a-z0-9]+", " ", candidate.casefold()).strip()
         if key and key not in seen:
             seen.add(key)
             out.append(candidate)
@@ -1060,43 +1076,445 @@ def _explanation_note_ok(note: str, option: str, correct: bool) -> bool:
     return mcq_eval.option_note_issue(note, option, correct=correct) is None
 
 
-def _explanation_for_catalog(core: str, options: Sequence[str], answer: Any,
-                             fmt: str = "single_best") -> Dict[str, Any]:
-    clean_core = _narrow(mcq_standalone.strip_source_attribution(_narrow(core, 1000)), 1000)
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", clean_core) if s.strip()]
-    takeaway = _narrow(sentences[0] if sentences else clean_core, 240)
-    kind = mcq_formats.answer_kind(fmt)
-    if (kind == "numeric" or not options
-            or fmt in getattr(mcq_eval, "FIXED_ORDER_FORMATS", frozenset())):
-        return {"core": clean_core, "option_notes": [], "takeaway": takeaway}
+def _safe_option_phrase(option: Any) -> str:
+    text = re.sub(
+        r"\boptions?\s+(?:[A-E]|[0-9])\b", "choice", str(option or ""), flags=re.I,
+    )
+    return re.sub(r"\s+", " ", text).strip(" ,;:")
+
+
+def _join_phrases(values: Sequence[Any], conjunction: str = "and") -> str:
+    parts = [str(v) for v in values]
+    if not parts:
+        return ""
+    if len(parts) == 1:
+        return parts[0]
+    if len(parts) == 2:
+        return parts[0] + " " + conjunction + " " + parts[1]
+    return ", ".join(parts[:-1]) + ", " + conjunction + " " + parts[-1]
+
+
+def _statement_total(stem: Any, options: Sequence[str]) -> int:
+    numbered = {
+        int(m.group(1)) for m in re.finditer(
+            r"(?:^|\s)\(?([1-6])[.)]\s+\S", str(stem or ""),
+        )
+    }
+    if numbered:
+        return max(numbered)
+    found = set()
+    for option in options:
+        for num in re.findall(r"\b([1-6])\b", str(option or "")):
+            found.add(int(num))
+    return max(found) if found else 0
+
+
+_COUNT_WORDS = {
+    "zero": 0, "none": 0, "one": 1, "two": 2, "three": 3, "four": 4,
+    "five": 5, "six": 6,
+}
+
+
+def _parse_statement_choice(text: Any, total: int) -> Tuple[Optional[str], Any]:
+    low = re.sub(r"\s+", " ", str(text or "").casefold()).strip()
+    if not low:
+        return None, None
+    nums = sorted({int(n) for n in re.findall(r"\b([1-6])\b", low)})
+    if nums:
+        if "neither" in low:
+            return "set", frozenset()
+        if re.search(r"\ball\b", low):
+            return "count", int(total or max(nums))
+        return "set", frozenset(nums)
+    if re.search(r"\bnone\b", low):
+        return "count", 0
+    match = re.search(r"\b(zero|none|one|two|three|four|five|six)\b", low)
+    if re.search(r"\ball\b", low):
+        if total:
+            return "count", int(total)
+        if match:
+            return "count", int(_COUNT_WORDS[match.group(1)])
+        return "count", 0
+    if "both" in low:
+        return "count", 2
+    if match:
+        return "count", int(_COUNT_WORDS[match.group(1)])
+    return None, None
+
+
+def _statement_note_for_choice(text: str, correct_text: str, total: int,
+                               is_correct: bool) -> Optional[str]:
+    ckind, cval = _parse_statement_choice(correct_text, total)
+    okind, oval = _parse_statement_choice(text, total)
+    if ckind is None or okind is None:
+        return None
+    if ckind == "set":
+        correct_set = set(cval)
+        correct_n = len(correct_set)
+        if okind == "set":
+            option_set = set(oval)
+            if option_set == correct_set:
+                correct_list = _join_phrases(sorted(correct_set))
+                false_set = sorted(set(range(1, total + 1)) - correct_set) if total else []
+                if len(correct_set) == 1:
+                    body = "Statement %s is correct" % correct_list
+                else:
+                    body = "Statements %s are correct" % correct_list
+                if false_set:
+                    if len(false_set) == 1:
+                        body += ", while statement %s is not." % _join_phrases(false_set)
+                    else:
+                        body += ", while statements %s are not." % _join_phrases(false_set)
+                else:
+                    body += "."
+                return "Correct - " + body
+            includes = sorted(option_set - correct_set)
+            omits = sorted(correct_set - option_set)
+            clauses = []
+            if includes:
+                clauses.append("includes statement%s %s, which %s not correct" % (
+                    "s" if len(includes) != 1 else "", _join_phrases(includes),
+                    "are" if len(includes) != 1 else "is",
+                ))
+            if omits:
+                clauses.append("omits statement%s %s, which %s correct" % (
+                    "s" if len(omits) != 1 else "", _join_phrases(omits),
+                    "are" if len(omits) != 1 else "is",
+                ))
+            if not clauses:
+                return None
+            return "Incorrect - " + ", and ".join(clauses) + "."
+        opt_count = int(oval)
+        if opt_count == correct_n:
+            return "Correct - exactly %d statement%s %s correct." % (
+                correct_n, "s" if correct_n != 1 else "", "are" if correct_n != 1 else "is",
+            )
+        return "Incorrect - exactly %d statement%s %s correct, not %d." % (
+            correct_n, "s" if correct_n != 1 else "", "are" if correct_n != 1 else "is",
+            opt_count,
+        )
+    correct_n = int(cval)
+    if okind == "count":
+        opt_count = int(oval)
+        if opt_count == correct_n:
+            return "Correct - exactly %d statement%s %s correct." % (
+                correct_n, "s" if correct_n != 1 else "", "are" if correct_n != 1 else "is",
+            )
+        return "Incorrect - exactly %d statement%s %s correct, not %d." % (
+            correct_n, "s" if correct_n != 1 else "", "are" if correct_n != 1 else "is",
+            opt_count,
+        )
+    return "Incorrect - this combination does not contain exactly %d correct statement%s." % (
+        correct_n, "s" if correct_n != 1 else "",
+    )
+
+
+def _statement_option_notes(stem: str, options: Sequence[str], answer: Any) -> Optional[List[str]]:
+    total = _statement_total(stem, options)
+    correct_idx = set(mcq_formats.answer_indices(answer))
+    if len(correct_idx) != 1:
+        return None
+    correct_i = next(iter(correct_idx))
+    if not 0 <= correct_i < len(options):
+        return None
+    if _parse_statement_choice(options[correct_i], total)[0] is None:
+        return None
+    notes: List[str] = []
+    for idx, option in enumerate(options):
+        note = _statement_note_for_choice(
+            str(option), str(options[correct_i]), total, idx == correct_i,
+        )
+        if not note:
+            if idx == correct_i:
+                return None
+            note = (
+                "Incorrect - %s is not one of the numbered statement combinations and is "
+                "not supported by the explanation." % _safe_option_phrase(option)
+            )
+        if not _explanation_note_ok(note, str(option), idx == correct_i):
+            return None
+        notes.append(note)
+    if len({re.sub(r"[^a-z0-9]+", " ", mcq_eval.note_body(n).casefold()) for n in notes}) != len(notes):
+        return None
+    return notes
+
+
+def _parse_match_code(text: Any) -> Optional[Dict[str, int]]:
+    raw = str(text or "")
+    pairs: Dict[str, int] = {}
+    for match in re.finditer(r"\b([A-Za-z])\s*[-:=]\s*(\d+)\b", raw):
+        pairs[match.group(1).upper()] = int(match.group(2))
+    if not pairs:
+        for match in re.finditer(r"\b(\d+)\s*[-:=]\s*([A-Za-z])\b", raw):
+            pairs[match.group(2).upper()] = int(match.group(1))
+    return pairs or None
+
+
+def _match_list_option_notes(options: Sequence[str], answer: Any) -> Optional[List[str]]:
+    correct_idx = set(mcq_formats.answer_indices(answer))
+    if len(correct_idx) != 1:
+        return None
+    correct_i = next(iter(correct_idx))
+    if not 0 <= correct_i < len(options):
+        return None
+    parsed = [_parse_match_code(o) for o in options]
+    if any(not p for p in parsed):
+        return None
+    correct_map = parsed[correct_i]
+    if not correct_map:
+        return None
+    notes: List[str] = []
+    keys = sorted(correct_map.keys())
+    for idx, (option, mapping) in enumerate(zip(options, parsed)):
+        assert mapping is not None
+        if idx == correct_i:
+            matches = ["%s matches %d" % (key, correct_map[key]) for key in keys]
+            note = "Correct - " + _join_phrases(matches) + "."
+        else:
+            diffs = []
+            for key in keys:
+                got = mapping.get(key)
+                want = correct_map[key]
+                if got != want:
+                    if got is None:
+                        diffs.append("%s is left unmatched instead of %d" % (key, want))
+                    else:
+                        diffs.append("%s is matched with %d instead of %d" % (key, got, want))
+            if not diffs:
+                return None
+            note = "Incorrect - " + _join_phrases(diffs) + "."
+        if not _explanation_note_ok(note, str(option), idx == correct_i):
+            return None
+        notes.append(note)
+    return notes
+
+
+_ASSERTION_CLAIMS = {
+    "both_true_explanation": "both A and R are true, and R correctly explains A",
+    "both_true_not_explanation": "both A and R are true, but R does not explain A",
+    "a_true_r_false": "A is true while R is false",
+    "a_false_r_true": "A is false while R is true",
+    "unknown": "the truth of A and R cannot be settled from the facts",
+}
+
+
+def _parse_assertion_choice(text: Any) -> Optional[str]:
+    low = re.sub(r"\s+", " ", str(text or "").casefold()).strip()
+    if not low:
+        return None
+    if "not known" in low or "cannot be determined" in low or "unknown" in low:
+        return "unknown"
+    if re.search(r"\ba\b.{0,30}\bfalse\b", low) and re.search(r"\br\b.{0,30}\btrue\b", low):
+        return "a_false_r_true"
+    if re.search(r"\ba\b.{0,30}\btrue\b", low) and re.search(r"\br\b.{0,30}\bfalse\b", low):
+        return "a_true_r_false"
+    if re.search(r"\bboth\b", low) and re.search(r"\btrue\b", low):
+        if re.search(r"\bnot\b.{0,60}\bcorrect explanation\b", low) or "not the correct explanation" in low:
+            return "both_true_not_explanation"
+        if "correct explanation" in low:
+            return "both_true_explanation"
+    return None
+
+
+def _assertion_reason_option_notes(options: Sequence[str], answer: Any) -> Optional[List[str]]:
+    correct_idx = set(mcq_formats.answer_indices(answer))
+    if len(correct_idx) != 1:
+        return None
+    correct_i = next(iter(correct_idx))
+    if not 0 <= correct_i < len(options):
+        return None
+    cats = [_parse_assertion_choice(o) for o in options]
+    if any(not c for c in cats) or not cats[correct_i]:
+        return None
+    correct_cat = str(cats[correct_i])
+    correct_claim = _ASSERTION_CLAIMS.get(correct_cat)
+    if not correct_claim:
+        return None
+    notes: List[str] = []
+    for idx, (option, cat) in enumerate(zip(options, cats)):
+        if idx == correct_i:
+            note = "Correct - %s." % correct_claim
+        else:
+            claim = _ASSERTION_CLAIMS.get(str(cat), "this combination is not supported")
+            note = "Incorrect - this combination claims that %s; in fact %s." % (
+                claim, correct_claim,
+            )
+        if not _explanation_note_ok(note, str(option), idx == correct_i):
+            return None
+        notes.append(note)
+    return notes
+
+
+def _parse_ordering(text: Any) -> Optional[List[str]]:
+    raw = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not raw:
+        return None
+    compact = re.sub(r"[\s,;/\-\u2012-\u2015>\u2192]+", "", raw)
+    if re.fullmatch(r"\d{3,8}", compact):
+        return list(compact) if len(set(compact)) == len(compact) else None
+    if re.fullmatch(r"[A-Za-z]{3,8}", compact) and len(set(compact.upper())) == len(compact):
+        return list(compact.upper())
+    parts = [
+        p.strip(" .")
+        for p in re.split(r"\s*(?:->|\u2192|>|\bthen\b|,|;|/|\-)\s*", raw, flags=re.I)
+        if p.strip(" .")
+    ]
+    if 3 <= len(parts) <= 8 and len({p.casefold() for p in parts}) == len(parts):
+        return parts
+    return None
+
+
+def _ordering_option_notes(options: Sequence[str], answer: Any) -> Optional[List[str]]:
+    correct_idx = set(mcq_formats.answer_indices(answer))
+    if len(correct_idx) != 1:
+        return None
+    correct_i = next(iter(correct_idx))
+    if not 0 <= correct_i < len(options):
+        return None
+    seqs = [_parse_ordering(o) for o in options]
+    if any(not seq for seq in seqs):
+        return None
+    correct_seq = list(seqs[correct_i] or [])
+    if len(correct_seq) < 3:
+        return None
+    notes: List[str] = []
+    for idx, (option, seq) in enumerate(zip(options, seqs)):
+        cur = list(seq or [])
+        if idx == correct_i:
+            note = "Correct - the order %s is the required sequence." % ", ".join(correct_seq)
+        else:
+            pos = next((i for i in range(min(len(cur), len(correct_seq))) if cur[i] != correct_seq[i]), None)
+            if pos is None:
+                return None
+            note = "Incorrect - the order %s puts %s in position %d, where %s belongs." % (
+                ", ".join(cur), cur[pos], pos + 1, correct_seq[pos],
+            )
+        if not _explanation_note_ok(note, str(option), idx == correct_i):
+            return None
+        notes.append(note)
+    if len({re.sub(r"[^a-z0-9]+", " ", mcq_eval.note_body(n).casefold()) for n in notes}) != len(notes):
+        return None
+    return notes
+
+
+_ERROR_PART_RE = re.compile(r"^\s*(?:part\s*)?\(?([0-9A-E])\)?[.)]?\s*$", re.I)
+
+
+def _error_spotting_option_notes(options: Sequence[str], answer: Any) -> Optional[List[str]]:
+    correct_idx = set(mcq_formats.answer_indices(answer))
+    if len(correct_idx) != 1:
+        return None
+    correct_i = next(iter(correct_idx))
+    if not 0 <= correct_i < len(options):
+        return None
+    labels = []
+    for option in options:
+        match = _ERROR_PART_RE.match(str(option))
+        if not match:
+            return None
+        labels.append(match.group(1).upper())
+    notes: List[str] = []
+    for idx, (option, label) in enumerate(zip(options, labels)):
+        if idx == correct_i:
+            note = "Correct - part %s contains the error, while the other parts are correct." % label
+        else:
+            note = "Incorrect - part %s is grammatically and factually correct in this sentence." % label
+        if not _explanation_note_ok(note, str(option), idx == correct_i):
+            return None
+        notes.append(note)
+    return notes
+
+
+def _takeaway_from_core(core: str, sentences: Sequence[str]) -> str:
+    if not sentences:
+        return _narrow(core, 240)
+    def usable(sentence: str) -> bool:
+        return 4 <= len(sentence.split()) and len(sentence) <= 480
+    conclusion_markers = re.compile(
+        r"\b(?:therefore|thus|hence|correct answer|correct combination|is the answer|"
+        r"best explains|in conclusion|overall)\b",
+        re.I,
+    )
+    for sentence in reversed(list(sentences)):
+        if usable(sentence) and conclusion_markers.search(sentence):
+            return sentence.strip()
+    for sentence in list(sentences):
+        if usable(sentence):
+            return sentence.strip()
+    return _narrow(core, 240)
+
+
+def _option_phrase_match(option: Any, text: str) -> bool:
+    raw = re.sub(r"\s+", " ", str(option or "")).strip()
+    if not raw:
+        return False
+    alnum = re.findall(r"[A-Za-z0-9]", raw)
+    if len(alnum) <= 2 or raw.isdigit():
+        flags = 0 if (len(raw) == 1 and raw.isupper()) else re.I
+        return bool(re.search(
+            r"(?<![A-Za-z0-9])" + re.escape(raw) + r"(?![A-Za-z0-9])",
+            str(text or ""), flags,
+        ))
+    return raw.casefold() in str(text or "").casefold()
+
+
+def _generic_option_notes(core: str, options: Sequence[str], answer: Any,
+                          fmt: str) -> List[str]:
     correct_indices = set(mcq_formats.answer_indices(answer))
     option_texts = [str(o) for o in options]
-    option_filtered = [_explanation_tokens(o) for o in option_texts]
-    option_tokens = [
-        option_filtered[idx] or _explanation_raw_tokens(option_texts[idx])
-        for idx in range(len(option_texts))
+    option_tokens: List[set] = []
+    for option in option_texts:
+        tokens = _explanation_tokens(option)
+        option_tokens.append(tokens or _explanation_raw_tokens(option))
+    units = _explanation_candidates(core, option_texts)
+    if not units:
+        return ["" for _ in option_texts]
+    unit_tokens = [_explanation_tokens(u) or _explanation_raw_tokens(u) for u in units]
+    phrase_hits = [
+        [_option_phrase_match(option, unit) for option in option_texts]
+        for unit in units
     ]
-    units = _explanation_candidates(clean_core)
-    unit_tokens = [_explanation_tokens(u) for u in units]
-    unit_raw_tokens = [_explanation_raw_tokens(u) for u in units]
     pairs: List[Tuple[float, int, int]] = []
     for oi, opt_tokens in enumerate(option_tokens):
-        compare_units = unit_tokens if option_filtered[oi] else unit_raw_tokens
-        for ui, unit_token_set in enumerate(compare_units):
-            if not opt_tokens or not unit_token_set:
+        if not opt_tokens:
+            continue
+        correct = oi in correct_indices
+        for ui, unit in enumerate(units):
+            u_tokens = unit_tokens[ui]
+            shared = len(opt_tokens & u_tokens)
+            hits = phrase_hits[ui]
+            exact = bool(hits[oi])
+            if shared <= 0 and not exact:
                 continue
-            shared = len(opt_tokens & unit_token_set)
-            if shared <= 0:
+            if any(hits[k] for k in range(len(option_texts)) if k != oi) and not exact:
                 continue
-            correct = oi in correct_indices
             prefix = "Correct - " if correct else "Incorrect - "
-            note = prefix + units[ui]
+            note = prefix + unit
             if not _explanation_note_ok(note, option_texts[oi], correct):
                 continue
+            other_shared = max(
+                (len(option_tokens[k] & u_tokens) for k in range(len(option_tokens)) if k != oi),
+                default=0,
+            )
+            if other_shared > shared:
+                continue
             coverage = shared / float(max(1, len(opt_tokens)))
-            precision = shared / float(max(1, len(unit_token_set)))
-            text_bonus = 3 if option_texts[oi].strip().casefold() in units[ui].casefold() else 0
-            score = shared * 2 + text_bonus + coverage + precision * 0.5
+            precision = shared / float(max(1, len(u_tokens)))
+            text_bonus = 4.0 if exact else 0.0
+            other_hits = sum(1 for k in range(len(option_texts)) if k != oi and hits[k])
+            cue_bonus = 0.0
+            if correct and re.search(r"\b(?:is correct|are correct|correct pair|correct answer|gives?)\b", unit, re.I):
+                cue_bonus = 1.0
+            if (not correct) and re.search(
+                r"\b(?:fails?|wrong|incorrect|not|instead|rather|ignores?|confus\w*|"
+                r"rejects?|contradict\w*|excluded?|does not|do not|cannot|overcount\w*)\b",
+                unit, re.I,
+            ):
+                cue_bonus = 1.0
+            score = (
+                shared * 2.0 + coverage * 2.0 + precision * 1.5 + text_bonus
+                + cue_bonus - other_hits * 1.5
+            )
             pairs.append((score, oi, ui))
     pairs.sort(key=lambda item: (-item[0], item[1], item[2]))
     assigned: Dict[int, int] = {}
@@ -1105,7 +1523,8 @@ def _explanation_for_catalog(core: str, options: Sequence[str], answer: Any,
     for _score, oi, ui in pairs:
         if oi in assigned or ui in used_units:
             continue
-        note = ("Correct - " if oi in correct_indices else "Incorrect - ") + units[ui]
+        correct = oi in correct_indices
+        note = ("Correct - " if correct else "Incorrect - ") + units[ui]
         body_key = re.sub(r"[^a-z0-9]+", " ", mcq_eval.note_body(note).casefold()).strip()
         if not body_key or body_key in used_bodies:
             continue
@@ -1115,12 +1534,88 @@ def _explanation_for_catalog(core: str, options: Sequence[str], answer: Any,
     notes: List[str] = []
     for oi, option in enumerate(option_texts):
         ui = assigned.get(oi)
-        if ui is None:
+        correct = oi in correct_indices
+        prefix = "Correct - " if correct else "Incorrect - "
+        if ui is not None:
+            note = prefix + units[ui]
+            if _explanation_note_ok(note, option, correct):
+                notes.append(note)
+                continue
+        # Fallback: attach the closest core sentence to this option explicitly.
+        added = False
+        if units:
+            scored = sorted(
+                range(len(units)),
+                key=lambda u: (
+                    -int(phrase_hits[u][oi]),
+                    -len(option_tokens[oi] & unit_tokens[u]),
+                    len(units[u]),
+                ),
+            )
+            for chosen in scored:
+                if not phrase_hits[chosen][oi] and not (option_tokens[oi] & unit_tokens[chosen]):
+                    continue
+                unit = units[chosen]
+                safe_option = _safe_option_phrase(option)
+                for candidate_body in (
+                    (("%s is supported here: " % safe_option) if correct
+                     else ("%s does not fit: " % safe_option)) + unit,
+                    (("This confirms %s: " % safe_option) if correct
+                     else ("This rules out %s: " % safe_option)) + unit,
+                ):
+                    note = prefix + candidate_body
+                    body_key = re.sub(r"[^a-z0-9]+", " ", mcq_eval.note_body(note).casefold()).strip()
+                    if _explanation_note_ok(note, option, correct) and body_key not in used_bodies:
+                        used_bodies.add(body_key)
+                        notes.append(note)
+                        added = True
+                        break
+                if added:
+                    break
+        if not added:
             notes.append("")
-            continue
-        prefix = "Correct - " if oi in correct_indices else "Incorrect - "
-        notes.append(prefix + units[ui])
-    return {"core": clean_core, "option_notes": notes, "takeaway": takeaway}
+    return notes
+
+
+def _explanation_for_catalog(core: str, options: Sequence[str], answer: Any,
+                             fmt: str = "single_best", *, stem: str = "") -> Dict[str, Any]:
+    clean_core = re.sub(
+        r"\s+", " ", mcq_standalone.strip_source_attribution(str(core or "")),
+    ).strip()
+    if len(clean_core) > 1400:
+        sentences = [s for s in mcq_eval.split_sentences(clean_core) if s.strip()]
+        kept: List[str] = []
+        total = 0
+        for sentence in sentences:
+            if total + len(sentence) + 1 > 1400:
+                break
+            kept.append(sentence)
+            total += len(sentence) + 1
+        clean_core = " ".join(kept) if kept else clean_core[:1400].rsplit(" ", 1)[0].rstrip(" ,;:") + "."
+    sentences = [s.strip() for s in mcq_eval.split_sentences(clean_core) if s.strip()]
+    takeaway = _takeaway_from_core(clean_core, sentences)
+    kind = mcq_formats.answer_kind(fmt)
+    if kind == "numeric" or not options:
+        return {"core": clean_core, "option_notes": [], "takeaway": takeaway}
+    option_texts = [str(o) for o in options]
+    notes: Optional[List[str]] = None
+    if fmt == "statement_based":
+        notes = _statement_option_notes(str(stem or ""), option_texts, answer)
+    elif fmt == "match_list":
+        notes = _match_list_option_notes(option_texts, answer)
+    elif fmt == "assertion_reason":
+        notes = _assertion_reason_option_notes(option_texts, answer)
+    elif fmt in ("sequence_order", "sentence_rearrangement"):
+        notes = _ordering_option_notes(option_texts, answer)
+    elif fmt == "error_spotting":
+        notes = _error_spotting_option_notes(option_texts, answer)
+    if notes is not None:
+        return {"core": clean_core, "option_notes": notes, "takeaway": takeaway}
+    return {
+        "core": clean_core,
+        "option_notes": _generic_option_notes(clean_core, option_texts, answer, fmt),
+        "takeaway": takeaway,
+    }
 
 
 def _explanation_parts(payload: Any) -> List[str]:
@@ -1215,7 +1710,7 @@ def _prepare_catalog_item(
             return None
         if any(mcq_standalone.standalone_issue(o, role="option", format_id=fmt) for o in options):
             return None
-        explanation_payload = _explanation_for_catalog(core, options, answer, fmt=fmt)
+        explanation_payload = _explanation_for_catalog(core, options, answer, fmt=fmt, stem=stem)
         if not _explanation_is_standalone(explanation_payload, fmt):
             return None
         try:

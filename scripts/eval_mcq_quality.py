@@ -93,6 +93,7 @@ def print_db_report(summary: Dict[str, Any], results: List[Dict[str, Any]]) -> N
     print("  dimensions: %s" % json.dumps(summary.get("dimensions") or {}, sort_keys=True))
     print("  blocking issues: %s" % json.dumps(summary.get("blocking_issues") or {}, sort_keys=True))
     print("  answer balance: %s" % json.dumps(summary.get("answer_balance") or {}, sort_keys=True))
+    print("  formats: %s" % json.dumps(summary.get("by_format") or {}, sort_keys=True))
     flagged = [r for r in results if r.get("blocking_issues")]
     if flagged:
         print("  top flagged items:")
@@ -111,6 +112,8 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--limit", type=int, default=200, help="maximum DB items to evaluate")
     parser.add_argument("--require-passage", action="store_true", help="treat a missing passage as blocking")
     parser.add_argument("--explanation-min-words", type=int, default=8)
+    parser.add_argument("--strict", action="store_true",
+                        help="DB mode: exit nonzero unless every approved item is ready with no blocking issue")
     parser.add_argument("--json", action="store_true", help="print the full JSON report")
     args = parser.parse_args(argv)
 
@@ -119,7 +122,7 @@ def main(argv: List[str] | None = None) -> int:
         summary = mcq_eval.evaluate_items(
             items, require_passage=bool(args.require_passage),
             explanation_min_words=int(args.explanation_min_words),
-        )
+            )
         results = []
         for idx, item in enumerate(items):
             result = mcq_eval.evaluate_item(
@@ -133,6 +136,9 @@ def main(argv: List[str] | None = None) -> int:
             print(json.dumps({"summary": summary, "results": results}, ensure_ascii=False, indent=2))
         else:
             print_db_report(summary, results)
+        if args.strict:
+            ok = bool(summary.get("count")) and summary.get("ready") == summary.get("count") and not summary.get("blocking_issues")
+            return 0 if ok else 1
         return 0
 
     fixture_path = Path(args.fixture)
