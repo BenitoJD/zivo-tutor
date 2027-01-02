@@ -61,6 +61,7 @@ MCQ_STUDIO_SYSTEM_FILE = TUTOR_WORK / "mcq_studio_system.md"
 MCQ_REPAIR_SYSTEM_FILE = TUTOR_WORK / "mcq_repair_system.md"
 MCQ_REVIEW_SYSTEM_FILE = TUTOR_WORK / "mcq_review_system.md"
 MCQ_VERIFY_SYSTEM_FILE = TUTOR_WORK / "mcq_verify_system.md"
+MCQ_PYQ_RESEARCH_SYSTEM_FILE = TUTOR_WORK / "mcq_pyq_research_system.md"
 CATALOG_CONTENT_SYSTEM_FILE = TUTOR_WORK / "catalog_content_system.md"
 MCQ_PASSAGE_SYSTEM_FILE = TUTOR_WORK / "mcq_passage_system.md"
 READING_SYSTEM_FILE = TUTOR_WORK / "reading_system.md"
@@ -747,6 +748,11 @@ def set_mcq_verify_system_prompt(text: str) -> None:
     _write_static_prompt(MCQ_VERIFY_SYSTEM_FILE, text, "mcq verify system prompt")
 
 
+def set_pyq_research_system_prompt(text: str) -> None:
+    """Write the static previous-year question web-research policy for isolated Pi runs."""
+    _write_static_prompt(MCQ_PYQ_RESEARCH_SYSTEM_FILE, text, "pyq research system prompt")
+
+
 def set_catalog_content_system_prompt(text: str) -> None:
     """Write the static catalog study-content policy for isolated Pi content runs."""
     _write_static_prompt(CATALOG_CONTENT_SYSTEM_FILE, text, "catalog content system prompt")
@@ -966,6 +972,22 @@ def _ensure_mcq_verify_system_file() -> bool:
 def pi_mcq_verify_available() -> bool:
     try:
         return bool(PI_BIN.exists() and _ensure_mcq_verify_system_file() and _api_key())
+    except Exception:
+        return False
+
+
+def _ensure_pyq_research_system_file() -> bool:
+    try:
+        import pyq_research as _pyq_research
+        text = str(getattr(_pyq_research, "MCQ_PYQ_RESEARCH_SYSTEM", "") or "")
+        return _ensure_prompt_file(MCQ_PYQ_RESEARCH_SYSTEM_FILE, text)
+    except Exception:
+        return False
+
+
+def pi_pyq_research_available() -> bool:
+    try:
+        return bool(PI_BIN.exists() and _ensure_pyq_research_system_file() and _api_key())
     except Exception:
         return False
 
@@ -2071,6 +2093,26 @@ def run_mcq_verify(prompt: str, thinking: Optional[str] = None, *,
             MCQ_VERIFY_SYSTEM_FILE, prompt, thinking, prefix="mcqverify", session_prefix="mcqverify",
             role="mcq_verify", label="mcq verifier", default_thinking=MCQ_THINKING,
             require_available=pi_mcq_verify_available,
+            timeout=_quiz_run_timeout(timeout, job_deadline), cancel_event=cancel_event,
+        )
+    finally:
+        sem.release()
+
+
+def run_mcq_pyq_research(prompt: str, thinking: Optional[str] = None, *,
+                         timeout: Optional[float] = None, timeout_sec: Optional[float] = None,
+                         cancel_event: Optional[threading.Event] = None) -> Dict[str, Any]:
+    """Run one isolated Pi previous-year web-research turn through the shared semaphore."""
+    timeout, cancel_event = _turn_limits(timeout, timeout_sec, cancel_event)
+    _ensure_pyq_research_system_file()
+    slot_wait, job_deadline = _quiz_slot_limits(timeout)
+    sem = _acquire_quiz_slot(cancel_event, slot_wait)
+    try:
+        return _run_mcq_pi_turn(
+            MCQ_PYQ_RESEARCH_SYSTEM_FILE, prompt, thinking, prefix="pyqresearch",
+            session_prefix="pyqresearch", role="pyq_research",
+            label="pyq research examiner", default_thinking=MCQ_THINKING,
+            require_available=pi_pyq_research_available,
             timeout=_quiz_run_timeout(timeout, job_deadline), cancel_event=cancel_event,
         )
     finally:

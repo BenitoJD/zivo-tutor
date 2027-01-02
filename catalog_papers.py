@@ -1318,6 +1318,119 @@ def _paper_label(exam_slug: str, year: int, title: str = "", exam_title: str = "
     return base
 
 
+_SOLUTION_PAGE_RE = re.compile(
+    r"(ncert[-_/ ]?solutions?|textbook[-_/ ]?solutions?|exemplar[-_/ ]?solutions?|"
+    r"solutions-class-\d+|ncert[-_/ ]exemplar[-_/ ]solutions?)",
+    re.I,
+)
+_PAPER_CODE_RE = re.compile(
+    r"\b(?:paper\s*code|booklet\s*(?:code|series)|set|shift|series)\s*[:\-]?\s*([A-Z0-9]{1,4})\b",
+    re.I,
+)
+_GARBLE_CHARS = frozenset("«»$^~`©®")
+
+
+def _is_solution_page(url: Any, title: Any = "") -> bool:
+    probe = "%s %s" % (str(url or ""), str(title or ""))
+    return bool(_SOLUTION_PAGE_RE.search(probe))
+
+
+def _garbled_text_issue(text: Any) -> Optional[str]:
+    sample = str(text or "")[:12000]
+    if len(sample.strip()) < 40:
+        return None
+    if not _text_is_english(sample):
+        return "non_english_or_garbled"
+    tokens = re.findall(r"[A-Za-z]{2,}", sample)
+    if len(tokens) >= 40:
+        vowel_less = sum(
+            1 for tok in tokens
+            if len(tok) >= 3 and not re.search(r"[aeiouAEIOU]", tok)
+        )
+        if vowel_less / float(len(tokens)) > 0.32:
+            return "garbled_text"
+    odd = sum(1 for ch in sample if ch in _GARBLE_CHARS)
+    if odd / float(max(1, len(sample))) > 0.008:
+        return "garbled_text"
+    return None
+
+
+_EXAM_IDENTITY_GENERIC = frozenset((
+    "the", "and", "for", "exam", "exams", "examination", "examinations", "previous",
+    "year", "question", "questions", "paper", "papers", "answer", "key", "sample",
+    "marking", "scheme", "solution", "solutions", "solved", "pdf", "english",
+    "medium", "class", "board", "boards", "school", "schools", "prelims", "prelim",
+    "mains", "main", "tier", "general", "studies", "group", "assistant", "commandant",
+    "clerk", "officer", "po", "so", "ug", "pg", "csat", "final", "term", "shift",
+    "set", "code", "subject", "subjects", "all", "india", "indian", "central",
+    "state", "states", "national", "entrance", "test", "tests", "level", "graduate",
+    "post", "under", "undergraduate", "science", "maths", "mathematics", "physics",
+    "chemistry", "biology",
+))
+
+
+def _exam_identity_tokens(conn: Any, exam_slug: str) -> set:
+    slug = str(exam_slug or "").strip().lower()
+    if not slug:
+        return set()
+    registry = EXAM_BY_SLUG.get(slug)
+    if registry is None:
+        try:
+            registry = exam_directory.exam_by_slug(conn, slug)
+        except Exception:
+            registry = None
+    values: List[str] = [slug.replace("-", " ")]
+    if isinstance(registry, dict):
+        values.append(str(registry.get("title") or ""))
+        values.extend(str(a) for a in (registry.get("aliases") or ()) if str(a).strip())
+    out: set = set()
+    for value in values:
+        for tok in re.findall(r"[a-z0-9]{2,}", value.lower()):
+            if tok not in _EXAM_IDENTITY_GENERIC and not tok.isdigit():
+                out.add(tok)
+    return out
+
+
+def _exam_matches_document(conn: Any, exam_slug: str, title: str, url: str, text: str) -> bool:
+    identity = _exam_identity_tokens(conn, exam_slug)
+    if not identity:
+        return True
+    probe = "%s %s %s" % (
+        str(title or ""), urllib.parse.unquote(str(url or "")), str(text or "")[:3000],
+    )
+    probe_low = probe.lower()
+    probe_tokens = set(re.findall(r"[a-z0-9]{3,}", probe_low))
+    compact = re.sub(r"[^a-z0-9]+", "", probe_low)
+    for token in identity:
+        if token in probe_tokens:
+            return True
+        if len(token) >= 4 and (token in compact or token in probe_low):
+            return True
+    return False
+
+
+def _extract_paper_code(title: str, url: str, text: str) -> str:
+    for value in (title, urllib.parse.unquote(str(url or "")), str(text or "")[:1800]):
+        match = _PAPER_CODE_RE.search(value or "")
+        if match:
+            code = match.group(1).strip().upper()
+            if code not in ("PDF", "COM", "WWW", "HTTP", "HTML", "PAGE"):
+                return code[:20]
+    return ""
+
+
+def paper_source_issue(conn: Any, exam_slug: str, title: str, url: str, text: str) -> Optional[str]:
+    """Return a rejection code when a document is not a genuine exam question paper."""
+    if _is_solution_page(url, title):
+        return "solution_page"
+    garble = _garbled_text_issue(text)
+    if garble:
+        return garble
+    if not _exam_matches_document(conn, exam_slug, title, url, text):
+        return "exam_mismatch"
+    return None
+
+
 # ── Database writes ──────────────────────────────────────────────────────────
 
 
@@ -1455,7 +1568,8 @@ _GENERIC_PAPER_TOKENS = frozenset((
     "cbse", "icse", "upsc", "ssc", "ibps", "rrb", "nta", "ctet", "tet", "paper", "question",
     "previous", "year", "sample", "marking", "scheme", "answer", "key", "solution", "solved",
     "pdf", "class", "board", "exam", "examination", "code", "set", "shift", "term", "final",
-    "sqp", "ms", "prelims", "prelim", "mains", "main", "tier", "general", "studies", "www",
+    "sqp", "ms", "prelims", "prelim", "mains", "main", "tier", "general", "studies",
+    "state", "states", "www",
     "html", "file", "upload", "uploads", "material", "web", "download", "documents", "files",
 ))
 
@@ -1756,7 +1870,8 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
         else:
             duplicates += 1
     item_count = int(conn.execute(
-        "SELECT count(*) AS c FROM catalog.items WHERE source_ref->>'kind' = %s AND source_ref->>'paper_slug' = %s",
+        "SELECT count(*) AS c FROM catalog.items WHERE status = 'approved' "
+        "AND source_ref->>'kind' = %s AND source_ref->>'paper_slug' = %s",
         (SOURCE_KIND, paper_slug),
     ).fetchone()["c"] or 0)
     metadata = _json_load(paper.get("metadata"), {})
@@ -2279,10 +2394,18 @@ def _handle_answer_key_document(conn: Any, source: Dict[str, Any], result: Dict[
         conn, exam_slug=exam_slug, year=year, source_url=answer_key_url, title=title,
         answers=answers, explanations=explanations,
     )
-    applied = _apply_answer_keys_for_exam_year(
-        conn, exam_slug, year, answers, answer_key_url, key_title=title,
-        explanations=explanations,
-    )
+    import pyq_research
+
+    if pyq_research.research_enabled():
+        applied = pyq_research.apply_answer_key_to_papers(
+            conn, exam_slug, year, answers, answer_key_url, key_title=title,
+            explanations=explanations,
+        )
+    else:
+        applied = _apply_answer_keys_for_exam_year(
+            conn, exam_slug, year, answers, answer_key_url, key_title=title,
+            explanations=explanations,
+        )
     return {"kind": "answer_key", "exam_slug": exam_slug, "year": year, "answers": len(answers),
             "papers": applied}
 
@@ -2292,6 +2415,8 @@ def _process_document(conn: Any, source: Dict[str, Any], result: Dict[str, Any])
     fmt = str(result.get("format") or "html")
     text = normalize_document_text(result.get("text") or "", fmt)
     title = _narrow(result.get("title") or source.get("title") or _paper_title_from_url(final_url), 200)
+    if _is_solution_page(final_url, title):
+        return {"kind": "rejected", "reason": "solution_page"}
     source_exam = str(source.get("exam_slug") or "")
     source_year_raw = source.get("year")
     source_year = int(source_year_raw) if source_year_raw else None
@@ -2323,6 +2448,9 @@ def _process_document(conn: Any, source: Dict[str, Any], result: Dict[str, Any])
         )
 
     if questions:
+        source_issue = paper_source_issue(conn, exam_slug, title, final_url, text)
+        if source_issue:
+            return {"kind": "rejected", "reason": source_issue}
         answers = answers_map
         explanations = explanations_map
         answer_key_url = final_url if answers_map and not any(q.get("answer") is not None for q in questions) else ""
@@ -2337,6 +2465,10 @@ def _process_document(conn: Any, source: Dict[str, Any], result: Dict[str, Any])
                 explanations = explanations or stored_explanations
         checksum = hashlib.sha256(text.encode("utf-8")).hexdigest()
         slug_seed = hashlib.sha1(final_url.encode("utf-8")).hexdigest()[:10]
+        import pyq_research
+
+        research_mode = pyq_research.research_enabled()
+        paper_code = _extract_paper_code(paper_title, final_url, text)
         info = {
             "slug": "pyq-%s-%d-%s" % (exam_slug, year, slug_seed),
             "exam_slug": exam_slug,
@@ -2344,13 +2476,13 @@ def _process_document(conn: Any, source: Dict[str, Any], result: Dict[str, Any])
             "exam_category": exam.get("category") or "",
             "year": year,
             "paper_title": paper_title,
-            "paper_code": "",
+            "paper_code": paper_code,
             "source_url": final_url,
             "source_site": _host(final_url),
             "source_kind": fmt,
             "answer_key_url": answer_key_url,
             "checksum": checksum,
-            "status": "parsed",
+            "status": "researching" if research_mode else "parsed",
             "question_count": len(questions),
             "metadata": {
                 "format": fmt,
@@ -2361,6 +2493,22 @@ def _process_document(conn: Any, source: Dict[str, Any], result: Dict[str, Any])
             },
         }
         paper = _upsert_paper(conn, info)
+        if research_mode:
+            embedded = any(q.get("answer") is not None for q in questions)
+            source_kind = "embedded_answer" if embedded else ("answer_key" if answer_key_url else "question_paper")
+            synced = pyq_research.sync_paper_questions(
+                conn, paper, questions, answers, explanations=explanations,
+                answer_key_url=answer_key_url, source_kind=source_kind,
+            )
+            paper_state = synced.get("paper") if isinstance(synced.get("paper"), dict) else {}
+            return {
+                "kind": "paper", "paper_slug": str(paper.get("slug") or ""),
+                "status": str(paper_state.get("status") or ("researching" if synced.get("total") else "parsed")),
+                "inserted": 0, "duplicates": 0, "skipped": 0,
+                "unanswered": 0, "item_count": 0,
+                "question_count": synced.get("total") or len(questions),
+                "questions_synced": synced.get("synced") or 0, "research": True,
+            }
         published = _publish_paper_items(
             conn, paper, questions, answers, answer_key_url, explanations=explanations,
         )
@@ -2797,6 +2945,12 @@ def previous_year_health(conn: Any) -> Dict[str, Any]:
         out["syllabi"] = {k: int((syll or {}).get(k) or 0) for k in ("active", "exams")}
     except Exception:
         out["syllabi"] = {"active": 0, "exams": 0}
+    try:
+        import pyq_research
+
+        out["research"] = pyq_research.pyq_research_health(conn)
+    except Exception:
+        out["research"] = {}
     out["last_status"] = (task or {}).get("status") or ""
     out["last_error"] = str((task or {}).get("last_error") or "")[:200]
     out["last_updated"] = (task or {}).get("updated_at").isoformat() if (task or {}).get("updated_at") else None

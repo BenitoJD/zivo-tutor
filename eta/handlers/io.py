@@ -267,6 +267,7 @@ def _register_io_bridge_handlers() -> None:
     import catalog_supply
     import catalog_verify
     import item_content
+    import pyq_research
 
     @eta(name=catalog_ops.NODE_REPORT_TRIAGE, workload=JobWorkload.io, priority=JobPriority.HIGH,
          max_attempts=1, lease_sec=300.0, timeout_sec=300.0)
@@ -302,6 +303,11 @@ def _register_io_bridge_handlers() -> None:
          max_attempts=1, lease_sec=420.0, timeout_sec=480.0)
     def _catalog_papers_refresh(payload: dict) -> dict:
         return catalog_papers.handle_papers_refresh_task(payload)
+
+    @eta(name=pyq_research.NODE_RESEARCH, workload=JobWorkload.io, priority=JobPriority.MEDIUM,
+         max_attempts=1, lease_sec=360.0, timeout_sec=420.0)
+    def _catalog_pyq_research(payload: dict) -> dict:
+        return pyq_research.handle_question_research_task(payload)
 
 
 _register_io_bridge_handlers()

@@ -131,10 +131,11 @@ def _reconcile_stale_tasks(conn: Any) -> int:
     import catalog_supply
     import catalog_verify
     import item_content
+    import pyq_research
 
     kinds = [NODE_REPORT_TRIAGE_KIND, catalog_supply.REFILL_KIND, catalog_news.KIND_REFRESH,
              catalog_papers.KIND_REFRESH, catalog_verify.VERIFY_KIND, catalog_content.KIND_CONTENT,
-             item_content.KIND_PASSAGE]
+             item_content.KIND_PASSAGE, pyq_research.KIND_RESEARCH]
     rows = conn.execute(
         "SELECT id, kind, attempts, max_attempts, last_error FROM catalog.agent_tasks "
         "WHERE kind = ANY(%s::text[]) AND status IN ('submitted', 'running') "
@@ -205,17 +206,20 @@ def ops_tick() -> Dict[str, Any]:
     import catalog_supply
     import catalog_verify
     import item_content
+    import pyq_research
 
     supply_on = catalog_supply.supply_enabled()
     news_on = catalog_news.enabled()
     papers_on = catalog_papers.enabled()
+    research_on = pyq_research.research_enabled()
     verify_on = catalog_verify.audit_enabled()
     content_on = catalog_content.content_enabled()
     passages_on = item_content.passage_enabled()
     kinds = [NODE_REPORT_TRIAGE_KIND] + ([catalog_supply.REFILL_KIND] if supply_on else []) + (
         [catalog_news.KIND_REFRESH] if news_on else []
     ) + ([catalog_papers.KIND_REFRESH] if papers_on else []) + (
-        [catalog_verify.VERIFY_KIND] if verify_on else []
+        [pyq_research.KIND_RESEARCH] if research_on else []
+    ) + ([catalog_verify.VERIFY_KIND] if verify_on else []
     ) + ([catalog_content.KIND_CONTENT] if content_on else []) + (
         [item_content.KIND_PASSAGE] if passages_on else []
     )
@@ -224,6 +228,7 @@ def ops_tick() -> Dict[str, Any]:
         "reconciled": 0, "refill_enqueued": 0, "refill_paused": "",
         "news_enqueued": 0, "news_paused": "",
         "papers_enqueued": 0, "papers_paused": "",
+        "research_enqueued": 0, "research_paused": "",
         "quality_fixed": 0, "quality_enqueued": 0, "quality_paused": "",
         "quality_goal_scanned": 0, "quality_goal_ready": 0,
         "quality_goal_fixed": 0, "quality_goal_quarantined": 0,
@@ -262,6 +267,14 @@ def ops_tick() -> Dict[str, Any]:
             except Exception as exc:
                 summary["papers_paused"] = "planner_error"
                 print("[catalog] papers planner failed: %r" % (exc,), flush=True)
+            try:
+                research_plan = pyq_research.plan_question_research(conn)
+                summary["research_enqueued"] = int(research_plan.get("enqueued") or 0)
+                if research_plan.get("paused"):
+                    summary["research_paused"] = str(research_plan.get("paused"))
+            except Exception as exc:
+                summary["research_paused"] = "planner_error"
+                print("[catalog] pyq research planner failed: %r" % (exc,), flush=True)
             try:
                 quality_plan = catalog_quality.plan_audit_repairs(conn)
                 summary["quality_fixed"] = int(quality_plan.get("fixed") or 0)
@@ -347,6 +360,15 @@ def ops_tick() -> Dict[str, Any]:
             job_priority = JobPriority.HIGH if priority >= 70 else JobPriority.MEDIUM
         elif kind == catalog_papers.KIND_REFRESH:
             node_name = catalog_papers.NODE_PAPERS_REFRESH
+            payload = {"task_id": task_id}
+            max_attempts = 1
+            try:
+                priority = int(task.get("priority") or 0)
+            except (TypeError, ValueError):
+                priority = 0
+            job_priority = JobPriority.HIGH if priority >= 70 else JobPriority.MEDIUM
+        elif kind == pyq_research.KIND_RESEARCH:
+            node_name = pyq_research.NODE_RESEARCH
             payload = {"task_id": task_id}
             max_attempts = 1
             try:
