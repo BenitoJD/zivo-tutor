@@ -260,6 +260,11 @@ class PreviousYearResearchTests(unittest.TestCase):
         self.assertEqual(pyq_research._answer_hint("Official Ans. by NTA (1) 6.", 4), 0)
         self.assertEqual(pyq_research._answer_hint("correct option (4)", 4), 3)
         self.assertIsNone(pyq_research._answer_hint("Answer (7)", 4))
+        self.assertIsNone(pyq_research._answer_hint("Answer (4) other column ... Answer (3) this question", 4))
+        self.assertEqual(
+            pyq_research._answer_hints("Answer (4) other column ... Answer (3) this question", 4),
+            [3, 2],
+        )
 
     def test_evidence_excerpt_starts_at_the_question_not_previous_answer(self):
         page = (

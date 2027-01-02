@@ -163,8 +163,8 @@ and existing previous-year items, and moves papers with open questions to
 | `ZIVO_CATALOG_PAPERS_MAX_QUESTIONS` | `200` | Question cap per paper |
 | `ZIVO_CATALOG_PYQ_RESEARCH` | off locally, `1` in deploy | Enable per-question web research instead of direct key publication |
 | `ZIVO_CATALOG_PYQ_RESEARCH_MIN_CONFIDENCE` | `0.80` | Minimum confidence for publishing a researched answer |
-| `ZIVO_CATALOG_PYQ_RESEARCH_PER_TICK` | `2` (`4` in deploy) | Research tasks enqueued per scheduler tick |
-| `ZIVO_CATALOG_PYQ_RESEARCH_MAX_ACTIVE` | `8` | Maximum in-flight research tasks |
+| `ZIVO_CATALOG_PYQ_RESEARCH_PER_TICK` | `2` (`20` in deploy) | Research tasks enqueued per scheduler tick |
+| `ZIVO_CATALOG_PYQ_RESEARCH_MAX_ACTIVE` | `8` (`20` in deploy) | Maximum in-flight research tasks |
 | `ZIVO_CATALOG_PYQ_RESEARCH_TIMEOUT` | `150` | Per-question LLM research timeout in seconds |
 | `ZIVO_CATALOG_PYQ_RESEARCH_MAX_ATTEMPTS` | `3` | Retries before an unresolved question is quarantined |
 | `ZIVO_CATALOG_PYQ_RESEARCH_COOLDOWN_SEC` | `21600` | Retry cooldown base for unresolved questions |

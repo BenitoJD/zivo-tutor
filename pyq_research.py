@@ -427,7 +427,22 @@ def _question_window(raw: str, question: Dict[str, Any], size: int = 3600) -> st
         marker = match
     if marker is not None:
         start = prefix_start + marker.start() + (1 if marker.group(0)[:1].isspace() else 0)
-    return raw[start: start + size]
+    end = start + size
+    try:
+        qno = int(question.get("question_no") or question.get("number") or 0)
+    except (TypeError, ValueError):
+        qno = 0
+    after_start = start + 10
+    search_area = raw[after_start:end]
+    for nxt in re.finditer(r"(?:^|\s)(\d{1,3})[.)]\s+[A-Z]", search_area):
+        try:
+            num = int(nxt.group(1))
+        except ValueError:
+            continue
+        if num > 0 and num != qno:
+            end = after_start + nxt.start() + (1 if nxt.group(0)[:1].isspace() else 0)
+            break
+    return raw[start:end]
 
 
 def _evidence_excerpt(text: str, question: Dict[str, Any]) -> str:
@@ -449,20 +464,28 @@ def _evidence_excerpt(text: str, question: Dict[str, Any]) -> str:
         return _narrow(raw[:2800], 3000)
 
 
-def _answer_hint(text: str, option_count: int) -> Optional[int]:
+def _answer_hints(text: str, option_count: int) -> List[int]:
     sample = str(text or "")
-    match = _ANSWER_LETTER_RE.search(sample)
-    if match:
+    found: List[int] = []
+    for match in _ANSWER_LETTER_RE.finditer(sample):
         letter = match.group(1).upper()
         if letter in "ABCDE":
             idx = "ABCDE".index(letter)
-            if idx < option_count:
-                return idx
+            if idx < option_count and idx not in found:
+                found.append(idx)
     for match in _ANSWER_NUMBER_RE.finditer(sample):
         idx = int(match.group(1)) - 1
-        if 0 <= idx < option_count:
-            return idx
-    return None
+        if 0 <= idx < option_count and idx not in found:
+            found.append(idx)
+    return found
+
+
+def _answer_hint(text: str, option_count: int) -> Optional[int]:
+    hints = _answer_hints(text, option_count)
+    # Multiple distinct answer numbers usually mean a two-column PDF excerpt or
+    # neighbouring questions; treat the hint as ambiguous rather than trusting
+    # the first match.
+    return hints[0] if len(hints) == 1 else None
 
 
 def _search_results_normalized(raw: Any) -> List[Dict[str, Any]]:
@@ -643,21 +666,25 @@ def gather_question_evidence(question: Dict[str, Any], paper: Dict[str, Any], *,
             continue
         seen_final_urls.add(final_key)
         n = len(sources) + 1
-        hint = _answer_hint(excerpt, option_count)
+        hints = _answer_hints(excerpt, option_count)
+        hint = hints[0] if len(hints) == 1 else None
         source = {
             "n": n, "title": title, "url": final_candidate_url, "site": _host(final_candidate_url),
             "tier": int(final_tier), "snippet": snippet,
-            "excerpt": excerpt, "answer_hint": hint, "role": candidate.get("role") or "",
-            "fetched": True,
+            "excerpt": excerpt, "answer_hint": hint, "answer_hints": hints,
+            "role": candidate.get("role") or "", "fetched": True,
         }
         sources.append(source)
+        hint_text = (
+            str(hint) if hint is not None
+            else ("ambiguous: %s" % hints if hints else "(none)")
+        )
         blocks.append(
             "[Source %d] %s\nURL: %s\nSITE: %s\nTRUST: %s\nEXTRACTED ANSWER HINT (zero-based; verify): %s\n"
             "SNIPPET: %s\nEXCERPT: %s" % (
                 n, title or final_candidate_url, final_candidate_url, source["site"],
                 "official" if source["tier"] >= 3 else "established",
-                str(hint) if hint is not None else "(none)",
-                snippet or "(none)", excerpt or "(none)",
+                hint_text, snippet or "(none)", excerpt or "(none)",
             )
         )
     evidence_text = "\n\n".join(blocks)
