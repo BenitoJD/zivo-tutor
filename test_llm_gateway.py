@@ -86,6 +86,7 @@ class KeyPoolTests(unittest.TestCase):
         self.assertEqual(snap["keys"][0]["state"], "healthy")
         self.assertEqual(snap["keys"][1]["state"], "cooldown")
         self.assertEqual(snap["keys"][1]["reason"], "quota")
+        self.assertEqual(snap["keys"][1]["last_error"], "HTTP 429 quota: You exceeded your current quota check your plan and billing details")
         blob = json.dumps(snap)
         for secret in ("first-secret-key", "second-secret-key", "third-secret-key"):
             self.assertNotIn(secret, blob)

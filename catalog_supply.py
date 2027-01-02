@@ -1984,7 +1984,7 @@ def _review_candidates(items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
     if not review_enabled():
         return candidates, {"review": "disabled"}
     if not tutor_harness.pi_mcq_review_available():
-        return candidates, {"review": "unavailable"}
+        raise SupplyError("MCQ expert reviewer is unavailable right now")
     prompt = mcq_studio.build_review_prompt(candidates, chunk, profile)
     timeout = review_timeout_seconds()
     cancel_event = None
@@ -2037,7 +2037,7 @@ def _verify_candidates(items: Sequence[Dict[str, Any]], chunk: Dict[str, Any],
     if not catalog_verify.verify_enabled():
         return candidates, {"verify": "disabled"}
     if not tutor_harness.pi_mcq_verify_available():
-        return candidates, {"verify": "unavailable"}
+        raise SupplyError("MCQ final verifier is unavailable right now")
     meta = doc.get("metadata") if isinstance(doc.get("metadata"), dict) else {}
     skip_web = str(meta.get("source") or "") == "web_research"
     web = catalog_verify.gather_web_evidence(topic, candidates, skip=skip_web)

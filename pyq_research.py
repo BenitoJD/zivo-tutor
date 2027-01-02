@@ -143,6 +143,26 @@ def stale_running_seconds() -> int:
     return flags.number("ZIVO_CATALOG_PYQ_RESEARCH_STALE_SEC", DEFAULT_STALE_RUNNING, minimum=120, maximum=7 * 86400)
 
 
+def provider_backoff_seconds() -> int:
+    return flags.number(
+        "ZIVO_CATALOG_PYQ_RESEARCH_PROVIDER_BACKOFF_SEC", 900, minimum=60, maximum=7 * 86400,
+    )
+
+
+def is_infrastructure_failure(reason: Any) -> bool:
+    """True for provider/gateway/timeout failures that must not burn question attempts."""
+    text = str(reason or "").strip().lower()
+    if not text:
+        return False
+    if text.startswith(("research_writer_failed", "research_writer_unavailable")):
+        return True
+    return any(marker in text for marker in (
+        "all_keys_cooling", "insufficient_balance", "first_recharge_required",
+        "llm_gateway_error", "llm gateway", "429:", "402:", "502:", "503:", "504:",
+        "timed out", "pi quiz cancelled", "pi mcq", "connection pool",
+    ))
+
+
 def search_count() -> int:
     return flags.number("ZIVO_CATALOG_PYQ_RESEARCH_SEARCH_COUNT", DEFAULT_SEARCH_COUNT, minimum=1, maximum=12)
 
@@ -1328,14 +1348,16 @@ def _build_candidate_item(conn: Any, question: Dict[str, Any], paper: Dict[str, 
     core = str(explanation.get("core") or "")
     evidence_text = str(research.get("_evidence_text") or core)
     passage = ""
+    passage_error = ""
     if passage_fn is not None:
         try:
             generated = passage_fn({"stem": stem, "question": stem, "options": options,
                                     "answer": answer, "explanation": explanation,
                                     "question_format": fmt, "format": fmt}, evidence_text)
             passage = str((generated or {}).get("passage") if isinstance(generated, dict) else generated or "").strip()
-        except Exception:
+        except Exception as exc:
             passage = ""
+            passage_error = str(exc)
     elif item_content.passage_enabled():
         try:
             generated = item_content.generate_passage(
@@ -1344,8 +1366,9 @@ def _build_candidate_item(conn: Any, question: Dict[str, Any], paper: Dict[str, 
                 evidence_text, timeout=60,
             )
             passage = str(generated.get("passage") or "").strip()
-        except Exception:
+        except Exception as exc:
             passage = ""
+            passage_error = str(exc)
     else:
         passage = item_content.clean_passage(core, stem=stem, options=options)
         if not passage and core:
@@ -1354,6 +1377,8 @@ def _build_candidate_item(conn: Any, question: Dict[str, Any], paper: Dict[str, 
                 stem=stem, options=options,
             )
     if not passage:
+        if passage_error and is_infrastructure_failure(passage_error):
+            return None, "passage_provider_failed: %s" % passage_error[:160]
         return None, "passage_failed"
     checked = mcq_eval.evaluate_item({
         "question": stem, "options": options, "answer": answer,
@@ -1598,16 +1623,17 @@ def _cached_verified_research(question_row: Dict[str, Any]) -> Optional[Dict[str
 
 
 def _record_candidate_failure(conn: Any, question_row: Dict[str, Any], paper_row: Dict[str, Any],
-                              *, reason: str, research: Dict[str, Any]) -> Dict[str, Any]:
+                              *, reason: str, research: Dict[str, Any],
+                              transient: bool = False) -> Dict[str, Any]:
     """Keep verified research and retry item assembly without repeating web/LLM research."""
     qid = int(question_row["id"])
     paper_id = int(paper_row["id"])
     old = _json_load(question_row.get("research"), {})
     old = old if isinstance(old, dict) else {}
-    attempts = int(old.get("candidate_attempts") or 0) + 1
-    terminal = attempts >= 5
+    attempts = int(old.get("candidate_attempts") or 0) + (0 if transient else 1)
+    terminal = (not transient) and attempts >= 5
     status = "quarantined" if terminal else "queued"
-    delay = min(6 * 3600, 600 * attempts)
+    delay = provider_backoff_seconds() if transient else min(6 * 3600, 600 * max(1, attempts))
     store = dict(_question_public_research(
         research, source_answer=question_row.get("source_answer"),
         answer_key_url=str(paper_row.get("answer_key_url") or ""),
@@ -1642,7 +1668,7 @@ def _record_candidate_failure(conn: Any, question_row: Dict[str, Any], paper_row
     return {
         "ok": False, "status": status, "question_id": qid, "reason": reason,
         "candidate_attempts": attempts, "retry_in_sec": None if terminal else delay,
-        "paper": paper_state,
+        "transient": bool(transient), "paper": paper_state,
     }
 
 
@@ -1667,17 +1693,22 @@ def apply_research_result(conn: Any, question_row: Dict[str, Any], paper_row: Di
         "answer_key_url": str(paper_row.get("answer_key_url") or ""),
     }
     if not research.get("ok"):
+        reason = str(research.get("reason") or "research_unresolved")
+        if is_infrastructure_failure(reason):
+            return _record_transient_unavailable(conn, question_row, paper_id, reason=reason)
         return _record_unresolved(
             conn, question_row, paper_id,
-            reason=str(research.get("reason") or "research_unresolved"),
+            reason=reason,
             research=research,
         )
     candidate, err = build_candidate_for_research(
         conn, question, paper, research, passage_fn=passage_fn,
     )
     if candidate is None:
+        reason = err or "candidate_invalid"
         return _record_candidate_failure(
-            conn, question_row, paper, reason=err or "candidate_invalid", research=research,
+            conn, question_row, paper, reason=reason, research=research,
+            transient=reason.startswith("passage_provider_failed"),
         )
     public_research = _question_public_research(
         research, source_answer=question.get("source_answer"),
@@ -1873,6 +1904,26 @@ def apply_research_result(conn: Any, question_row: Dict[str, Any], paper_row: Di
         "confidence": public_research["confidence"], "paper": paper_state,
     }
 
+def _record_transient_unavailable(conn: Any, question_row: Dict[str, Any], paper_id: int, *,
+                                  reason: str) -> Dict[str, Any]:
+    """Requeue after provider/gateway failure without spending a research attempt."""
+    qid = int(question_row["id"])
+    attempts = int(question_row.get("attempts") or 0)
+    delay = provider_backoff_seconds()
+    conn.execute(
+        "UPDATE catalog.previous_year_questions SET status = 'queued', attempts = %s, "
+        "answer = NULL, last_error = %s, next_research_at = now() + make_interval(secs => %s), "
+        "updated_at = now() WHERE id = %s",
+        (attempts, reason[:400], int(delay), qid),
+    )
+    paper_state = _refresh_paper_research(conn, paper_id)
+    return {
+        "ok": False, "status": "queued", "question_id": qid, "reason": reason,
+        "attempts": attempts, "retry_in_sec": int(delay), "transient": True,
+        "paper": paper_state,
+    }
+
+
 def _record_unresolved(conn: Any, question_row: Dict[str, Any], paper_id: int, *,
                        reason: str, research: Dict[str, Any]) -> Dict[str, Any]:
     qid = int(question_row["id"])
@@ -1938,6 +1989,16 @@ def plan_question_research(conn: Any) -> Dict[str, Any]:
         "WHERE status = 'researching' AND updated_at < now() - make_interval(secs => %s)",
         (int(stale),),
     )
+    # Provider outages used to consume attempts and quarantine valid questions.
+    # Restore them so infrastructure failures never reduce the research budget.
+    conn.execute(
+        "UPDATE catalog.previous_year_questions SET status = CASE WHEN status = 'quarantined' "
+        "THEN 'queued' ELSE status END, attempts = 0, next_research_at = now(), last_error = '', "
+        "research = CASE WHEN last_error LIKE 'candidate_failed:%' THEN '{}'::jsonb ELSE research END, "
+        "updated_at = now() WHERE last_error LIKE 'research_writer_failed%' "
+        "OR last_error LIKE 'research_writer_unavailable%' "
+        "OR (status = 'quarantined' AND last_error LIKE 'candidate_failed: passage_failed%')"
+    )
     active_rows = conn.execute(
         "SELECT id, target FROM catalog.agent_tasks WHERE kind = %s "
         "AND status IN ('queued', 'submitted', 'running')",
@@ -1960,7 +2021,9 @@ def plan_question_research(conn: Any) -> Dict[str, Any]:
     window = breaker_window_seconds()
     breaker = conn.execute(
         "SELECT count(*) AS total, count(*) FILTER (WHERE status = 'failed' "
-        "OR result ? 'error_code') AS failures FROM catalog.agent_tasks "
+        "OR result ? 'error_code' "
+        "OR COALESCE(result->>'reason', '') ~ '^research_(writer_failed|writer_unavailable)') "
+        "AS failures FROM catalog.agent_tasks "
         "WHERE kind = %s AND updated_at >= now() - make_interval(secs => %s)",
         (KIND_RESEARCH, window),
     ).fetchone()

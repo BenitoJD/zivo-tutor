@@ -21,6 +21,7 @@ Configuration (read by KeyPool.from_env):
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import threading
@@ -228,6 +229,32 @@ def _body_text(body: Any) -> str:
     return text[:_MAX_BODY_CHARS].lower()
 
 
+def _failure_detail(body: Any) -> str:
+    """Short sanitized provider error code/message for operational status."""
+    if body is None:
+        return ""
+    try:
+        if isinstance(body, (bytes, bytearray)):
+            raw = bytes(body[:_MAX_BODY_CHARS * 2]).decode("utf-8", "replace")
+        else:
+            raw = str(body)
+        data = json.loads(raw)
+        chunks: List[str] = []
+        if isinstance(data, dict):
+            err = data.get("error")
+            if isinstance(err, dict):
+                chunks.extend([str(err.get("code") or ""), str(err.get("message") or "")])
+            elif isinstance(err, str):
+                chunks.append(err)
+            chunks.extend([str(data.get("code") or ""), str(data.get("message") or "")])
+        text = " ".join(c for c in chunks if c).strip()
+    except Exception:
+        text = str(body if not isinstance(body, (bytes, bytearray)) else "")
+    text = re.sub(r"[^A-Za-z0-9_ .:-]+", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text[:100]
+
+
 def _has_quota_hint(text: str) -> bool:
     return bool(text) and any(hint in text for hint in _QUOTA_HINTS)
 
@@ -428,7 +455,8 @@ class KeyPool:
             entry.cooldown_until = max(entry.cooldown_until, t + cooldown)
             entry.last_failure_kind = kind
             entry.last_status = code
-            entry.last_error = "HTTP %d %s" % (code, kind)
+            detail = _failure_detail(body)
+            entry.last_error = "HTTP %d %s%s" % (code, kind, (": " + detail) if detail else "")
             entry.total_failures += 1
             entry.consecutive_failures += 1
             entry.last_failure_at = t
@@ -482,6 +510,7 @@ class KeyPool:
                     "auth_failed": entry.auth_failed,
                     "transient_failures": entry.transient_failures,
                     "last_status": entry.last_status,
+                    "last_error": entry.last_error,
                 })
             return {
                 "total": len(self._entries),

@@ -514,7 +514,7 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
             try:
                 import mcq_eval
 
-                evaluation = mcq_eval.evaluate_item(item)
+                evaluation = mcq_eval.evaluate_item(item, require_passage=True)
                 blocking = list(evaluation.get("blocking_issues") or [])
             except Exception:
                 blocking = []
@@ -652,7 +652,8 @@ def apply_verify_reply(raw: Any, items: Sequence[Dict[str, Any]], *, source_text
             fixed_eval = mcq_eval.evaluate_item({
                 "question": qtext, "options": clean["options"], "answer": clean["answer"],
                 "explanation": exp_text, "question_format": fmt,
-            })
+                "passage": fixed_passage,
+            }, require_passage=True)
             blocking = list(fixed_eval.get("blocking_issues") or [])
         except Exception:
             blocking = []

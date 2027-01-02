@@ -679,6 +679,110 @@ class PreviousYearResearchTests(unittest.TestCase):
         self.assertEqual(int(after["item_id"]), int(first["item_id"]))
         self.assertEqual(count, 1)
 
+    def test_infrastructure_failures_do_not_consume_attempts_or_quarantine(self):
+        _outcome, paper, questions = self._process_paper()
+        qrow = questions[0]
+        self.assertTrue(pyq_research.is_infrastructure_failure(
+            "research_writer_failed: Pi failed: 429 all_keys_cooling"))
+        self.assertTrue(pyq_research.is_infrastructure_failure(
+            "research_writer_failed: 402 insufficient_balance"))
+        self.assertFalse(pyq_research.is_infrastructure_failure("research_unresolved"))
+        self.assertFalse(pyq_research.is_infrastructure_failure("research_needs_corroboration"))
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                for attempt in range(5):
+                    q = dict(conn.execute(
+                        "SELECT * FROM catalog.previous_year_questions WHERE id = %s",
+                        (int(qrow["id"]),),
+                    ).fetchone())
+                    p = dict(conn.execute(
+                        "SELECT * FROM catalog.previous_year_papers WHERE id = %s",
+                        (int(paper["id"]),),
+                    ).fetchone())
+                    result = pyq_research.apply_research_result(conn, q, p, {
+                        "ok": False,
+                        "reason": "research_writer_failed: 429 all_keys_cooling",
+                    })
+                after = dict(conn.execute(
+                    "SELECT status, attempts, next_research_at, last_error FROM catalog.previous_year_questions "
+                    "WHERE id = %s", (int(qrow["id"]),),
+                ).fetchone())
+                due = conn.execute(
+                    "SELECT next_research_at > now() AS delayed FROM catalog.previous_year_questions WHERE id = %s",
+                    (int(qrow["id"]),),
+                ).fetchone()["delayed"]
+        self.assertTrue(result.get("transient"))
+        self.assertEqual(result["status"], "queued")
+        self.assertEqual(after["status"], "queued")
+        self.assertEqual(int(after["attempts"]), 0)
+        self.assertIn("all_keys_cooling", after["last_error"])
+        self.assertTrue(due)
+
+    def test_handler_requeues_provider_failure_without_quarantine(self):
+        _outcome, paper, questions = self._process_paper()
+        qrow = questions[0]
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                task = catalog_ops.enqueue_task(
+                    kind=pyq_research.KIND_RESEARCH, target={"question_id": int(qrow["id"])},
+                    priority=65, dedupe_key="pyq_research:question:%d" % int(qrow["id"]), conn=conn,
+                )
+        with mock.patch.object(
+            pyq_research, "run_question_research",
+            return_value={"ok": False, "reason": "research_writer_failed: 429 all_keys_cooling"},
+        ):
+            result = pyq_research.handle_question_research_task({"task_id": int(task["id"])})
+        with history_db._raw_connect("public") as conn:
+            after = dict(conn.execute(
+                "SELECT status, attempts, last_error FROM catalog.previous_year_questions WHERE id = %s",
+                (int(qrow["id"]),),
+            ).fetchone())
+        self.assertTrue(result.get("transient"))
+        self.assertEqual(after["status"], "queued")
+        self.assertEqual(int(after["attempts"]), 0)
+        self.assertIn("all_keys_cooling", after["last_error"])
+
+    def test_planner_recovers_wrongly_quarantined_questions_and_pauses_outage(self):
+        _outcome, paper, questions = self._process_paper()
+        qrow = questions[0]
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                conn.execute(
+                    "UPDATE catalog.previous_year_questions SET status = 'quarantined', attempts = 3, "
+                    "last_error = 'research_writer_failed: 429 all_keys_cooling' WHERE id = %s",
+                    (int(qrow["id"]),),
+                )
+                for idx in range(6):
+                    conn.execute(
+                        "INSERT INTO catalog.agent_tasks (kind, target, status, result, dedupe_key) "
+                        "VALUES (%s, %s, 'done', %s, %s)",
+                        (pyq_research.KIND_RESEARCH, history_db._jsonb({"question_id": 91000 + idx}),
+                         history_db._jsonb({"ok": False, "reason": "research_writer_failed: 429 all_keys_cooling"}),
+                         "outage-test-%d-%s" % (idx, uuid.uuid4().hex[:6])),
+                    )
+                paused_plan = pyq_research.plan_question_research(conn)
+                after_reset = dict(conn.execute(
+                    "SELECT status, attempts, last_error FROM catalog.previous_year_questions WHERE id = %s",
+                    (int(qrow["id"]),),
+                ).fetchone())
+                # After the breaker window ages out the planner resumes and enqueues it.
+                conn.execute(
+                    "UPDATE catalog.agent_tasks SET updated_at = now() - interval '2 hours' "
+                    "WHERE dedupe_key LIKE 'outage-test-%'"
+                )
+                resumed = pyq_research.plan_question_research(conn)
+                task_count = int(conn.execute(
+                    "SELECT count(*) AS c FROM catalog.agent_tasks WHERE kind = %s AND status = 'queued'",
+                    (pyq_research.KIND_RESEARCH,),
+                ).fetchone()["c"])
+        self.assertEqual(paused_plan.get("paused"), "provider_unhealthy")
+        self.assertEqual(after_reset["status"], "queued")
+        self.assertEqual(int(after_reset["attempts"]), 0)
+        self.assertEqual(after_reset["last_error"], "")
+        self.assertNotEqual(resumed.get("paused"), "provider_unhealthy")
+        self.assertGreaterEqual(int(resumed.get("enqueued") or 0), 1)
+        self.assertGreaterEqual(task_count, 1)
+
     def test_planner_breaker_ignores_normal_unresolved_results(self):
         _outcome, paper, questions = self._process_paper()
         with history_db._raw_connect("public") as conn:
@@ -699,6 +803,51 @@ class PreviousYearResearchTests(unittest.TestCase):
         self.assertNotEqual(plan.get("paused"), "provider_unhealthy", plan)
         self.assertGreaterEqual(tasks, 1)
         self.assertGreaterEqual(int(plan.get("enqueued") or 0), 1)
+
+    def test_passage_provider_outage_keeps_cached_research_and_attempt_budget(self):
+        _outcome, paper, questions = self._process_paper()
+        qrow = questions[0]
+        research = {
+            "ok": True, "answer": 1, "confidence": 0.94, "solution": SOLUTION,
+            "citations": [{"source": 1, "url": "https://nta.ac.in/key.pdf", "tier": 3,
+                           "quote": "Answer: B. Carbon dioxide.", "basis": "Official key."}],
+            "issues": [], "answer_origin": "official_key", "queries": [],
+            "_evidence_text": self._evidence()["evidence_text"],
+        }
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                for _ in range(6):
+                    q = dict(conn.execute(
+                        "SELECT * FROM catalog.previous_year_questions WHERE id = %s",
+                        (int(qrow["id"]),),
+                    ).fetchone())
+                    p = dict(conn.execute(
+                        "SELECT * FROM catalog.previous_year_papers WHERE id = %s",
+                        (int(paper["id"]),),
+                    ).fetchone())
+                    failed = pyq_research.apply_research_result(
+                        conn, q, p, research,
+                        passage_fn=lambda item, ev: (_ for _ in ()).throw(
+                            RuntimeError("429 all_keys_cooling")),
+                    )
+                after = dict(conn.execute(
+                    "SELECT * FROM catalog.previous_year_questions WHERE id = %s",
+                    (int(qrow["id"]),),
+                ).fetchone())
+                cached = pyq_research._cached_verified_research(after)
+                self.assertEqual(after["status"], "queued")
+                self.assertEqual(int(after["attempts"]), 0)
+                self.assertEqual(int(after["research"].get("candidate_attempts") or 0), 0)
+                self.assertIsNotNone(cached)
+                self.assertEqual(cached["answer"], 1)
+                self.assertTrue(failed.get("transient"))
+                # When the provider returns, cached research publishes without new web/LLM work.
+                published = pyq_research.apply_research_result(
+                    conn, after, p, cached,
+                    passage_fn=lambda item, ev: {"passage": PASSAGE},
+                )
+        self.assertEqual(published["status"], "published", published)
+        self.assertEqual(published["answer"], 1)
 
     def test_handler_rejects_garbled_question_without_llm_or_search(self):
         with history_db._raw_connect("public") as conn:

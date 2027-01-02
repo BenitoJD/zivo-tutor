@@ -234,8 +234,32 @@ def _topic_queries(topic: Dict[str, Any]) -> List[str]:
     return queries
 
 
+def _page_relevance_terms(*texts: Any) -> List[str]:
+    terms: List[str] = []
+    for raw in texts:
+        for word in _WORD_RE.findall(str(raw or "").casefold()):
+            if word in _STOP_WORDS or word in terms:
+                continue
+            terms.append(word)
+            if len(terms) >= 40:
+                return terms
+    return terms
+
+
+def _page_matches_terms(page: Dict[str, Any], terms: Sequence[str]) -> bool:
+    if not terms:
+        return True
+    hay = " ".join([
+        str(page.get("title") or ""), str(page.get("text") or "")[:12000],
+    ]).casefold()
+    hits = sum(1 for term in terms[:40] if term in hay)
+    needed = 1 if len(terms) <= 3 else 2
+    return hits >= needed
+
+
 def _fetch_pages(candidates: Sequence[Dict[str, Any]], *, limit: int,
-                 errors: List[str]) -> List[Dict[str, Any]]:
+                 errors: List[str],
+                 relevance_terms: Optional[Sequence[str]] = None) -> List[Dict[str, Any]]:
     import web_research
 
     def _one(cand: Dict[str, Any]) -> Tuple[Optional[Dict[str, Any]], str]:
@@ -254,14 +278,17 @@ def _fetch_pages(candidates: Sequence[Dict[str, Any]], *, limit: int,
             return None, "%s: too little readable text" % url[:100]
         title = _clean_text(res.get("title") or cand.get("title") or final_url, 200)
         site = _clean_text(res.get("site") or _host(final_url), 120)
-        return {
+        page = {
             "title": title or site or _host(final_url),
             "url": final_url,
             "site": site,
             "published": _clean_text(res.get("published") or "", 40),
             "text": text,
             "query": str(cand.get("query") or ""),
-        }, ""
+        }
+        if relevance_terms and not _page_matches_terms(page, relevance_terms):
+            return None, "%s: off-topic for this question" % url[:100]
+        return page, ""
 
     workers = max(1, min(DEFAULT_FETCH_WORKERS, len(candidates)))
     fetched: List[Dict[str, Any]] = []
@@ -291,7 +318,8 @@ def _fetch_pages(candidates: Sequence[Dict[str, Any]], *, limit: int,
 
 def collect_evidence(queries: Sequence[str], *, max_pages_count: Optional[int] = None,
                      total_char_budget: Optional[int] = None,
-                     min_char_floor: Optional[int] = None) -> Dict[str, Any]:
+                     min_char_floor: Optional[int] = None,
+                     relevance_terms: Optional[Sequence[str]] = None) -> Dict[str, Any]:
     """Search trusted sources for the queries and return a compact evidence brief."""
     page_limit = max_pages() if max_pages_count is None else max(1, min(8, int(max_pages_count)))
     char_budget = total_chars() if total_char_budget is None else max(1200, int(total_char_budget))
@@ -329,6 +357,11 @@ def collect_evidence(queries: Sequence[str], *, max_pages_count: Optional[int] =
             title = _clean_text(item.get("title") or "", 240)
             if not title:
                 continue
+            try:
+                if item.get("coverage") is not None and float(item.get("coverage")) < 0.35:
+                    continue
+            except (TypeError, ValueError):
+                pass
             seen.add(key)
             per_domain[host] = per_domain.get(host, 0) + 1
             candidates.append({
@@ -349,7 +382,10 @@ def collect_evidence(queries: Sequence[str], *, max_pages_count: Optional[int] =
                 "queries": clean_queries, "sources": [], "context": "", "pages_read": 0}
 
     fetch_limit = min(len(candidates), page_limit + 3)
-    fetched = _fetch_pages(candidates[:fetch_limit], limit=page_limit, errors=errors)
+    fetched = _fetch_pages(
+        candidates[:fetch_limit], limit=page_limit, errors=errors,
+        relevance_terms=relevance_terms,
+    )
     if fetched:
         header = (
             "Web research evidence for: %s\n"
@@ -599,24 +635,54 @@ def _question_keywords(items: Sequence[Dict[str, Any]]) -> str:
     return " ".join(words)
 
 
+def _question_phrase(item: Dict[str, Any]) -> str:
+    stem = _clean_text(
+        (item.get("question") if isinstance(item, dict) else "") or
+        (item.get("stem") if isinstance(item, dict) else "") or "", 260,
+    )
+    words = stem.split()
+    phrase = " ".join(words[:14]).strip(" .,:;?!")
+    return phrase[:120]
+
+
 def collect_question_evidence(topic: Dict[str, Any], items: Sequence[Dict[str, Any]], *,
                               max_pages_count: int = 2) -> Dict[str, Any]:
-    """Gather trusted web evidence for verifying a batch of questions."""
+    """Gather trusted web evidence for verifying a batch of questions.
+
+    Queries target the exact stems being verified instead of only the broad
+    topic title, and fetched pages must actually overlap the question terms.
+    This keeps unrelated pages out of the verifier's evidence context.
+    """
     title = _clean_text(topic.get("title") or "", 120)
     queries: List[str] = []
-    if title:
-        queries.append(_clean_text("%s %s" % (title, _question_keywords(items)), 280))
+    for item in list(items or [])[:3]:
+        phrase = _question_phrase(item)
+        if not phrase:
+            continue
+        query = _clean_text('"%s" %s' % (phrase, title), 280)
+        if query and query not in queries:
+            queries.append(query)
+        if len(queries) >= 2:
+            break
     topic_q = _topic_query(topic)
-    if topic_q and topic_q not in queries:
+    if len(queries) < 2 and topic_q and topic_q not in queries:
         queries.append(topic_q)
     if not queries:
         queries = [" ".join(_question_keywords(items)[:200])] if _question_keywords(items) else []
     if not queries:
         return {"ok": False, "error": "No topic or question keywords for web verification",
                 "sources": [], "context": "", "pages_read": 0, "queries": []}
+    term_sources: List[str] = [title]
+    for item in list(items or [])[:3]:
+        if not isinstance(item, dict):
+            continue
+        term_sources.append(str(item.get("question") or item.get("stem") or ""))
+        for option in item.get("options") or []:
+            term_sources.append(str(option))
+    terms = _page_relevance_terms(*term_sources)
     evidence = collect_evidence(
         queries[:2], max_pages_count=max_pages_count, total_char_budget=DEFAULT_TOTAL_CHARS,
-        min_char_floor=180,
+        min_char_floor=180, relevance_terms=terms,
     )
     if not evidence.get("ok"):
         return evidence

@@ -298,7 +298,14 @@ class PipelineQualityGateTests(unittest.TestCase):
         self.assertTrue(verified["rejected"][0]["reason"].startswith("verify_"))
 
     def test_verify_rubric_scores_are_enforced_and_stored(self):
-        base = dict(_case("good_single_best")["item"], format="single_best")
+        base = dict(
+            _case("good_single_best")["item"], format="single_best",
+            passage=(
+                "Light-dependent reactions take place on the thylakoid membranes inside chloroplasts. "
+                "They absorb light energy and split water, releasing oxygen. The reactions produce ATP "
+                "and NADPH, which carry energy to the Calvin cycle in the stroma."
+            ),
+        )
         profile = self._profile()
         source = "Light-dependent reactions take place on the thylakoid membranes inside chloroplasts."
         reply = {"verifications": [{

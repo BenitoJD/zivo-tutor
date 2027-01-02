@@ -316,6 +316,45 @@ class CatalogVerifyTests(unittest.TestCase):
         self.assertNotIn("BLOG SECRET TEXT", out["context"])
         self.assertEqual(out["pages_read"], 1)
 
+    def test_question_evidence_targets_exact_stems_and_filters_off_topic_pages(self):
+        relevant = "https://en.wikipedia.org/wiki/English_grammar"
+        unrelated = "https://en.wikipedia.org/wiki/Climate_of_Chennai"
+        results = [
+            {"title": "Climate of Chennai", "url": unrelated, "snippet": "Weather and monsoon.",
+             "source": "mock", "coverage": 0.6},
+            {"title": "English grammar", "url": relevant, "snippet": "Subject-verb agreement.",
+             "source": "mock", "coverage": 0.8},
+        ]
+        pages = {
+            unrelated: {
+                "ok": True, "url": unrelated, "final_url": unrelated, "title": "Climate of Chennai",
+                "site": "en.wikipedia.org", "format": "html",
+                "text": ("The weather in Chennai is hot in summer. Monsoon rains arrive in June and "
+                         "bring relief to the coast. Temperature stays high through most of the year. " * 4),
+                "chars": 800,
+            },
+            relevant: {
+                "ok": True, "url": relevant, "final_url": relevant, "title": "English grammar",
+                "site": "en.wikipedia.org", "format": "html",
+                "text": ("In English grammar, words such as each, every and everyone take a singular "
+                         "verb. A plural verb is used with plural subjects. " * 4),
+                "chars": 800,
+            },
+        }
+        self._mock_web(results, pages)
+        topic = {"title": "English Grammar and Usage"}
+        item = {
+            "question": "Which verb do words such as each, every and everyone take?",
+            "options": ["A singular verb", "A plural verb", "A past participle verb", "A future verb"],
+        }
+        out = catalog_research.collect_question_evidence(topic, [item])
+        self.assertTrue(out.get("ok"), out)
+        self.assertEqual([s["url"] for s in out["sources"]], [relevant])
+        self.assertIn("singular verb", out["context"])
+        self.assertNotIn("Monsoon", out["context"])
+        self.assertIn('"Which verb do words such as each, every and everyone take"', out["query"])
+        self.assertIn("English Grammar and Usage", out["query"])
+
     def test_collect_evidence_returns_failure_when_no_trusted_source(self):
         self._mock_web([
             {"title": "Blog", "url": "https://randomblog123.blogspot.com/2026/12/x.html", "snippet": "x", "source": "mock"},
@@ -356,6 +395,15 @@ class CatalogVerifyTests(unittest.TestCase):
         self.assertEqual(len(res["items"]), 1)
         self.assertEqual(res["items"][0]["verification"]["status"], "verified")
         self.assertIn("verified", res["items"][0]["flags"])
+        # A pass verdict cannot approve an item without its required reading passage.
+        no_passage = dict(item)
+        no_passage["passage"] = ""
+        res = catalog_verify.apply_verify_reply(
+            json.dumps({"verifications": [_verify_entry(0, "pass", score=95)]}),
+            [no_passage], source_text=SOURCE_TEXT, profile=prof,
+        )
+        self.assertEqual(res["items"], [])
+        self.assertEqual(res["rejected"][0]["reason"], "verify_passage_missing")
         # Pass with a critical issue is never accepted.
         res = catalog_verify.apply_verify_reply(
             json.dumps({"verifications": [_verify_entry(0, "pass", score=95, issues=["wrong_answer"])]}),
@@ -690,7 +738,7 @@ class CatalogVerifyTests(unittest.TestCase):
                         history_db._jsonb(int(item["answer"])),
                         json.dumps({"core": item["explanation"], "option_notes": [],
                                     "takeaway": item["explanation"][:120]}),
-                        json.dumps(payload or {}),
+                        json.dumps(payload if payload is not None else {"passage": VALID_ITEM["passage"]}),
                         json.dumps({"source_doc_id": int(doc_id), "quote": quote,
                                     "label": "QA source", "citation": "QA source"}),
                     ),

@@ -64,7 +64,9 @@ The question-only case is the primary path, not an error state:
   fetched directly first, then search results are ranked by query relevance,
   paper identity and trust tier so generic exam homepages do not crowd out
   actual question/solution pages. Letter (`Answer: B`) and numeric (`Answer (3)`)
-  answer forms are both extracted as zero-based hints.
+  answer forms are both extracted as zero-based hints. Post-publish verifier web
+  evidence searches the exact question stems and drops off-topic fetched pages,
+  and review/verification gates fail closed when their writers are unavailable.
 - The dedicated `MCQ_PYQ_RESEARCH_SYSTEM` Pi examiner receives the question,
   options, the untrusted candidate answer/explanation from the paper or key and
   the numbered web evidence. It returns `answer` (zero-based index or -1),
@@ -86,6 +88,10 @@ The question-only case is the primary path, not an error state:
   linked to a question are re-researched and upgraded in place.
 - Unresolved questions are retried with backoff up to
   `ZIVO_CATALOG_PYQ_RESEARCH_MAX_ATTEMPTS` and then quarantined for audit.
+  Provider and gateway outages (429 cooling, 402 balance, timeouts) are treated
+  as transient infrastructure failures: they keep verified research cached,
+  do not consume question attempts, do not quarantine questions, and pause the
+  planner while the provider is unhealthy.
   Exact duplicates become `duplicate` and never create duplicate items.
 - Paper counts expose approved `item_count` and total `question_count`;
   `metadata.research` reports queued, researching, published, duplicate,
