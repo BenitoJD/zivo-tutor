@@ -2346,3 +2346,255 @@ section[aria-label="Interactive workflow preview"],
 .zv-eyebrow-row { justify-content: flex-start; }
 .zv-hero-actions { justify-content: flex-start; }
 .zv-hero-note { text-align: left; }
+
+/* Medium design system unification across the landing home page */
+body.landing {
+  --md-bg: #ffffff;
+  --md-surface: #f9f9f9;
+  --md-ink: #242424;
+  --md-ink-strong: #000000;
+  --md-muted: #6b6b6b;
+  --md-rule: #f2f2f2;
+  --md-btn-bg: #191919;
+  --md-btn-ink: #ffffff;
+  --md-outline: #d2d2d2;
+  background: var(--md-bg) !important;
+  color: var(--md-ink) !important;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body.landing {
+    --md-bg: #171717;
+    --md-surface: #1f1f1f;
+    --md-ink: #e5e5e5;
+    --md-ink-strong: #ffffff;
+    --md-muted: #b3b3b3;
+    --md-rule: #3f3f3f;
+    --md-btn-bg: #ffffff;
+    --md-btn-ink: #171717;
+    --md-outline: #d2d2d2;
+  }
+}
+html[data-theme="dark"] body.landing {
+  --md-bg: #171717;
+  --md-surface: #1f1f1f;
+  --md-ink: #e5e5e5;
+  --md-ink-strong: #ffffff;
+  --md-muted: #b3b3b3;
+  --md-rule: #3f3f3f;
+  --md-btn-bg: #ffffff;
+  --md-btn-ink: #171717;
+  --md-outline: #d2d2d2;
+}
+body.landing .zv-shell {
+  padding: 0 !important;
+  gap: 0 !important;
+  background: var(--md-bg) !important;
+}
+body.landing .zv-hero {
+  border-radius: 0 !important;
+  min-height: clamp(560px, 76vh, 740px) !important;
+  padding-top: 57px !important;
+  background: #171717 !important;
+  border-bottom: 1px solid var(--md-rule) !important;
+}
+body.landing .zv-nav-wrap {
+  position: fixed !important;
+  inset: 0 0 auto 0 !important;
+  z-index: 40 !important;
+  box-sizing: border-box !important;
+  height: 57px !important;
+  padding: 0 clamp(14px, 2vw, 32px) !important;
+  background: var(--md-bg) !important;
+  border-bottom: 1px solid var(--md-rule) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  pointer-events: auto !important;
+}
+body.landing .zv-brand {
+  height: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--md-ink-strong) !important;
+}
+body.landing .zv-brand-word {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-size: 26px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.045em !important;
+  color: var(--md-ink-strong) !important;
+}
+body.landing .zv-brand-word i { color: var(--md-ink-strong) !important; }
+body.landing .zv-nav-pills {
+  height: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  gap: 4px !important;
+}
+body.landing .zv-nav-pills a {
+  box-sizing: border-box !important;
+  height: 56px !important;
+  padding: 0 12px !important;
+  border-radius: 0 !important;
+  color: var(--md-ink) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+}
+body.landing .zv-nav-pills a:hover {
+  background: transparent !important;
+  color: var(--md-ink-strong) !important;
+}
+body.landing .zv-theme-toggle {
+  height: 38px !important;
+  padding: 0 14px !important;
+  border: 1px solid var(--md-outline) !important;
+  border-radius: 99em !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--md-ink) !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+}
+body.landing .zv-theme-toggle:hover {
+  background: var(--md-surface) !important;
+  color: var(--md-ink-strong) !important;
+}
+body.landing .zv-mob-menu summary {
+  border-color: var(--md-outline) !important;
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  color: var(--md-ink) !important;
+}
+body.landing .zv-nav-right .nav-cta,
+body.landing .rl-pill {
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 16px !important;
+  border-radius: 99em !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  line-height: 20px !important;
+  box-shadow: none !important;
+}
+body.landing .zv-nav-right .nav-cta,
+body.landing .rl-pill--dark,
+body.landing .zv-hero-actions .rl-pill--light {
+  background: var(--md-btn-bg) !important;
+  border: 1px solid var(--md-btn-bg) !important;
+  color: var(--md-btn-ink) !important;
+}
+body.landing .zv-hero-actions .rl-pill--light {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+  color: #171717 !important;
+}
+body.landing .rl-circle { display: none !important; }
+body.landing .zv-hero__shade {
+  background:
+    linear-gradient(90deg, rgba(23, 23, 23, 0.88) 0%, rgba(23, 23, 23, 0.62) 48%, rgba(23, 23, 23, 0.16) 100%),
+    linear-gradient(180deg, rgba(23, 23, 23, 0.22) 0%, rgba(23, 23, 23, 0.62) 100%) !important;
+}
+body.landing .zv-hero-bottom {
+  padding: clamp(56px, 8vw, 96px) clamp(14px, 2vw, 32px) clamp(44px, 6vw, 72px) !important;
+}
+body.landing .zv-hero h1 {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-weight: 400 !important;
+  font-size: clamp(2.5rem, 4.4vw, 3.5rem) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.04em !important;
+  color: #ffffff !important;
+}
+body.landing .zv-hero h1 em {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-style: italic !important;
+  color: #ffffff !important;
+}
+body.landing .zv-hero-sub {
+  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+  font-size: 18px !important;
+  line-height: 1.5 !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+}
+body.landing .zv-eyebrow-row {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+body.landing .zv-hero-orb { display: none !important; }
+body.landing .zv-eyebrow,
+body.landing .zv-pill-tag {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  color: rgba(255, 255, 255, 0.78) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+}
+body.landing .zv-eyebrow i,
+body.landing .zv-pill-dot { display: none !important; }
+body.landing .zv-section,
+body.landing main > section {
+  padding: clamp(40px, 5vw, 64px) clamp(14px, 2vw, 32px) !important;
+  border-bottom: 1px solid var(--md-rule) !important;
+  background: var(--md-bg) !important;
+}
+body.landing .zv-sec-head h2,
+body.landing main h2 {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-weight: 400 !important;
+  font-size: clamp(2rem, 3.4vw, 2.75rem) !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.03em !important;
+  color: var(--md-ink-strong) !important;
+}
+body.landing .zv-sec-head h2 em,
+body.landing main h2 em {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-style: italic !important;
+  color: var(--md-ink-strong) !important;
+}
+body.landing .zv-sec-kicker,
+body.landing .zv-kicker {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  color: var(--md-muted) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+}
+body.landing .zv-sec-kicker i,
+body.landing .zv-sec-kicker::before,
+body.landing .zv-kicker::before { content: none !important; display: none !important; }
+body.landing .zv-foot,
+body.landing footer {
+  background: var(--md-bg) !important;
+  border-top: 1px solid var(--md-rule) !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+}
+@media (max-width: 980px) {
+  body.landing .zv-nav-pills { display: none !important; }
+  body.landing .zv-mob-menu { display: block !important; }
+}
+@media (max-width: 720px) {
+  body.landing .zv-nav-wrap { padding: 0 12px !important; }
+  body.landing .zv-hero-bottom { padding: 48px 12px 36px !important; }
+}

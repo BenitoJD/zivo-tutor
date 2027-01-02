@@ -1690,3 +1690,69 @@ html[data-theme="dark"] .prep-score-ring .ring-track { stroke: var(--card); }
 @media (max-width: 760px) {
   .prep-room .prep-study-body { max-height: 38vh; }
 }
+
+/* Medium monochrome editorial treatment inside Practice / MCQ studio */
+#pagePrepare { width: 100% !important; max-width: none !important; }
+#pagePrepare .prep-hero {
+  border-radius: 0 !important; border: 0 !important; border-bottom: 1px solid var(--rule, #f2f2f2) !important;
+  background: transparent !important; box-shadow: none !important; padding: 28px 0 !important;
+}
+#pagePrepare .prep-hero h1,
+#pagePrepare h1.page-title.prep-title,
+#pagePrepare .page-title.prep-title {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-weight: 400 !important; font-size: clamp(2.4rem, 4.2vw, 3.5rem) !important; line-height: 1.08 !important; letter-spacing: -0.04em !important;
+  color: var(--ink, #242424) !important;
+}
+html[data-theme="dark"] #pagePrepare h1.page-title.prep-title,
+html[data-theme="dark"] #pagePrepare .page-title.prep-title { color: #ffffff !important; }
+#pagePrepare .prep-hero h1 em,
+#pagePrepare .prep-title em,
+#pagePrepare h1.page-title.prep-title em {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-weight: 400 !important;
+  font-style: italic !important; color: inherit !important;
+}
+#pagePrepare .prep-mast {
+  border-radius: 0 !important; border: 0 !important; border-bottom: 1px solid var(--rule, #f2f2f2) !important;
+  background: transparent !important; box-shadow: none !important; padding: 28px 0 !important;
+}
+html[data-theme="dark"] #pagePrepare .prep-mast { border-bottom-color: #3f3f3f !important; }
+#pagePrepare .prep-mast-eyebrow {
+  background: transparent !important; border: 0 !important; padding: 0 !important;
+  color: var(--muted, #6b6b6b) !important; font-size: 13px !important; font-weight: 500 !important; text-transform: none !important; letter-spacing: 0.02em !important;
+}
+#pagePrepare .prep-shelf-card {
+  background: var(--surface, #f9f9f9) !important; border: 1px solid var(--rule, #f2f2f2) !important;
+  border-radius: 6px !important; box-shadow: none !important; color: var(--ink, #242424) !important;
+}
+html[data-theme="dark"] #pagePrepare .prep-shelf-card {
+  background: #1f1f1f !important; border-color: #3f3f3f !important; color: #e5e5e5 !important;
+}
+#pagePrepare .prep-shelf-card::before, #pagePrepare .prep-shelf-asterisk { display: none !important; }
+#pagePrepare .prep-shelf-stats, #pagePrepare .prep-shelf-foot { border-top-color: var(--rule, #3f3f3f) !important; }
+#pagePrepare .prep-quick-card {
+  border: 1px solid var(--rule, #f2f2f2) !important; border-radius: 6px !important; box-shadow: none !important;
+}
+html[data-theme="dark"] #pagePrepare .prep-quick-card { border-color: #3f3f3f !important; }
+#pagePrepare .prep-quick-card.is-blue {
+  background: var(--surface, #f9f9f9) !important; color: var(--ink, #242424) !important;
+}
+#pagePrepare .prep-quick-card.is-blue :where(.prep-quick-no, .prep-quick-title, .prep-quick-sub, .prep-quick-desc, p, h3, span, b) {
+  color: inherit !important;
+}
+#pagePrepare .prep-quick-card.is-blue .prep-quick-ico {
+  background: rgba(25, 25, 25, 0.06) !important; color: #242424 !important;
+}
+#pagePrepare .prep-quick-card.is-blue .prep-quick-arrow {
+  background: #191919 !important; color: #ffffff !important;
+}
+html[data-theme="dark"] #pagePrepare .prep-quick-card.is-blue {
+  background: #1f1f1f !important; color: #e5e5e5 !important;
+}
+html[data-theme="dark"] #pagePrepare .prep-quick-card.is-blue .prep-quick-ico {
+  background: rgba(255, 255, 255, 0.08) !important; color: #e5e5e5 !important;
+}
+html[data-theme="dark"] #pagePrepare .prep-quick-card.is-blue .prep-quick-arrow {
+  background: #ffffff !important; color: #171717 !important;
+}

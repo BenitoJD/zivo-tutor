@@ -154,7 +154,7 @@ class ToolSurfaceRenderTests(unittest.TestCase):
                 self.assertIn("border-radius", text, name)
                 if name in ("tool-landing.css", "tool-app.css"):
                     self.assertIn("Inter", text, name)
-                self.assertIn("#f6f5f0", text, name)
+                self.assertIn("#ffffff", text, name)
                 self.assertNotIn("url(http", text, name)
         surface_js = (tool_surfaces.ASSET_DIR / "tool-surface.js").read_text(encoding="utf-8")
         for needle in ("data-tool-theme-toggle", "zivo-theme", "data-tool-menu-toggle", "pageHeader", "ZivoNumbers", "syncEmbeds"):

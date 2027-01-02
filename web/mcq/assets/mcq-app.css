@@ -316,3 +316,41 @@ body.mcq-chat-open .prep-room { right: var(--mcq-chat-w, 368px); }
 @media (prefers-reduced-motion: reduce) {
   body.mcq-body *, body.mcq-body *::before, body.mcq-body *::after { transition: none !important; animation: none !important; }
 }
+
+/* Medium design system unification across Zivo MCQ app */
+body.mcq-body {
+  --md-bg: #ffffff; --md-surface: #f9f9f9; --md-ink: #242424; --md-ink-strong: #000000;
+  --md-muted: #6b6b6b; --md-rule: #f2f2f2; --md-btn-bg: #191919; --md-btn-ink: #ffffff; --md-outline: #d2d2d2;
+  --mcq-page-max: 100%;
+  background: var(--md-bg) !important; color: var(--md-ink) !important;
+}
+html[data-theme="dark"] body.mcq-body {
+  --md-bg: #171717; --md-surface: #1f1f1f; --md-ink: #e5e5e5; --md-ink-strong: #ffffff;
+  --md-muted: #b3b3b3; --md-rule: #3f3f3f; --md-btn-bg: #ffffff; --md-btn-ink: #171717; --md-outline: #d2d2d2;
+}
+body.mcq-body .mcq-top {
+  box-sizing: border-box !important; height: 57px !important;
+  background: var(--md-bg) !important; border-bottom: 1px solid var(--md-rule) !important;
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+body.mcq-body .mcq-top-in {
+  width: 100% !important; max-width: none !important; height: 56px !important; padding: 0 clamp(14px, 2vw, 32px) !important;
+}
+body.mcq-body .mcq-brand-zivo { font-family: Georgia, Cambria, "Times New Roman", Times, serif !important; font-size: 24px !important; font-weight: 700 !important; letter-spacing: -0.045em !important; color: var(--md-ink-strong) !important; }
+body.mcq-body .mcq-brand-zivo i { color: var(--md-ink-strong) !important; }
+body.mcq-body .mcq-nav a { height: 56px !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--md-ink) !important; font-size: 14px !important; font-weight: 400 !important; }
+body.mcq-body .mcq-nav a.is-current { color: var(--md-ink-strong) !important; border-bottom: 1px solid var(--md-ink-strong) !important; font-weight: 500 !important; }
+body.mcq-body .mcq-toolbtn, body.mcq-body .mcq-iconbtn {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: transparent !important; border-color: var(--md-outline) !important; color: var(--md-ink) !important; font-size: 14px !important; font-weight: 400 !important;
+}
+body.mcq-body .mcq-main, body.mcq-body .mcq-page, body.mcq-body #pagePrepare {
+  width: 100% !important; max-width: none !important; padding-inline: clamp(14px, 2vw, 32px) !important;
+}
+body.mcq-body .mcq-foot { padding: 0 !important; border-top: 1px solid var(--md-rule) !important; background: var(--md-bg) !important; }
+body.mcq-body .mcq-foot-in {
+  width: 100% !important; max-width: none !important; padding: 20px clamp(14px, 2vw, 32px) !important;
+  border-radius: 0 !important; background: transparent !important; color: var(--md-muted) !important;
+}
+body.mcq-body .mcq-foot-lockup, body.mcq-body .mcq-foot-lockup i { color: var(--md-ink-strong) !important; }
+body.mcq-body .mcq-foot-brand p, body.mcq-body .mcq-foot-links a, body.mcq-body .mcq-foot-note { color: var(--md-muted) !important; }

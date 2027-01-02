@@ -1,6 +1,6 @@
 /* Standalone mini-apps (audio lessons, SQL playground, sharing) plus embedded
    module overrides for Code Sense and Whiteboard. */
-.tool-page-pad { max-width: 1120px; }
+.tool-page-pad { max-width: none; }
 .ta-stack { display: flex; flex-direction: column; gap: 14px; }
 .ta-grid { display: grid; gap: 14px; }
 .ta-grid.two { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
@@ -120,7 +120,7 @@ body[data-surface="code-sense"] .zav-drill-actions {
 }
 
 /* Whiteboard embedded in the standalone app shell */
-body[data-surface="whiteboard"] .tool-whiteboard { max-width: 1240px; }
+body[data-surface="whiteboard"] .tool-whiteboard { max-width: none; }
 body[data-surface="whiteboard"] .zs-wb-backdrop { display: none !important; }
 body[data-surface="whiteboard"] .zs-wb {
   position: static !important; inset: auto !important; z-index: auto !important;
@@ -132,7 +132,7 @@ body[data-surface="whiteboard"] .zs-wb-close { display: none !important; }
 body[data-surface="whiteboard"] .tool-main { padding-bottom: 22px; }
 
 /* Embedded workspace pages */
-html[data-tool-embed="1"] body { background: var(--bg, #f6f5f0) !important; overflow: auto !important; }
+html[data-tool-embed="1"] body { background: var(--bg, #ffffff) !important; overflow: auto !important; }
 html[data-tool-embed="1"] #historySidebar,
 html[data-tool-embed="1"] .history-backdrop,
 html[data-tool-embed="1"] .topbar,
@@ -146,7 +146,7 @@ html[data-tool-embed="1"] #welcome,
 html[data-tool-embed="1"] #thread { display: none !important; }
 html[data-tool-embed="1"] #workspacePages { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
 html[data-tool-embed="1"] .workspace-pages { display: block !important; }
-html[data-tool-embed="1"] .app-page { max-width: 1180px !important; margin: 0 auto !important; padding: 20px clamp(14px, 2.2vw, 28px) 40px !important; min-height: 0 !important; }
+html[data-tool-embed="1"] .app-page { max-width: none !important; margin: 0 auto !important; padding: 20px clamp(14px, 2vw, 32px) 40px !important; min-height: 0 !important; }
 html[data-tool-embed="1"] body[data-page="writing"] .app-page,
 html[data-tool-embed="1"] body[data-page="speaking"] .app-page,
 html[data-tool-embed="1"] body[data-page="review"] .app-page,

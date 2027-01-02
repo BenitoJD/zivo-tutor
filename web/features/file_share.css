@@ -409,3 +409,19 @@ body.fs-page {
 @media (prefers-reduced-motion: reduce) {
   .fs-drop, .fs-meter-fill, .fs-progress > span { transition: none; }
 }
+
+/* Medium typography & monochrome accents inside File share panel */
+.fs-shell { width: 100% !important; max-width: none !important; padding-inline: clamp(14px, 2vw, 32px) !important; }
+.fs-kicker, .fs-eyebrow { color: var(--fs-muted) !important; letter-spacing: 0.02em !important; text-transform: none !important; font-weight: 500 !important; }
+.fs-hero h1 {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-weight: 400 !important; font-size: clamp(2.2rem, 3.8vw, 3rem) !important; line-height: 1.1 !important; letter-spacing: -0.035em !important;
+}
+.fs-hero h1 em {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-style: italic !important; color: inherit !important;
+}
+.fs-drop-link { color: var(--fs-ink) !important; }
+.fs-drop { border-radius: 6px !important; }
+.fs-btn.is-primary { border-radius: 99em !important; font-weight: 400 !important; }
+html[data-theme="dark"] .fs-btn.is-primary { background: #ffffff !important; border-color: #ffffff !important; color: #171717 !important; }

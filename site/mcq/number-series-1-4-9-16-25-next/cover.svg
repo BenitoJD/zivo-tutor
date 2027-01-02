@@ -1,49 +1,33 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="MCQ explainer: Find the next number in the series: 1, 4, 9, 16, 25, ?">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#10141b"/>
-      <stop offset="1" stop-color="#1b2029"/>
-    </linearGradient>
-    <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
-      <stop offset="0" stop-color="#fff4ec"/>
-      <stop offset="0.28" stop-color="#ffb38f"/>
-      <stop offset="0.72" stop-color="#ec4899"/>
-      <stop offset="1" stop-color="#7c2d12"/>
-    </radialGradient>
-    <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f4f2ee" stop-opacity="0.28"/>
-      <stop offset="1" stop-color="#f4f2ee" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <g opacity="0.5">
-    <path d="M88 0 V630" stroke="#2b313c" stroke-width="1"/>
-    <path d="M0 88 H1200" stroke="#2b313c" stroke-width="1"/>
+  <rect width="1200" height="630" fill="#f7f7f5"/>
+  <rect x="0" y="0" width="1200" height="630" fill="none" stroke="#e5e5e3" stroke-width="2"/>
+  <g stroke="#e8e6e1" stroke-width="1">
+    <path d="M88 0 V630"/>
+    <path d="M820 0 V630"/>
+    <path d="M0 104 H1200"/>
+    <path d="M0 546 H1200"/>
   </g>
-  <g opacity="0.55">
-    <circle cx="930" cy="305" r="206" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
-    <circle cx="930" cy="305" r="138" fill="url(#orb)"/>
-    <ellipse cx="930" cy="305" rx="206" ry="54" fill="none" stroke="#ec4899" stroke-width="1.4" opacity="0.7" transform="rotate(-24 930 305)"/>
-    <ellipse cx="930" cy="305" rx="206" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate(22 930 305)"/>
-    <circle cx="780" cy="186" r="4" fill="#f4f2ee" opacity="0.32"/>
-    <circle cx="1084" cy="152" r="3" fill="#f4f2ee" opacity="0.24"/>
-    <circle cx="1122" cy="422" r="4" fill="#f4f2ee" opacity="0.28"/>
-    <circle cx="792" cy="486" r="3" fill="#f4f2ee" opacity="0.22"/>
+  <g>
+    <rect x="868" y="156" width="244" height="318" rx="4" fill="#ebe9e3"/>
+    <circle cx="990" cy="286" r="96" fill="#6f9473" opacity="0.26"/>
+    <circle cx="990" cy="286" r="64" fill="none" stroke="#242424" stroke-width="1.5"/>
+    <circle cx="932" cy="348" r="54" fill="#7c93a6" opacity="0.34"/>
+    <line x1="904" y1="416" x2="1076" y2="416" stroke="#242424" stroke-width="1.5"/>
+    <line x1="904" y1="436" x2="1028" y2="436" stroke="#6b6b6b" stroke-width="1.2"/>
+    <circle cx="1064" cy="196" r="5" fill="#242424"/>
   </g>
-  <text x="88" y="148" class="cv-kicker">NUMBER SERIES  /  MCQ EXPLAINER</text>
-  <circle cx="72" cy="141" r="4" fill="#ec4899"/>
+  <text x="88" y="154" class="cv-kicker">NUMBER SERIES  /  MCQ EXPLAINER</text>
   <g>
     <text x="88" y="314" class="cv-title">Find the next number in</text><text x="88" y="373" class="cv-title">the series: 1, 4, 9, 16,</text><text x="88" y="432" class="cv-title">25, ?</text>
   </g>
-  <rect x="88" y="522" width="228" height="34" rx="17" fill="#ec4899" opacity="0.18"/>
-  <text x="108" y="544" class="cv-tag">Answer + explanation</text>
-  <path d="M88 576 H1112" stroke="#2f3742" stroke-width="1"/>
-  <text x="88" y="602" class="cv-foot">zivo.fyi/mcq</text>
-  <text x="1112" y="602" class="cv-foot" text-anchor="end">MCQ practice with Zivo</text>
+  <rect x="88" y="476" width="204" height="34" rx="17" fill="#191919"/>
+  <text x="104" y="498" class="cv-tag">Answer + explanation</text>
+  <text x="88" y="592" class="cv-foot">zivo.fyi/mcq</text>
+  <text x="1112" y="592" class="cv-foot" text-anchor="end">MCQ practice with Zivo</text>
   <style>
-    .cv-kicker { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 17px; font-weight: 600; letter-spacing: 3px; fill: #c9cfd8; }
-    .cv-title { font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 52px; font-weight: 600; letter-spacing: -1.2px; fill: #f4f2ee; }
-    .cv-tag { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; font-weight: 600; fill: #f4f2ee; letter-spacing: 0.4px; }
-    .cv-foot { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; fill: #9ea7b4; letter-spacing: 0.6px; }
+    .cv-kicker { font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 500; letter-spacing: 0.08em; fill: #6b6b6b; }
+    .cv-title { font-family: Georgia, Cambria, 'Times New Roman', Times, serif; font-size: 52px; font-weight: 400; letter-spacing: -0.025em; fill: #242424; }
+    .cv-tag { font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 400; fill: #ffffff; }
+    .cv-foot { font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; fill: #6b6b6b; }
   </style>
 </svg>

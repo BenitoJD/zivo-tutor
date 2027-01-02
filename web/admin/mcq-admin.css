@@ -15,16 +15,16 @@
 
 :root,
 html[data-theme="light"] {
-  --adm-page: #f6f5f0;
+  --adm-page: #ffffff;
   --adm-surface: #ffffff;
-  --adm-surface-2: #f7f6f2;
-  --adm-soft: #ecebe6;
-  --adm-ink: #172317;
-  --adm-text: #384038;
-  --adm-muted: #50554e;
-  --adm-faint: #5f645b;
-  --adm-line: rgba(23, 35, 23, 0.1);
-  --adm-line-strong: rgba(23, 35, 23, 0.18);
+  --adm-surface-2: #f9f9f9;
+  --adm-soft: #f2f2f2;
+  --adm-ink: #242424;
+  --adm-text: #242424;
+  --adm-muted: #6b6b6b;
+  --adm-faint: #6b6b6b;
+  --adm-line: #f2f2f2;
+  --adm-line-strong: #d2d2d2;
   --adm-green: #2f7a4d;
   --adm-green-soft: #e6f3ea;
   --adm-green-line: #b8dbc3;
@@ -41,21 +41,21 @@ html[data-theme="light"] {
   --adm-clay-soft: #fbe3d9;
   --adm-shadow: 0 1px 2px rgba(23, 35, 23, 0.04), 0 14px 34px -18px rgba(23, 35, 23, 0.18);
   --adm-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-  --adm-serif: "Instrument Serif", Georgia, serif;
+  --adm-serif: Georgia, Cambria, "Times New Roman", Times, serif;
   --adm-sans: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 html[data-theme="dark"] {
-  --adm-page: #111310;
-  --adm-surface: #1a1d18;
-  --adm-surface-2: #22261f;
-  --adm-soft: #262b23;
-  --adm-ink: #f2f1ea;
-  --adm-text: #d4d5cb;
-  --adm-muted: #b4b5aa;
-  --adm-faint: #9a9c91;
-  --adm-line: rgba(255, 255, 255, 0.09);
-  --adm-line-strong: rgba(255, 255, 255, 0.18);
+  --adm-page: #171717;
+  --adm-surface: #1f1f1f;
+  --adm-surface-2: #242424;
+  --adm-soft: #262626;
+  --adm-ink: #e5e5e5;
+  --adm-text: #e5e5e5;
+  --adm-muted: #b3b3b3;
+  --adm-faint: #b3b3b3;
+  --adm-line: #3f3f3f;
+  --adm-line-strong: #5c5c5c;
   --adm-green: #82c59b;
   --adm-green-soft: rgba(74, 122, 53, 0.22);
   --adm-green-line: rgba(130, 197, 155, 0.34);

@@ -113,7 +113,7 @@ html[data-theme="dark"] .dg-frame-loading{background:#111310;color:#a6a79d}
 @keyframes dgPulse{50%{opacity:.35}}
 .dg-empty-canvas{width:100%;min-height:600px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:38px 26px;text-align:center;color:#5d625a;background:var(--surface,#fff);border-radius:16px}
 html[data-theme="dark"] .dg-empty-canvas{background:#1a1d18;color:#a6a79d}
-.dg-empty-art{width:min(330px,82%);height:auto;margin-bottom:4px}
+.dg-empty-art{width:min(380px,86%);height:auto;margin:0 auto 6px;display:flex;justify-content:center}
 .dg-empty-art .ea-box{fill:#f7f6f2;stroke:#e5cfc5;stroke-width:1.5}
 .dg-empty-art .ea-accent{fill:#fbe3d9;stroke:#c75f38}
 .dg-empty-art .ea-line{fill:none;stroke:#c9a697;stroke-width:1.8;stroke-linecap:round}
@@ -213,7 +213,7 @@ html[data-theme="dark"] .dg-err-line{color:#f2a393}
 html:not([data-theme="dark"]) .dg-empty-art img,
 html:not([data-theme="dark"]) .page-head-art img{mix-blend-mode:multiply}
 html[data-theme="dark"] .dg-empty-art img,
-html[data-theme="dark"] .page-head-art img{border-radius:16px;filter:brightness(.9) contrast(1.03)}
+html[data-theme="dark"] .page-head-art img{border-radius:4px;filter:brightness(.92) contrast(.98)}
 
 /* Quiet empty-state toolbar */
 .dg-toolbar .pg-btn:disabled{opacity:.38}

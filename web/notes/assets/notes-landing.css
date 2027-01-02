@@ -408,3 +408,71 @@ html[data-theme="dark"] .n-btn.is-primary:hover { background: var(--clay-deep); 
   html { scroll-behavior: auto; }
   .n-btn, .n-btn-chip, .n-nav > a { transition: none !important; }
 }
+
+/* Medium design system unification across Notes landing */
+body.n-land {
+  --md-bg: #ffffff; --md-surface: #f9f9f9; --md-ink: #242424; --md-ink-strong: #000000;
+  --md-muted: #6b6b6b; --md-rule: #f2f2f2; --md-btn-bg: #191919; --md-btn-ink: #ffffff; --md-outline: #d2d2d2;
+  background: var(--md-bg) !important; color: var(--md-ink) !important;
+}
+html[data-theme="dark"] body.n-land {
+  --md-bg: #171717; --md-surface: #1f1f1f; --md-ink: #e5e5e5; --md-ink-strong: #ffffff;
+  --md-muted: #b3b3b3; --md-rule: #3f3f3f; --md-btn-bg: #ffffff; --md-btn-ink: #171717; --md-outline: #d2d2d2;
+}
+body.n-land .n-top {
+  box-sizing: border-box !important; height: 57px !important;
+  background: var(--md-bg) !important; border-bottom: 1px solid var(--md-rule) !important;
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+body.n-land .n-top-in { height: 56px !important; }
+body.n-land .n-brand { border-right-color: var(--md-rule) !important; }
+body.n-land .n-brand-zivo { font-family: Georgia, Cambria, "Times New Roman", Times, serif !important; font-size: 24px !important; font-weight: 700 !important; letter-spacing: -0.045em !important; color: var(--md-ink-strong) !important; }
+body.n-land .n-brand-zivo i { color: var(--md-ink-strong) !important; }
+body.n-land .n-brand-prod { border-color: var(--md-outline) !important; color: var(--md-muted) !important; font-weight: 500 !important; }
+body.n-land .n-nav > a { height: 56px !important; padding: 0 11px !important; border-radius: 0 !important; color: var(--md-ink) !important; font-size: 14px !important; font-weight: 400 !important; }
+body.n-land .n-nav > a:hover { background: transparent !important; color: var(--md-ink-strong) !important; }
+body.n-land .n-iconbtn, body.n-land .n-signin { height: 38px !important; border-color: var(--md-outline) !important; background: transparent !important; color: var(--md-ink) !important; font-size: 14px !important; font-weight: 400 !important; }
+body.n-land .n-signin { border: 0 !important; }
+body.n-land .n-btn {
+  min-height: 38px !important; height: 38px !important; padding: 0 18px !important;
+  border-radius: 99em !important; font-size: 14px !important; font-weight: 400 !important; box-shadow: none !important;
+}
+body.n-land .n-btn.is-big { min-height: 42px !important; height: 42px !important; padding: 0 22px !important; }
+body.n-land .n-btn.is-primary, body.n-land .n-btn.is-light {
+  background: var(--md-btn-bg) !important; border: 1px solid var(--md-btn-bg) !important; color: var(--md-btn-ink) !important;
+}
+body.n-land .n-btn.is-primary:hover, body.n-land .n-btn.is-light:hover { opacity: 0.88; }
+body.n-land .n-btn.is-ghost, body.n-land .n-btn.is-glass {
+  background: transparent !important; border: 1px solid var(--md-outline) !important; color: var(--md-ink) !important;
+}
+body.n-land .n-btn-chip { display: none !important; }
+body.n-land .n-hero { padding: clamp(36px, 4.5vw, 56px) 0 !important; border-bottom: 1px solid var(--md-rule) !important; }
+body.n-land .n-eyebrow, body.n-land .n-kicker {
+  background: transparent !important; border: 0 !important; padding: 0 !important; margin-bottom: 12px !important;
+  color: var(--md-muted) !important; font-size: 13px !important; font-weight: 500 !important; letter-spacing: 0.02em !important; text-transform: none !important;
+}
+body.n-land .n-eyebrow-dot { display: none !important; }
+body.n-land .n-hero h1 {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-size: clamp(2.5rem, 4.4vw, 3.5rem) !important; font-weight: 400 !important; line-height: 1.08 !important; letter-spacing: -0.04em !important; color: var(--md-ink-strong) !important;
+}
+body.n-land .n-hero h1 em, body.n-land .n-sec-head h2 em, body.n-land .n-pdf-copy h2 em {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important; font-style: italic !important; color: var(--md-ink-strong) !important;
+}
+body.n-land .n-sec-head h2, body.n-land .n-pdf-copy h2, body.n-land .n-final h2 {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important; font-weight: 400 !important; letter-spacing: -0.03em !important; color: var(--md-ink-strong) !important;
+}
+body.n-land .n-lede { font-size: 18px !important; line-height: 1.5 !important; color: var(--md-muted) !important; }
+body.n-land .n-hero-points { border-top-color: var(--md-rule) !important; }
+body.n-land .n-paper { transform: none !important; border: 1px solid var(--md-rule) !important; border-radius: 6px !important; box-shadow: none !important; }
+body.n-land .n-paper-badge { display: none !important; }
+body.n-land .n-section { padding: clamp(32px, 4vw, 52px) 0 !important; border-bottom: 1px solid var(--md-rule) !important; }
+body.n-land .n-band { background: transparent !important; border-top: 0 !important; }
+body.n-land .n-card, body.n-land .n-step, body.n-land .n-style {
+  border: 0 !important; border-top: 1px solid var(--md-rule) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; padding: 20px 16px 20px 0 !important;
+}
+body.n-land .n-card::before { display: none !important; }
+body.n-land .n-card li::before { background: var(--md-muted) !important; }
+body.n-land .n-final-in { border-radius: 0 !important; background: transparent !important; border: 0 !important; color: var(--md-ink-strong) !important; box-shadow: none !important; padding: 0 !important; }
+body.n-land .n-final p { color: var(--md-muted) !important; }
+body.n-land .n-foot { background: var(--md-bg) !important; border-top: 1px solid var(--md-rule) !important; }

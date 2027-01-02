@@ -3666,11 +3666,12 @@ html, body {
   color: var(--ink, #242424) !important;
 }
 html body .topbar {
+  box-sizing: border-box !important;
   height: calc(57px + env(safe-area-inset-top)) !important;
   background: #ffffff !important;
   border-bottom: 1px solid #f2f2f2 !important;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 html[data-theme="dark"] body .topbar {
   background: #171717 !important;

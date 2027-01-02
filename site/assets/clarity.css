@@ -948,7 +948,7 @@ body:not(.home) {
     --clay-ink: #e5e5e5;
     --accent: #53b850;
     --md-btn-bg: #ffffff;
-    --md-btn-ink: #121212;
+    --md-btn-ink: #171717;
     --md-outline: #d2d2d2;
     --md-head-bg: #171717;
     --md-rule: #3f3f3f;
@@ -973,7 +973,7 @@ html[data-theme="dark"] body:not(.home) {
   --clay-ink: #e5e5e5;
   --accent: #53b850;
   --md-btn-bg: #ffffff;
-  --md-btn-ink: #121212;
+  --md-btn-ink: #171717;
   --md-outline: #d2d2d2;
   --md-head-bg: #171717;
   --md-rule: #3f3f3f;
@@ -992,22 +992,25 @@ body:not(.home) {
 body:not(.home) .site-head {
   position: sticky;
   top: 0;
+  box-sizing: border-box;
+  height: 57px;
   padding: 0 !important;
   background: var(--md-head-bg);
   border-bottom: 1px solid var(--md-rule);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
   pointer-events: auto;
 }
 body:not(.home) .site-head .wrap {
-  height: 57px;
+  box-sizing: border-box;
+  height: 56px;
   padding: 0 var(--page-gutter);
   border: 0;
   border-radius: 0;
   background: transparent !important;
   box-shadow: none !important;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }
 body:not(.home) .brand {
   font-family: var(--md-serif-display);
@@ -1032,7 +1035,8 @@ body:not(.home) .brand-tag {
 }
 body:not(.home) .site-nav { gap: 4px; align-items: center; }
 body:not(.home) .site-nav a {
-  height: 57px;
+  box-sizing: border-box;
+  height: 56px;
   padding: 0 12px;
   border-radius: 0;
   background: transparent !important;
@@ -1127,8 +1131,26 @@ body:not(.home) .kicker::before { content: none; display: none; }
 
 /* Hero masthead: exact Medium typography (48px/52px/-0.04em Georgia display) */
 body:not(.home) .page-hero {
-  padding-top: clamp(40px, 4.8vw, 64px);
-  padding-bottom: clamp(40px, 4.8vw, 64px);
+  padding-top: clamp(36px, 4.2vw, 56px);
+  padding-bottom: clamp(32px, 3.8vw, 48px);
+}
+body:not(.home) main > section + section {
+  padding-top: clamp(32px, 3.8vw, 48px);
+  padding-bottom: clamp(32px, 3.8vw, 48px);
+}
+body:not(.home) .center-page h1 {
+  font-family: var(--md-serif-display) !important;
+  font-weight: 400 !important;
+  font-size: clamp(2.5rem, 4.4vw, 3.5rem) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.04em !important;
+  color: var(--ink-strong) !important;
+}
+body:not(.home) .center-page h1 em {
+  font-family: var(--md-serif-display) !important;
+  font-style: italic !important;
+  font-weight: 400 !important;
+  color: var(--ink-strong) !important;
 }
 body:not(.home) .pr-hero-grid {
   display: grid;

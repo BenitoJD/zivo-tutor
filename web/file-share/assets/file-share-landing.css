@@ -405,3 +405,75 @@ html[data-theme="dark"] .fh-btn.is-primary:hover { background: var(--clay-deep);
   html { scroll-behavior: auto; }
   .fh-btn, .fh-btn-chip, .fh-nav > a { transition: none !important; }
 }
+
+/* Medium design system unification across File share landing */
+body.fh-land {
+  --md-bg: #ffffff; --md-surface: #f9f9f9; --md-ink: #242424; --md-ink-strong: #000000;
+  --md-muted: #6b6b6b; --md-rule: #f2f2f2; --md-btn-bg: #191919; --md-btn-ink: #ffffff; --md-outline: #d2d2d2;
+  background: var(--md-bg) !important; color: var(--md-ink) !important;
+}
+html[data-theme="dark"] body.fh-land {
+  --md-bg: #171717; --md-surface: #1f1f1f; --md-ink: #e5e5e5; --md-ink-strong: #ffffff;
+  --md-muted: #b3b3b3; --md-rule: #3f3f3f; --md-btn-bg: #ffffff; --md-btn-ink: #171717; --md-outline: #d2d2d2;
+}
+body.fh-land .fh-top {
+  box-sizing: border-box !important; height: 57px !important;
+  background: var(--md-bg) !important; border-bottom: 1px solid var(--md-rule) !important;
+  box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+body.fh-land .fh-top-in { height: 56px !important; }
+body.fh-land .fh-brand { border-right-color: var(--md-rule) !important; }
+body.fh-land .fh-brand-zivo { font-family: Georgia, Cambria, "Times New Roman", Times, serif !important; font-size: 24px !important; font-weight: 700 !important; letter-spacing: -0.045em !important; color: var(--md-ink-strong) !important; }
+body.fh-land .fh-brand-zivo i { color: var(--md-ink-strong) !important; }
+body.fh-land .fh-brand-prod { border-color: var(--md-outline) !important; color: var(--md-muted) !important; font-weight: 500 !important; }
+body.fh-land .fh-nav > a { height: 56px !important; padding: 0 11px !important; border-radius: 0 !important; color: var(--md-ink) !important; font-size: 14px !important; font-weight: 400 !important; }
+body.fh-land .fh-nav > a:hover { background: transparent !important; color: var(--md-ink-strong) !important; }
+body.fh-land .fh-iconbtn { height: 38px !important; border-color: var(--md-outline) !important; background: transparent !important; color: var(--md-ink) !important; font-size: 14px !important; font-weight: 400 !important; }
+body.fh-land .fh-btn {
+  min-height: 38px !important; height: 38px !important; padding: 0 18px !important;
+  border-radius: 99em !important; font-size: 14px !important; font-weight: 400 !important; box-shadow: none !important;
+}
+body.fh-land .fh-btn.is-big { min-height: 42px !important; height: 42px !important; padding: 0 22px !important; }
+body.fh-land .fh-btn.is-primary, body.fh-land .fh-btn.is-light {
+  background: var(--md-btn-bg) !important; border: 1px solid var(--md-btn-bg) !important; color: var(--md-btn-ink) !important;
+}
+body.fh-land .fh-btn.is-primary:hover, body.fh-land .fh-btn.is-light:hover { opacity: 0.88; }
+body.fh-land .fh-btn.is-ghost, body.fh-land .fh-btn.is-glass {
+  background: transparent !important; border: 1px solid var(--md-outline) !important; color: var(--md-ink) !important;
+}
+body.fh-land .fh-btn-chip { display: none !important; }
+body.fh-land .fh-hero { padding: clamp(36px, 4.5vw, 56px) 0 !important; border-bottom: 1px solid var(--md-rule) !important; }
+body.fh-land .fh-eyebrow, body.fh-land .fh-kicker {
+  background: transparent !important; border: 0 !important; padding: 0 !important; margin-bottom: 12px !important;
+  color: var(--md-muted) !important; font-size: 13px !important; font-weight: 500 !important; letter-spacing: 0.02em !important; text-transform: none !important;
+}
+body.fh-land .fh-eyebrow-dot { display: none !important; }
+body.fh-land .fh-hero h1 {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-size: clamp(2.5rem, 4.4vw, 3.5rem) !important; font-weight: 400 !important; line-height: 1.08 !important; letter-spacing: -0.04em !important; color: var(--md-ink-strong) !important;
+}
+body.fh-land .fh-hero h1 em, body.fh-land .fh-sec-head h2 em, body.fh-land .fh-privacy-copy h2 em {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important; font-style: italic !important; color: var(--md-ink-strong) !important;
+}
+body.fh-land .fh-sec-head h2, body.fh-land .fh-privacy-copy h2, body.fh-land .fh-final h2 {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important; font-weight: 400 !important; letter-spacing: -0.03em !important; color: var(--md-ink-strong) !important;
+}
+body.fh-land .fh-lede { font-size: 18px !important; line-height: 1.5 !important; color: var(--md-muted) !important; }
+body.fh-land .fh-hero-points { border-top-color: var(--md-rule) !important; }
+body.fh-land .fh-share-card, body.fh-land .fh-share { transform: none !important; border: 1px solid var(--md-rule) !important; border-radius: 6px !important; background: var(--md-surface) !important; box-shadow: none !important; }
+body.fh-land .fh-share-badge, body.fh-land .fh-art-badge { display: none !important; }
+body.fh-land .fh-share-pill { background: transparent !important; border: 1px solid var(--md-outline) !important; color: var(--md-ink) !important; }
+body.fh-land .fh-share-ico { background: transparent !important; border: 1px solid var(--md-rule) !important; color: var(--md-ink) !important; }
+body.fh-land .fh-share-link i { color: var(--md-ink-strong) !important; }
+body.fh-land .fh-section { padding: clamp(32px, 4vw, 52px) 0 !important; border-bottom: 1px solid var(--md-rule) !important; }
+body.fh-land .fh-band { background: transparent !important; border-top: 0 !important; }
+body.fh-land .fh-card, body.fh-land .fh-step {
+  border: 0 !important; border-top: 1px solid var(--md-rule) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; padding: 20px 16px 20px 0 !important;
+}
+body.fh-land .fh-card::before { display: none !important; }
+body.fh-land .fh-card li::before { background: var(--md-muted) !important; }
+body.fh-land .fh-faq summary::after { color: var(--md-ink) !important; }
+body.fh-land .fh-final-in { border-radius: 0 !important; background: transparent !important; border: 0 !important; color: var(--md-ink-strong) !important; box-shadow: none !important; padding: 0 !important; }
+body.fh-land .fh-final p { color: var(--md-muted) !important; }
+body.fh-land .fh-foot { background: var(--md-bg) !important; border-top: 1px solid var(--md-rule) !important; }
+body.fh-land .fh-foot-lockup i { color: var(--md-ink-strong) !important; }

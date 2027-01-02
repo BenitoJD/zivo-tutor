@@ -937,59 +937,43 @@ def render_cover_svg(post: Dict[str, Any]) -> str:
     kicker = (category.get("name") or "Learning").upper()
     escaped_title = _html.escape(title, quote=True)
     svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="{aria}">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#10141b"/>
-      <stop offset="1" stop-color="#1b2029"/>
-    </linearGradient>
-    <radialGradient id="orb" cx="0.34" cy="0.28" r="0.78">
-      <stop offset="0" stop-color="#fff4ec"/>
-      <stop offset="0.28" stop-color="#ffb38f"/>
-      <stop offset="0.72" stop-color="{accent}"/>
-      <stop offset="1" stop-color="#b53518"/>
-    </radialGradient>
-    <linearGradient id="linefade" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f4f2ee" stop-opacity="0.28"/>
-      <stop offset="1" stop-color="#f4f2ee" stop-opacity="0"/>
-    </linearGradient>
-  </defs>
-  <rect width="1200" height="630" fill="url(#bg)"/>
-  <g opacity="0.5">
-    <path d="M0 0 L1200 0 L1200 630 L0 630 Z" fill="none" stroke="#2b313c" stroke-width="1"/>
-    <path d="M88 0 V630" stroke="#2b313c" stroke-width="1"/>
-    <path d="M0 88 H1200" stroke="#2b313c" stroke-width="1"/>
+  <rect width="1200" height="630" fill="#f7f7f5"/>
+  <rect x="0" y="0" width="1200" height="630" fill="none" stroke="#e5e5e3" stroke-width="2"/>
+  <g stroke="#e8e6e1" stroke-width="1">
+    <path d="M88 0 V630"/>
+    <path d="M820 0 V630"/>
+    <path d="M0 104 H1200"/>
+    <path d="M0 546 H1200"/>
   </g>
-  <g opacity="0.55">
-    <circle cx="{cx}" cy="{cy}" r="{ring2}" fill="none" stroke="url(#linefade)" stroke-width="1.5"/>
-    <circle cx="{cx}" cy="{cy}" r="{r}" fill="url(#orb)"/>
-    <ellipse cx="{cx}" cy="{cy}" rx="{ring2}" ry="54" fill="none" stroke="{accent}" stroke-width="1.4" opacity="0.7" transform="rotate({rot} {cx} {cy})"/>
-    <ellipse cx="{cx}" cy="{cy}" rx="{ring2}" ry="110" fill="none" stroke="#f4f2ee" stroke-width="1" opacity="0.16" transform="rotate({rot2} {cx} {cy})"/>
+  <g>
+    <rect x="868" y="156" width="244" height="318" rx="4" fill="#ebe9e3"/>
+    <circle cx="{cx}" cy="{cy}" r="{r}" fill="#6f9473" opacity="0.28"/>
+    <circle cx="{cx}" cy="{cy}" r="{r_inner}" fill="none" stroke="#242424" stroke-width="1.5"/>
+    <rect x="896" y="{bar_y}" width="188" height="76" rx="2" fill="#7c93a6" opacity="0.28"/>
+    <line x1="904" y1="416" x2="1076" y2="416" stroke="#242424" stroke-width="1.5"/>
+    <line x1="904" y1="436" x2="1028" y2="436" stroke="#6b6b6b" stroke-width="1.2"/>
     {dots}
   </g>
-  <text x="88" y="148" class="cv-kicker">{kicker}</text>
-  <circle cx="72" cy="141" r="4" fill="{accent}"/>
+  <text x="88" y="154" class="cv-kicker">{kicker}</text>
   <g>
     {title_spans}
   </g>
-  <path d="M88 555 H1112" stroke="#2f3742" stroke-width="1"/>
   <text x="88" y="592" class="cv-foot">zivo.fyi/blog</text>
   <text x="1112" y="592" class="cv-foot" text-anchor="end">Learn anything, out loud.</text>
   <style>
-    .cv-kicker {{ font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 17px; font-weight: 600; letter-spacing: 3px; fill: #c9cfd8; }}
-    .cv-title {{ font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: {font_size}px; font-weight: 600; letter-spacing: -1.4px; fill: #f4f2ee; }}
-    .cv-foot {{ font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; fill: #9ea7b4; letter-spacing: 0.6px; }}
+    .cv-kicker {{ font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; font-weight: 500; letter-spacing: 0.08em; fill: #6b6b6b; }}
+    .cv-title {{ font-family: Georgia, Cambria, 'Times New Roman', Times, serif; font-size: {font_size}px; font-weight: 400; letter-spacing: -0.025em; fill: #242424; }}
+    .cv-foot {{ font-family: Inter, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; fill: #6b6b6b; }}
   </style>
 </svg>
 """.format(
         aria=escaped_title,
-        accent=accent,
-        cx=cx,
-        cy=cy,
-        r=r,
-        ring2=ring2,
-        rot=arc_start,
-        rot2=arc_start + 38,
-        dots="".join(dots),
+        cx=986 + rng.randint(-26, 26),
+        cy=284 + rng.randint(-22, 22),
+        r=86 + rng.randint(-12, 12),
+        r_inner=56 + rng.randint(-8, 10),
+        bar_y=316 + rng.randint(-14, 14),
+        dots='<circle cx="%d" cy="%d" r="5" fill="#242424"/>' % (920 + rng.randint(0, 140), 192 + rng.randint(0, 48)),
         kicker=_html.escape(kicker, quote=False),
         title_spans=title_spans,
         font_size=font_size,
