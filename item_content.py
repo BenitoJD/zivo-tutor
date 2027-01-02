@@ -474,6 +474,10 @@ def _load_evidence(conn: Any, item: Dict[str, Any]) -> Tuple[str, Dict[str, Any]
             evidence = _best_window(doc_text, focus, MAX_EVIDENCE_CHARS)
     if not evidence and quote:
         evidence = quote[:MAX_EVIDENCE_CHARS]
+    if not evidence and str(ref.get("kind") or "") == "previous_year":
+        core = _explanation_core(item.get("explanation"))
+        if core:
+            evidence = core[:MAX_EVIDENCE_CHARS]
     info: Dict[str, Any] = {
         "source_doc_id": int(doc["id"]) if doc else 0,
         "source_doc_slug": str(doc.get("slug") or "") if doc else "",
@@ -783,7 +787,9 @@ def plan_item_passages(conn: Any) -> Dict[str, Any]:
         SELECT i.id, i.topic_id, i.updated_at,
                COALESCE(i.payload->>'passage', '') AS passage,
                (i.source_ref ? 'source_doc_id' OR i.source_ref ? 'source_doc_slug'
-                OR COALESCE(i.source_ref->>'quote', '') <> '') AS has_evidence,
+                OR COALESCE(i.source_ref->>'quote', '') <> ''
+                OR (i.source_ref->>'kind' = 'previous_year'
+                    AND COALESCE(i.explanation->>'core', '') <> '')) AS has_evidence,
                (COALESCE(i.payload->>'passage_checksum', '') <> '' AND EXISTS (
                    SELECT 1 FROM catalog.source_docs sd
                    WHERE sd.topic_id = i.topic_id AND sd.active

@@ -1655,10 +1655,39 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
         options = [str(o) for o in clean["options"]]
         if isinstance(clean["answer"], int):
             idx = int(clean["answer"])
+        import item_content
+
+        core = str(explanation.get("core") or source_explanation or "").strip()
+        passage = ""
+        if item_content.passage_enabled():
+            try:
+                generated = item_content.generate_passage(
+                    {
+                        "stem": stem, "question": stem, "options": options,
+                        "answer": idx, "explanation": explanation,
+                        "question_format": fmt, "format": fmt,
+                    },
+                    core, timeout=60,
+                )
+                passage = str(generated.get("passage") or "").strip()
+            except Exception:
+                passage = ""
+        else:
+            passage = item_content.clean_passage(core, stem=stem, options=options)
+            if not passage and core:
+                passage = item_content.clean_passage(
+                    "The following key facts explain the idea tested by this question in simple terms. "
+                    + core,
+                    stem=stem, options=options,
+                )
+        if not passage:
+            skipped += 1
+            continue
         if mcq_eval.evaluate_item({
             "question": stem, "options": options, "answer": idx,
             "explanation": explanation, "question_format": fmt,
-        }).get("blocking_issues"):
+            "passage": passage,
+        }, require_passage=True).get("blocking_issues"):
             skipped += 1
             continue
         fingerprint = quiz_packs.fingerprint({"question": stem, "options": options})
@@ -1701,6 +1730,7 @@ def _publish_paper_items(conn: Any, paper: Dict[str, Any], questions: List[Dict[
                 "source_url": source_url,
                 "source_site": source_site,
             },
+            "passage": passage,
         }
         annotated = mcq_uniqueness.annotate_item(probe, dna, decision)
         if annotated.get("uniqueness"):

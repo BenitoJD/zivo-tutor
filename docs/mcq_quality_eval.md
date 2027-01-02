@@ -155,8 +155,13 @@ with an audit record. Public migration `p0046_balance_mcq_option_positions`
 then shuffles stored option order for shuffleable approved rows with balanced
 target positions (remapping multi-select indexes and parallel option notes)
 while leaving fixed-order formats and items held by unanswered practice
-snapshots unchanged. Deploy verification then asserts that 100% of approved
-rows are ready with no blocking issue across every format present.
+snapshots unchanged. Public migration `p0047_quarantine_missing_passage_items`
+quarantines any approved row that still lacks a passage after the previous-year
+backfill. Previous-year paper publishing now also creates its reading passage
+before approving an item (through the passage writer in production), and the
+durable passage sweep treats a previous-year explanation as evidence when no
+source chunk is attached. Deploy verification then asserts that 100% of
+approved rows are ready with no blocking issue across every format present.
 
 **Continuous production tracking:** `catalog_quality.plan_quality_goal_sweep`
 runs inside `catalog_ops.ops_tick` on a bounded rolling cursor over approved

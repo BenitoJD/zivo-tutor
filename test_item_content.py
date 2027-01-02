@@ -348,13 +348,15 @@ class PassageDatabaseTests(unittest.TestCase):
                 evidence, _info = item_content._load_evidence(conn, {
                     "id": pyq_id, "topic_id": self.topic_id, "stem": "chain store",
                     "source_ref": pyq_ref,
+                    "explanation": {"core": "A chain store outlet is a chain store."},
                 })
-        self.assertIsNone(queued_pyq)
-        self.assertEqual(evidence, "")
-        with self.assertRaises(item_content.PassageError) as caught:
-            item_content.ensure_item_passage({"id": pyq_id})
-        self.assertEqual(caught.exception.code, "passage_no_source")
-        self.assertTrue(caught.exception.terminal)
+                empty_evidence, _info2 = item_content._load_evidence(conn, {
+                    "id": pyq_id, "topic_id": self.topic_id, "stem": "chain store",
+                    "source_ref": pyq_ref, "explanation": {},
+                })
+        self.assertIsNotNone(queued_pyq)
+        self.assertIn("chain store", evidence)
+        self.assertEqual(empty_evidence, "")
 
     def test_backfill_planner_handler_saves_passage_and_prep_serves_it(self):
         reply = {"text": json.dumps({"passage": VALID_PASSAGE}), "usage": {"total_tokens": 50}}
