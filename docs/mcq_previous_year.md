@@ -60,7 +60,11 @@ The question-only case is the primary path, not an error state:
   the keyless web stack, filters results to official exam domains, established
   education/reference sites and trusted suffixes, reads up to the configured
   number of pages and builds numbered `[Source N]` evidence blocks with exact
-  excerpts and answer hints. Official sources rank first.
+  excerpts and answer hints. The paper's own source URL and answer-key URL are
+  fetched directly first, then search results are ranked by query relevance,
+  paper identity and trust tier so generic exam homepages do not crowd out
+  actual question/solution pages. Letter (`Answer: B`) and numeric (`Answer (3)`)
+  answer forms are both extracted as zero-based hints.
 - The dedicated `MCQ_PYQ_RESEARCH_SYSTEM` Pi examiner receives the question,
   options, the untrusted candidate answer/explanation from the paper or key and
   the numbered web evidence. It returns `answer` (zero-based index or -1),
@@ -164,7 +168,7 @@ and existing previous-year items, and moves papers with open questions to
 | `ZIVO_CATALOG_PYQ_RESEARCH_TIMEOUT` | `150` | Per-question LLM research timeout in seconds |
 | `ZIVO_CATALOG_PYQ_RESEARCH_MAX_ATTEMPTS` | `3` | Retries before an unresolved question is quarantined |
 | `ZIVO_CATALOG_PYQ_RESEARCH_COOLDOWN_SEC` | `21600` | Retry cooldown base for unresolved questions |
-| `ZIVO_CATALOG_PYQ_RESEARCH_PAGES` | `4` | Trusted evidence pages read per question |
+| `ZIVO_CATALOG_PYQ_RESEARCH_PAGES` | `6` (`6` in deploy) | Trusted evidence pages read per question |
 | `ZIVO_CATALOG_PYQ_RESEARCH_QUERIES` | `3` | Web search queries per question |
 | `ZIVO_CATALOG_PYQ_RESEARCH_MIN_SOURCES` | `1` | Minimum cited trusted sources for publication |
 | `ZIVO_CATALOG_PYQ_RESEARCH_BREAKER_FAILS` | `5` | Pause research planner after repeated failures |

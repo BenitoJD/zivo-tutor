@@ -54,16 +54,21 @@ DEFAULT_BREAKER_WINDOW = 900
 DEFAULT_STALE_RUNNING = 1800
 DEFAULT_SEARCH_COUNT = 8
 DEFAULT_SEARCH_QUERIES = 3
-DEFAULT_FETCH_PAGES = 4
-DEFAULT_EVIDENCE_CHARS = 11000
+DEFAULT_FETCH_PAGES = 6
+DEFAULT_EVIDENCE_CHARS = 16000
 DEFAULT_PAGE_CHARS = 70000
 DEFAULT_MIN_EVIDENCE_SOURCES = 1
 
 _WS_RE = re.compile(r"\s+")
 _DASH_RE = re.compile(r"[\u2012\u2013\u2014\u2015]")
 _TOKEN_RE = re.compile(r"[a-z0-9]{3,}")
-_ANSWER_HINT_RE = re.compile(
-    r"(?:correct\s+answer|answer|ans)\s*(?:is|:|-|=)?\s*[\(\[]?([A-Ea-e])[\)\]]?(?![A-Za-z])",
+_ANSWER_LETTER_RE = re.compile(
+    r"(?:correct\s+answer|answer|ans(?:\.|wer)?)\s*(?:is|:|-|=)?\s*[\(\[]?([A-Ea-e])[\)\]]?(?![A-Za-z])",
+    re.I,
+)
+_ANSWER_NUMBER_RE = re.compile(
+    r"(?:correct\s+(?:answer|option)|answer|ans(?:\.|wer)?|official\s+ans\.?\s*(?:by\s+\w+)?)"
+    r"\s*(?:is|:|-|=)?\s*[\(\[]?([1-5])[\)\]]?(?![0-9.])",
     re.I,
 )
 _BLOCKED_EVIDENCE_HOSTS = (
@@ -212,9 +217,12 @@ MCQ_PYQ_RESEARCH_SYSTEM = (
     "garbling and duplicated questions.\n"
     "- Cite at least one numbered web source for a resolved answer. Use the source "
     "number from the WEB EVIDENCE list. Copy a short exact quote from that source "
-    "when it supports the answer. Never invent a source number, URL or quote. When "
-    "the answer does not come from an official source, cite at least two independent "
-    "trusted sources that corroborate it.\n"
+    "when it supports the answer. Never invent a source number, URL or quote. An "
+    "official source or a trusted source that explicitly states the matching answer "
+    "is enough; otherwise cite at least two independent trusted sources that "
+    "corroborate it. The EXTRACTED ANSWER HINT is machine-read and may be wrong; "
+    "verify it against the excerpt and never cite a source whose hint contradicts "
+    "your answer.\n"
     "- If the evidence is absent, contradictory, off-topic, garbled, or cannot "
     "confirm an answer, return answer -1, needs_review true and explain the "
     "blocker in issues. Never guess to fill the answer field.\n"
@@ -298,6 +306,39 @@ def evidence_source_tier(url: Any, *, official_domains: Sequence[str] = ()) -> i
     return 0
 
 
+_MONTHS = (
+    "January", "February", "March", "April", "May", "June", "July",
+    "August", "September", "October", "November", "December",
+)
+
+
+def _paper_time_phrase(paper: Dict[str, Any]) -> str:
+    title = " ".join([
+        str(paper.get("paper_title") or ""), str(paper.get("paper_code") or ""),
+        urllib.parse.unquote(str(paper.get("source_url") or "")),
+    ])
+    parts: List[str] = []
+    text = _narrow(title, 260)
+    m = re.search(r"\b(\d{1,2})[ _\-/.](\d{1,2})[ _\-/.](20\d{2})\b", text)
+    if m:
+        day, month = int(m.group(1)), int(m.group(2))
+        if 1 <= month <= 12 and 1 <= day <= 31:
+            parts.append("%d %s %s" % (day, _MONTHS[month - 1], m.group(3)))
+    else:
+        m = re.search(r"\b(\d{1,2})\s+(January|February|March|April|May|June|July|August|"
+                      r"September|October|November|December)\s+(20\d{2})\b", text, re.I)
+        if m:
+            parts.append("%d %s %s" % (int(m.group(1)), m.group(2).title(), m.group(3)))
+    for word in ("Morning", "Afternoon", "Evening"):
+        if re.search(r"\b%s\b" % word, text, re.I):
+            parts.append(word)
+            break
+    m = re.search(r"\bshift\s*[-:]?\s*([12])\b", text, re.I)
+    if m:
+        parts.append("Shift " + m.group(1))
+    return " ".join(parts)
+
+
 def build_search_queries(question: Dict[str, Any], paper: Dict[str, Any], *,
                          limit: Optional[int] = None) -> List[str]:
     stem = _narrow(question.get("stem") or "", 220)
@@ -305,14 +346,18 @@ def build_search_queries(question: Dict[str, Any], paper: Dict[str, Any], *,
     year = int(paper.get("year") or 0)
     code = _narrow(paper.get("paper_code") or "", 40)
     qno = question.get("question_no") or question.get("number") or ""
-    short = stem[:150]
+    short = stem[:130]
+    words = stem.split()
+    phrase = " ".join(words[:12])[:110]
+    time_phrase = _paper_time_phrase(paper)
     queries = [
-        '"%s" %s %s answer correct answer' % (short, exam, year),
-        '%s %s "%s" solution explanation' % (exam, year, short[:120]),
-        '%s %s %s question %s answer key' % (exam, year, code, qno),
+        '"%s" %s %s answer' % (short, exam, year),
+        '%s %s "%s" solution' % (exam, year, phrase),
+        '%s %s %s %s question %s answer key solution' % (
+            exam, year, time_phrase, code, qno,
+        ),
+        '%s %s "%s" answer key' % (exam, year, phrase[:80]),
     ]
-    if code and qno:
-        queries.append('"%s" %s %s set %s answer key question %s' % (exam, year, code, qno, code))
     out: List[str] = []
     seen = set()
     for query in queries:
@@ -360,13 +405,18 @@ def _evidence_excerpt(text: str, question: Dict[str, Any]) -> str:
 
 
 def _answer_hint(text: str, option_count: int) -> Optional[int]:
-    match = _ANSWER_HINT_RE.search(str(text or ""))
-    if not match:
-        return None
-    letter = match.group(1).upper()
-    if letter in "ABCDE":
-        idx = "ABCDE".index(letter)
-        return idx if idx < option_count else None
+    sample = str(text or "")
+    match = _ANSWER_LETTER_RE.search(sample)
+    if match:
+        letter = match.group(1).upper()
+        if letter in "ABCDE":
+            idx = "ABCDE".index(letter)
+            if idx < option_count:
+                return idx
+    for match in _ANSWER_NUMBER_RE.finditer(sample):
+        idx = int(match.group(1)) - 1
+        if 0 <= idx < option_count:
+            return idx
     return None
 
 
@@ -388,6 +438,8 @@ def _search_results_normalized(raw: Any) -> List[Dict[str, Any]]:
             "url": url,
             "title": _narrow(entry.get("title") or "", 200),
             "snippet": _narrow(entry.get("snippet") or entry.get("description") or "", 500),
+            "score": entry.get("score"),
+            "coverage": entry.get("coverage"),
         })
     return out
 
@@ -404,6 +456,21 @@ def gather_question_evidence(question: Dict[str, Any], paper: Dict[str, Any], *,
     queries = build_search_queries(question, paper, limit=max_queries)
     errors: List[str] = []
     candidates: Dict[str, Dict[str, Any]] = {}
+    for role, field in (("answer_key", "answer_key_url"), ("paper_source", "source_url")):
+        raw_url = str(paper.get(field) or "").strip()
+        if not raw_url:
+            continue
+        tier = evidence_source_tier(raw_url, official_domains=official_domains)
+        if tier <= 0:
+            continue
+        key = raw_url.split("#", 1)[0]
+        slot = candidates.setdefault(key, {
+            "url": key, "title": "", "snippet": "", "tier": tier, "rank": -1,
+            "query_index": -1, "score": 0.0, "coverage": 0.0,
+        })
+        slot["direct"] = True
+        slot["role"] = role
+        slot["tier"] = max(int(slot.get("tier") or 0), tier)
     for q_idx, query in enumerate(queries):
         try:
             raw = searcher(query)
@@ -420,6 +487,7 @@ def gather_question_evidence(question: Dict[str, Any], paper: Dict[str, Any], *,
             slot = candidates.setdefault(key, {
                 "url": key, "title": item["title"], "snippet": item["snippet"],
                 "tier": tier, "rank": rank, "query_index": q_idx,
+                "score": item.get("score"), "coverage": item.get("coverage"),
             })
             if len(item.get("snippet") or "") > len(slot.get("snippet") or ""):
                 slot["snippet"] = item["snippet"]
@@ -427,10 +495,51 @@ def gather_question_evidence(question: Dict[str, Any], paper: Dict[str, Any], *,
                 slot["title"] = item["title"]
             slot["tier"] = max(int(slot.get("tier") or 0), tier)
             slot["rank"] = min(int(slot.get("rank") or 99), rank)
+            for meta in ("score", "coverage"):
+                try:
+                    if item.get(meta) is not None:
+                        slot[meta] = max(float(slot.get(meta) or 0.0), float(item.get(meta)))
+                except (TypeError, ValueError):
+                    pass
+    question_terms = {
+        tok for tok in _TOKEN_RE.findall(
+            (str(question.get("stem") or "") + " " + " ".join(str(o) for o in (question.get("options") or []))).lower()
+        ) if tok not in _EXAM_GENERIC_TOKENS
+    }
+
+    def _candidate_priority(c: Dict[str, Any]) -> float:
+        score = 0.0
+        if c.get("direct"):
+            score += 5.0
+            if c.get("role") == "answer_key":
+                score += 0.4
+        try:
+            score += 1.4 * float(c.get("score") or 0.0)
+            score += 2.0 * float(c.get("coverage") or 0.0)
+        except (TypeError, ValueError):
+            pass
+        tier = int(c.get("tier") or 0)
+        score += 0.5 if tier >= 3 else (0.35 if tier == 2 else 0.0)
+        url = str(c.get("url") or "")
+        try:
+            path = (urllib.parse.urlsplit(url).path or "").lower()
+        except Exception:
+            path = ""
+        if path in ("", "/") or len(path.strip("/")) <= 3:
+            score -= 2.2
+        if any(k in path for k in ("question", "solution", "answer", "paper", "pyq", "exam")):
+            score += 0.45
+        title_snippet = (str(c.get("title") or "") + " " + str(c.get("snippet") or "")).lower()
+        if any(k in title_snippet for k in ("question paper", "solution", "answer key")):
+            score += 0.35
+        if question_terms:
+            overlap = len(question_terms & set(_TOKEN_RE.findall(title_snippet)))
+            score += min(1.2, 0.12 * overlap)
+        score -= 0.025 * max(0, int(c.get("rank") if c.get("rank") is not None else 8))
+        return score
+
     ranked = sorted(
-        candidates.values(),
-        key=lambda c: (-int(c.get("tier") or 0), int(c.get("query_index") or 0),
-                       int(c.get("rank") or 99)),
+        candidates.values(), key=lambda c: (-_candidate_priority(c), int(c.get("tier") or 0) * -1),
     )[: int(max_pages or fetch_pages())]
     if not ranked:
         return {
@@ -489,17 +598,20 @@ def gather_question_evidence(question: Dict[str, Any], paper: Dict[str, Any], *,
             continue
         seen_final_urls.add(final_key)
         n = len(sources) + 1
+        hint = _answer_hint(excerpt, option_count)
         source = {
             "n": n, "title": title, "url": final_candidate_url, "site": _host(final_candidate_url),
             "tier": int(final_tier), "snippet": snippet,
-            "excerpt": excerpt, "answer_hint": _answer_hint(excerpt, option_count),
+            "excerpt": excerpt, "answer_hint": hint, "role": candidate.get("role") or "",
             "fetched": True,
         }
         sources.append(source)
         blocks.append(
-            "[Source %d] %s\nURL: %s\nSITE: %s\nTRUST: %s\nSNIPPET: %s\nEXCERPT: %s" % (
+            "[Source %d] %s\nURL: %s\nSITE: %s\nTRUST: %s\nEXTRACTED ANSWER HINT (zero-based; verify): %s\n"
+            "SNIPPET: %s\nEXCERPT: %s" % (
                 n, title or final_candidate_url, final_candidate_url, source["site"],
                 "official" if source["tier"] >= 3 else "established",
+                str(hint) if hint is not None else "(none)",
                 snippet or "(none)", excerpt or "(none)",
             )
         )
@@ -605,9 +717,14 @@ def _citation_entries(raw: Any, evidence: Dict[str, Any], *, answer: int = -1) -
         norm_source = re.sub(r"[^a-z0-9]+", " ", str(source.get("excerpt") or "").casefold())
         verified_quote = ""
         hint_matches = source.get("answer_hint") is not None and int(source.get("answer_hint")) == answer
+        if source.get("answer_hint") is not None and not hint_matches:
+            # The readable source explicitly points at a different option, so
+            # it cannot corroborate this answer.
+            continue
         if quote:
             norm_quote = re.sub(r"[^a-z0-9]+", " ", quote.casefold()).strip()
-            if len(norm_quote) < 12 or len(norm_quote.split()) < 2 or norm_quote not in norm_source:
+            min_len = 8 if hint_matches else 12
+            if len(norm_quote) < min_len or len(norm_quote.split()) < 2 or norm_quote not in norm_source:
                 # A fabricated, trivial or misquoted citation is rejected.
                 continue
             verified_quote = quote
@@ -625,6 +742,7 @@ def _citation_entries(raw: Any, evidence: Dict[str, Any], *, answer: int = -1) -
             "tier": int(source.get("tier") or 2),
             "quote": verified_quote,
             "basis": basis,
+            "hint_match": hint_matches,
         })
     return out
 
@@ -687,7 +805,9 @@ def parse_research_reply(raw: Any, question: Dict[str, Any], evidence: Dict[str,
             "solution": solution, "citations": citations,
         }
     has_official = any(int(c.get("tier") or 0) >= 3 for c in citations)
-    if not has_official and len(citations) < 2 and len(citations) >= min_evidence_sources():
+    has_explicit_hint = any(bool(c.get("hint_match")) for c in citations)
+    if (not has_official and not has_explicit_hint
+            and len(citations) < 2 and len(citations) >= min_evidence_sources()):
         return {
             "ok": False, "reason": "research_needs_corroboration", "answer": answer,
             "confidence": confidence, "issues": issues + ["needs_corroboration"], "origin": origin,
@@ -798,11 +918,41 @@ def question_precheck(question: Dict[str, Any]) -> str:
         return "option_artifact"
     if any(mcq_formats._is_forbidden_option(o) for o in options):
         return "forbidden_option"
-    garble = catalog_papers._garbled_text_issue(stem + " " + " ".join(options))
+    if re.search(r"\*{2,}|_{3,}", stem):
+        return "redacted_or_garbled"
+    garble = _question_garble_issue(stem + " " + " ".join(options))
     if garble:
         return garble
     if not catalog_papers._is_objective_mcq({"stem": stem, "options": options}):
         return "not_objective"
+    return ""
+
+
+def _question_garble_issue(text: Any) -> str:
+    """Garbling/non-English check tuned for one short question, not a whole page."""
+    import catalog_papers
+
+    sample = str(text or "")[:4000]
+    if any(0xE000 <= ord(ch) <= 0xF8FF for ch in sample):
+        return "non_english_or_garbled"
+    latin = sum(1 for ch in sample if "a" <= ch.lower() <= "z")
+    other_alpha = sum(1 for ch in sample if ord(ch) > 0x024F and ch.isalpha())
+    if latin < 8:
+        if other_alpha > 4:
+            return "non_english_or_garbled"
+        return "garbled_text"
+    if other_alpha > max(4, int(latin * 0.30)):
+        return "non_english_or_garbled"
+    tokens = re.findall(r"[A-Za-z]{2,}", sample)
+    if len(tokens) >= 12:
+        vowel_less = sum(
+            1 for tok in tokens if len(tok) >= 3 and not re.search(r"[aeiouAEIOU]", tok)
+        )
+        if vowel_less / float(len(tokens)) > 0.38:
+            return "garbled_text"
+    odd = sum(1 for ch in sample if ch in (catalog_papers._GARBLE_CHARS - {"^"}))
+    if odd / float(max(1, len(sample))) > 0.02:
+        return "garbled_text"
     return ""
 
 

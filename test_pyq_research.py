@@ -254,6 +254,74 @@ class PreviousYearResearchTests(unittest.TestCase):
         self.assertTrue(evidence["sources"][0]["answer_hint"] == 1)
         self.assertIn("Answer: B. Carbon dioxide", evidence["evidence_text"])
 
+    def test_answer_hint_reads_letter_and_numeric_answer_forms(self):
+        self.assertEqual(pyq_research._answer_hint("Answer: B. Carbon dioxide.", 4), 1)
+        self.assertEqual(pyq_research._answer_hint("Answer (3) Sol. ...", 4), 2)
+        self.assertEqual(pyq_research._answer_hint("Official Ans. by NTA (1) 6.", 4), 0)
+        self.assertEqual(pyq_research._answer_hint("correct option (4)", 4), 3)
+        self.assertIsNone(pyq_research._answer_hint("Answer (7)", 4))
+
+    def test_paper_source_is_fetched_before_generic_exam_pages(self):
+        def search(_query):
+            return [
+                {"url": "https://nta.ac.in/", "title": "NTA home", "snippet": "Official site",
+                 "score": 1.2, "coverage": 0.8},
+                {"url": "https://www.examside.com/q1-solution", "title": "Q1 solution",
+                 "snippet": "Which gas do plants absorb? Answer B", "score": 1.1, "coverage": 0.7},
+            ]
+
+        def fetch(url):
+            if url.endswith(".pdf"):
+                return {"ok": True, "final_url": url, "title": "JEE Main 2025 solutions",
+                        "text": "1. Which gas do plants absorb during photosynthesis? "
+                                "Answer (2) Sol. Carbon dioxide is absorbed."}
+            if url == "https://nta.ac.in/":
+                return {"ok": True, "final_url": url, "title": "NTA home",
+                        "text": "National Testing Agency home page with general information."}
+            return {"ok": True, "final_url": url, "title": "Q1 solution",
+                    "text": "Which gas do plants absorb during photosynthesis? Answer: B. Carbon dioxide."}
+
+        evidence = pyq_research.gather_question_evidence(
+            {"stem": "Which gas do plants absorb during photosynthesis?",
+             "options": ["Oxygen", "Carbon dioxide", "Nitrogen", "Hydrogen"], "question_no": 1},
+            {"exam_slug": "jee-main", "exam_title": "JEE Main", "year": 2025,
+             "paper_title": "JEE Main 2025 Shift 1", "source_url": "https://byjus.com/paper-solutions.pdf"},
+            search_fn=search, fetch_fn=fetch, max_queries=1, max_pages=4,
+        )
+        self.assertTrue(evidence["ok"], evidence)
+        self.assertEqual(evidence["sources"][0]["url"], "https://byjus.com/paper-solutions.pdf")
+        self.assertEqual(evidence["sources"][0]["answer_hint"], 1)
+        self.assertIn("EXTRACTED ANSWER HINT (zero-based; verify): 1", evidence["evidence_text"])
+
+    def test_question_precheck_accepts_clean_math_and_rejects_garble(self):
+        clean = {
+            "stem": "If C(2n, 3) : C(n, 3) = 10 : 1, then the ratio (n^2 + 3n) : (n^2 - 3n + 4) is",
+            "options": ["5:4", "4:5", "3:4", "4:3"],
+        }
+        self.assertEqual(pyq_research.question_precheck(clean), "")
+        redacted = dict(clean, stem="The sum of all the ***s of the equation is")
+        self.assertEqual(pyq_research.question_precheck(redacted), "redacted_or_garbled")
+        garbled = {
+            "stem": "h[aV H«$mpÝV go VmËn`© A{YH$ $gb| CJmZm A{YH$ CnO XoZo dmbo amoJ à{VamoYr nm¡Ym| H$m {dH$mg",
+            "options": ["A{YH$ $gb| CJmZm", "A{YH$ CnO XoZo dmbo amoJ", "H$_ bmJV H$s IoVr", "O¡{dH$ IoVr"],
+        }
+        self.assertTrue(pyq_research.question_precheck(garbled))
+
+    def test_paper_time_phrase_extracts_date_and_session_for_queries(self):
+        phrase = pyq_research._paper_time_phrase({
+            "paper_title": "AnsSol JEEMain 2023 Ph 2 06 04 2023 Morning Paper",
+            "source_url": "https://cdn.example.com/AnsSol_06-04-2023_Morning-Paper.pdf",
+        })
+        self.assertIn("6 April 2023", phrase)
+        self.assertIn("Morning", phrase)
+        queries = pyq_research.build_search_queries(
+            {"stem": "The straight lines l1 and l2 pass through the origin and trisect the line segment",
+             "question_no": 1},
+            {"exam_title": "JEE Main", "year": 2023, "paper_code": "", "paper_title": "06 04 2023 Morning"},
+            limit=4,
+        )
+        self.assertTrue(any("6 April 2023" in q and "question 1" in q for q in queries))
+
     def test_research_reply_validation_rejects_low_confidence_missing_citations_and_unresolved(self):
         question = {"stem": "Which gas do plants absorb during photosynthesis?",
                     "options": ["Oxygen", "Carbon dioxide", "Nitrogen", "Hydrogen"], "question_no": 1}
@@ -282,19 +350,38 @@ class PreviousYearResearchTests(unittest.TestCase):
             "ok": True, "queries": ["q"],
             "sources": [{
                 "n": 1, "title": "Prep solution", "url": "https://www.examside.com/q1",
-                "site": "examside.com", "tier": 2, "snippet": "Answer: B. Carbon dioxide.",
-                "excerpt": "Which gas do plants absorb? Answer: B. Carbon dioxide.",
-                "answer_hint": 1, "fetched": True,
+                "site": "examside.com", "tier": 2, "snippet": "Photosynthesis notes.",
+                "excerpt": "Which gas do plants absorb? The answer is not printed explicitly here.",
+                "answer_hint": None, "fetched": True,
             }],
-            "evidence_text": "[Source 1] Prep solution\nAnswer: B. Carbon dioxide.",
+            "evidence_text": "[Source 1] Prep solution\nWhich gas do plants absorb? "
+                            "The answer is not printed explicitly here.",
             "errors": [],
         }
         single_tier2 = json.loads(self._research_reply(citations=[{
-            "source": 1, "quote": "Answer: B. Carbon dioxide.", "basis": "One prep site.",
+            "source": 1, "quote": "The answer is not printed explicitly here.",
+            "basis": "One prep site explains the fact.",
         }])["text"])
         self.assertEqual(
             pyq_research.parse_research_reply(single_tier2, question, tier2)["reason"],
             "research_needs_corroboration",
+        )
+        explicit_hint = dict(tier2)
+        explicit_hint["sources"] = [dict(tier2["sources"][0], answer_hint=1,
+                                         excerpt="Which gas do plants absorb? Answer: B. Carbon dioxide.")]
+        single_hint = json.loads(self._research_reply(citations=[{
+            "source": 1, "quote": "Answer: B. Carbon dioxide.", "basis": "Explicit answer on a trusted site.",
+        }])["text"])
+        self.assertTrue(pyq_research.parse_research_reply(single_hint, question, explicit_hint)["ok"])
+        conflicting = dict(explicit_hint)
+        conflicting["sources"] = [dict(tier2["sources"][0], answer_hint=0,
+                                       excerpt="Which gas do plants absorb? Answer: A. Oxygen.")]
+        conflict_reply = json.loads(self._research_reply(citations=[{
+            "source": 1, "quote": "Answer: A. Oxygen.", "basis": "Conflicting hint.",
+        }])["text"])
+        self.assertEqual(
+            pyq_research.parse_research_reply(conflict_reply, question, conflicting)["reason"],
+            "research_no_valid_citation",
         )
         trivial_quote = json.loads(self._research_reply(citations=[{
             "source": 1, "quote": "the", "basis": "Trivial word.",
