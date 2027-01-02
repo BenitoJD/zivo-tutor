@@ -388,20 +388,65 @@ def _default_fetch(url: str, query: str = "") -> Dict[str, Any]:
     return result if isinstance(result, dict) else {"ok": False, "error": "fetch failed"}
 
 
+_WINDOW_STOP_WORDS = frozenset((
+    "the", "and", "for", "with", "from", "that", "this", "which", "then", "are",
+    "was", "were", "has", "have", "not", "but", "its", "into", "each", "their",
+    "they", "when", "what", "will", "would", "can", "could", "should", "all",
+    "any", "one", "two", "given", "below", "above", "following", "statement",
+    "statements", "consider", "choose", "correct", "answer", "question", "value",
+))
+
+
+def _question_window(raw: str, question: Dict[str, Any], size: int = 3600) -> str:
+    """Return a page slice starting at this exact question, not a neighbour."""
+    stem = str(question.get("stem") or "")
+    tokens = [
+        tok for tok in _TOKEN_RE.findall(stem.lower())
+        if len(tok) >= 3 and tok not in _WINDOW_STOP_WORDS
+    ][:9]
+    raw_low = raw.lower()
+    if not tokens:
+        return ""
+    first = tokens[0]
+    positions = [m.start() for m in re.finditer(r"(?<![a-z0-9])%s(?![a-z0-9])" % re.escape(first), raw_low)][:24]
+    best_pos = -1
+    best_score = 0
+    for pos in positions:
+        probe = raw_low[pos: pos + 1600]
+        score = sum(1 for tok in tokens[1:] if tok in probe)
+        if score > best_score:
+            best_score = score
+            best_pos = pos
+    if best_pos < 0 or best_score < 2:
+        return ""
+    start = max(0, best_pos - 12)
+    prefix_start = max(0, best_pos - 80)
+    prefix = raw[prefix_start:best_pos]
+    marker = None
+    for match in re.finditer(r"(?:^|\s)((?:Q\.?\s*)?\d{1,3}[.)])\s+", prefix):
+        marker = match
+    if marker is not None:
+        start = prefix_start + marker.start() + (1 if marker.group(0)[:1].isspace() else 0)
+    return raw[start: start + size]
+
+
 def _evidence_excerpt(text: str, question: Dict[str, Any]) -> str:
     raw = _WS_RE.sub(" ", str(text or "")).strip()
     if not raw:
         return ""
+    window = _question_window(raw, question)
+    if window:
+        return _narrow(window, 3600)
     query = " ".join([
         str(question.get("stem") or ""), " ".join(str(o) for o in (question.get("options") or [])),
     ])
     try:
         import web_research
 
-        excerpt, _used = web_research._page_excerpt(query, raw, 2400)
-        return _narrow(excerpt, 2600)
+        excerpt, _used = web_research._page_excerpt(query, raw, 2800)
+        return _narrow(excerpt, 3000)
     except Exception:
-        return raw[:2400]
+        return _narrow(raw[:2800], 3000)
 
 
 def _answer_hint(text: str, option_count: int) -> Optional[int]:

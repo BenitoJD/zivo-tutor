@@ -261,6 +261,22 @@ class PreviousYearResearchTests(unittest.TestCase):
         self.assertEqual(pyq_research._answer_hint("correct option (4)", 4), 3)
         self.assertIsNone(pyq_research._answer_hint("Answer (7)", 4))
 
+    def test_evidence_excerpt_starts_at_the_question_not_previous_answer(self):
+        page = (
+            "5. Previous question about geometry? Answer (4) Sol. Previous worked solution. "
+            "1. The straight lines l1 and l2 pass through the origin and trisect the line segment "
+            "of the line L : 9x + 5y = 45 between the axes. Answer (3) Sol. Working gives option 3. "
+            "2. Next question about probability? Answer (1) Sol. Next solution."
+        )
+        question = {
+            "stem": "The straight lines l1 and l2 pass through the origin and trisect the line segment of the line L : 9x + 5y = 45",
+            "options": ["a", "b", "c", "d"],
+        }
+        excerpt = pyq_research._evidence_excerpt(page, question)
+        self.assertTrue(excerpt.startswith("1. The straight lines"), excerpt)
+        self.assertEqual(pyq_research._answer_hint(excerpt, 4), 2)
+        self.assertNotIn("Answer (4)", excerpt)
+
     def test_paper_source_is_fetched_before_generic_exam_pages(self):
         def search(_query):
             return [
@@ -373,6 +389,13 @@ class PreviousYearResearchTests(unittest.TestCase):
             "source": 1, "quote": "Answer: B. Carbon dioxide.", "basis": "Explicit answer on a trusted site.",
         }])["text"])
         self.assertTrue(pyq_research.parse_research_reply(single_hint, question, explicit_hint)["ok"])
+        numeric_hint = dict(tier2)
+        numeric_hint["sources"] = [dict(tier2["sources"][0], answer_hint=1,
+                                        excerpt="Which gas do plants absorb during photosynthesis? Answer (2) Sol.")]
+        numeric_reply = json.loads(self._research_reply(citations=[{
+            "source": 1, "quote": "Answer (2)", "basis": "Numeric answer from a trusted solution page.",
+        }])["text"])
+        self.assertTrue(pyq_research.parse_research_reply(numeric_reply, question, numeric_hint)["ok"])
         conflicting = dict(explicit_hint)
         conflicting["sources"] = [dict(tier2["sources"][0], answer_hint=0,
                                        excerpt="Which gas do plants absorb? Answer: A. Oxygen.")]
