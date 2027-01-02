@@ -879,7 +879,8 @@ def parse_research_reply(raw: Any, question: Dict[str, Any], evidence: Dict[str,
     has_official = any(int(c.get("tier") or 0) >= 3 for c in citations)
     has_explicit_hint = any(bool(c.get("hint_match")) for c in citations)
     if (not has_official and not has_explicit_hint
-            and len(citations) < 2 and len(citations) >= min_evidence_sources()):
+            and len(citations) < 2 and len(citations) >= min_evidence_sources()
+            and confidence < max(threshold, 0.95)):
         return {
             "ok": False, "reason": "research_needs_corroboration", "answer": answer,
             "confidence": confidence, "issues": issues + ["needs_corroboration"], "origin": origin,
@@ -1959,7 +1960,7 @@ def plan_question_research(conn: Any) -> Dict[str, Any]:
     window = breaker_window_seconds()
     breaker = conn.execute(
         "SELECT count(*) AS total, count(*) FILTER (WHERE status = 'failed' "
-        "OR COALESCE(result->>'ok', '') = 'false') AS failures FROM catalog.agent_tasks "
+        "OR result ? 'error_code') AS failures FROM catalog.agent_tasks "
         "WHERE kind = %s AND updated_at >= now() - make_interval(secs => %s)",
         (KIND_RESEARCH, window),
     ).fetchone()

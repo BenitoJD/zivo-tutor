@@ -387,6 +387,11 @@ class PreviousYearResearchTests(unittest.TestCase):
             pyq_research.parse_research_reply(single_tier2, question, tier2)["reason"],
             "research_needs_corroboration",
         )
+        high_conf = json.loads(self._research_reply(confidence=0.99, citations=[{
+            "source": 1, "quote": "The answer is not printed explicitly here.",
+            "basis": "One prep site explains the fact.",
+        }])["text"])
+        self.assertTrue(pyq_research.parse_research_reply(high_conf, question, tier2)["ok"])
         explicit_hint = dict(tier2)
         explicit_hint["sources"] = [dict(tier2["sources"][0], answer_hint=1,
                                          excerpt="Which gas do plants absorb? Answer: B. Carbon dioxide.")]
@@ -673,6 +678,27 @@ class PreviousYearResearchTests(unittest.TestCase):
         self.assertEqual(after["status"], "duplicate")
         self.assertEqual(int(after["item_id"]), int(first["item_id"]))
         self.assertEqual(count, 1)
+
+    def test_planner_breaker_ignores_normal_unresolved_results(self):
+        _outcome, paper, questions = self._process_paper()
+        with history_db._raw_connect("public") as conn:
+            with conn.transaction():
+                for idx in range(6):
+                    conn.execute(
+                        "INSERT INTO catalog.agent_tasks (kind, target, status, result, dedupe_key) "
+                        "VALUES (%s, %s, 'done', %s, %s)",
+                        (pyq_research.KIND_RESEARCH, history_db._jsonb({"question_id": 90000 + idx}),
+                         history_db._jsonb({"ok": False, "reason": "research_unresolved"}),
+                         "unresolved-test-%d-%s" % (idx, uuid.uuid4().hex[:6])),
+                    )
+                plan = pyq_research.plan_question_research(conn)
+                tasks = int(conn.execute(
+                    "SELECT count(*) AS c FROM catalog.agent_tasks WHERE kind = %s AND status = 'queued'",
+                    (pyq_research.KIND_RESEARCH,),
+                ).fetchone()["c"])
+        self.assertNotEqual(plan.get("paused"), "provider_unhealthy", plan)
+        self.assertGreaterEqual(tasks, 1)
+        self.assertGreaterEqual(int(plan.get("enqueued") or 0), 1)
 
     def test_handler_rejects_garbled_question_without_llm_or_search(self):
         with history_db._raw_connect("public") as conn:
