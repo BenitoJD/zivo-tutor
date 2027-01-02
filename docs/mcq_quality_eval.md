@@ -151,7 +151,11 @@ every approved row: curated seed rows are refreshed from `catalog_seed.json`
 (restoring their reading passages and clean explanations), failing
 non-seed rows get complete rebuilt explanations and option notes when possible,
 and any row that still fails the rubric with a required passage is quarantined
-with an audit record. Deploy verification then asserts that 100% of approved
+with an audit record. Public migration `p0046_balance_mcq_option_positions`
+then shuffles stored option order for shuffleable approved rows with balanced
+target positions (remapping multi-select indexes and parallel option notes)
+while leaving fixed-order formats and items held by unanswered practice
+snapshots unchanged. Deploy verification then asserts that 100% of approved
 rows are ready with no blocking issue across every format present.
 
 **Continuous production tracking:** `catalog_quality.plan_quality_goal_sweep`
@@ -192,7 +196,7 @@ row quarantined.
 ## Evaluation commands
 
 ```bash
-# Golden deterministic fixture (31 cases across all supported formats and flaw categories)
+# Golden deterministic fixture (46 cases across all 15 supported formats and flaw categories)
 .venv/bin/python scripts/eval_mcq_quality.py
 
 # Fixture with full JSON detail

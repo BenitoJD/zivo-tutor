@@ -145,7 +145,7 @@ class SchemaWaveTests(unittest.TestCase):
             state = conn.execute("SELECT version FROM public.auth_schema_state WHERE id = 1").fetchone()
             self.assertEqual(int(state['version']), history_db.SCHEMA_VERSION)
             prew = conn.execute("SELECT version_num FROM public.alembic_version_public").fetchone()
-            self.assertEqual(prew['version_num'], 'p0045')
+            self.assertEqual(prew['version_num'], 'p0046')
             cols = {r['column_name'] for r in conn.execute(
                 "SELECT column_name FROM information_schema.columns "
                 "WHERE table_schema = 'public' AND table_name = 'auth_users'"

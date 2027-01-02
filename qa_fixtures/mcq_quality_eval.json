@@ -950,6 +950,192 @@
           "scoring_artifact"
         ]
       }
+    },
+    {
+      "id": "good_case_passage_format",
+      "description": "case-passage item with its full scenario printed in the stem",
+      "item": {
+        "question": "A student reads that a plant cell keeps its genetic material inside a membrane-bound nucleus and that its chloroplasts contain chlorophyll for photosynthesis. Which conclusion follows from this scenario?",
+        "options": [
+          "The nucleus stores DNA while chloroplasts absorb light energy.",
+          "The nucleus absorbs light while chloroplasts store DNA.",
+          "Both structures store genetic material and absorb light.",
+          "Neither structure carries out a function in the cell."
+        ],
+        "answer": 0,
+        "explanation": "The nucleus stores genetic material and chloroplasts contain chlorophyll for absorbing light energy. The nucleus does not absorb light, chloroplasts do not store DNA, and both organelles have distinct roles, so the other options are incorrect.",
+        "question_format": "case_passage",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85,
+        "issues_exclude": [
+          "negative_stem",
+          "overlapping_options"
+        ]
+      }
+    },
+    {
+      "id": "good_data_interpretation_format",
+      "description": "data-interpretation item with every value printed in the stem",
+      "item": {
+        "question": "A shop sold 20 pens on Monday, 30 pens on Tuesday and 40 pens on Wednesday. What was the average number of pens sold per day?",
+        "options": [
+          "20",
+          "30",
+          "40",
+          "90"
+        ],
+        "answer": 1,
+        "explanation": "The average is (20 + 30 + 40) / 3 = 90 / 3 = 30 pens per day. The values 20 and 40 are single-day counts, and 90 is the total, not the average.",
+        "question_format": "data_interpretation",
+        "difficulty": "medium",
+        "cognitive_level": "application"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_error_spotting_format",
+      "description": "error-spotting item with labelled parts and one clear error",
+      "item": {
+        "question": "Identify the part with the grammatical error: (1) She go (2) to school (3) every day (4) by bus.",
+        "options": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "answer": 0,
+        "explanation": "Part 1 is incorrect because the subject she requires the verb goes, while parts 2, 3 and 4 are correct. The other parts cannot be the error because they fit the sentence grammatically.",
+        "question_format": "error_spotting",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85,
+        "issues_exclude": [
+          "negative_stem"
+        ]
+      }
+    },
+    {
+      "id": "good_exception_negative_format",
+      "description": "exception-negative item with short NOT wording and one clear exception",
+      "item": {
+        "question": "Which of the following is NOT a primary colour of light?",
+        "options": [
+          "Red",
+          "Green",
+          "Blue",
+          "White"
+        ],
+        "answer": 3,
+        "explanation": "Red, green and blue are the primary colours of light, while white is a mixture of colours and is not a primary colour. The other options are therefore incorrect because each one is a primary colour.",
+        "question_format": "exception_negative",
+        "difficulty": "easy",
+        "cognitive_level": "recall"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85,
+        "issues_exclude": [
+          "negative_stem"
+        ]
+      }
+    },
+    {
+      "id": "good_fill_blank_format",
+      "description": "fill-blank item with a complete sentence and one grammatical completion",
+      "item": {
+        "question": "Choose the word that best completes the sentence: The committee ___ its report before the deadline.",
+        "options": [
+          "submitted",
+          "submitting",
+          "submit",
+          "submits"
+        ],
+        "answer": 0,
+        "explanation": "The past tense verb submitted fits the completed action before the deadline. Submitting is a participle, submit does not fit the completed past action, and submits is present tense, so the other options are incorrect.",
+        "question_format": "fill_blank",
+        "difficulty": "medium",
+        "cognitive_level": "conceptual"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_logical_puzzle_format",
+      "description": "logical puzzle with a unique forced arrangement",
+      "item": {
+        "question": "Three friends A, B and C sit in a row. A is to the left of B. C is to the left of A. Who sits in the middle?",
+        "options": [
+          "A",
+          "B",
+          "C",
+          "Cannot be determined"
+        ],
+        "answer": 0,
+        "explanation": "Because C is to the left of A and A is to the left of B, the only order is C, A, B, so A sits in the middle. B sits at the right end, C sits at the left end, and the order is uniquely determined.",
+        "question_format": "logical_puzzle",
+        "difficulty": "medium",
+        "cognitive_level": "analysis"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_numerical_calculation_format",
+      "description": "numerical calculation with units and near-miss distractors",
+      "item": {
+        "question": "A car travels 150 km in 3 hours at a constant speed. What is its speed in km/h?",
+        "options": [
+          "30 km/h",
+          "45 km/h",
+          "50 km/h",
+          "60 km/h"
+        ],
+        "answer": 2,
+        "explanation": "Speed equals distance divided by time, so 150 / 3 = 50 km/h. The value 30 comes from dividing by 5, 45 is not the quotient, and 60 would cover 180 km in 3 hours.",
+        "question_format": "numerical_calculation",
+        "difficulty": "easy",
+        "cognitive_level": "application"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
+    },
+    {
+      "id": "good_sentence_rearrangement_format",
+      "description": "sentence-rearrangement item with labelled parts in the stem and pure code options",
+      "item": {
+        "question": "Parts of a sentence are given below in jumbled order. Arrange the parts in the correct order to form a meaningful sentence: A. throughout the past century B. the use of animal research C. and it continues to be used to understand many diseases D. has been of considerable importance E. in the field of scientific and medical advancements",
+        "options": [
+          "AECDB",
+          "ECDBA",
+          "ADEBC",
+          "EDCBA"
+        ],
+        "answer": 0,
+        "explanation": "AECDB forms a meaningful sentence, while the other orders disrupt the grammar and logical connection between the parts. The correct code joins the introductory phrase, the subject, the verb phrase and the continuation in a coherent sequence.",
+        "question_format": "sentence_rearrangement",
+        "difficulty": "hard",
+        "cognitive_level": "analysis"
+      },
+      "expect": {
+        "ready": true,
+        "min_score": 85
+      }
     }
   ]
 }
