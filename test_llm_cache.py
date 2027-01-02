@@ -191,6 +191,110 @@ class IsolatedRoleCacheIdTests(unittest.TestCase):
         self.assertNotEqual(sid1, sid3)
 
 
+class CachePreflightPolicyTests(unittest.TestCase):
+    def test_full_prompt_preflight_is_opt_in_by_default(self):
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("ZIVO_LLM_CACHE_PREFLIGHT", None)
+            self.assertFalse(llm_cache.preflight_enabled())
+        with mock.patch.dict(os.environ, {"ZIVO_LLM_CACHE_PREFLIGHT": "1"}, clear=False):
+            self.assertTrue(llm_cache.preflight_enabled())
+
+
+class ResponseCacheTests(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.TemporaryDirectory()
+        self.cache_dir = Path(self.td.name) / "response-cache"
+
+    def tearDown(self):
+        self.td.cleanup()
+
+    def test_response_cache_key_is_tenant_and_prompt_sensitive_and_ttl_expires(self):
+        env = {
+            "ZIVO_LLM_RESPONSE_CACHE": "1",
+            "ZIVO_LLM_RESPONSE_CACHE_DIR": str(self.cache_dir),
+            "ZIVO_LLM_RESPONSE_CACHE_TTL_SEC": "120",
+        }
+        with mock.patch.dict(os.environ, env, clear=False):
+            key = llm_cache.response_cache_key(
+                role="mcq", prompt="Prompt A", system_text="system rules",
+                system_file="mcq_studio_system.md", provider="amr-link", model="m",
+                thinking="medium", schema="public",
+            )
+            other_prompt = llm_cache.response_cache_key(
+                role="mcq", prompt="Prompt B", system_text="system rules",
+                system_file="mcq_studio_system.md", provider="amr-link", model="m",
+                thinking="medium", schema="public",
+            )
+            other_tenant = llm_cache.response_cache_key(
+                role="mcq", prompt="Prompt A", system_text="system rules",
+                system_file="mcq_studio_system.md", provider="amr-link", model="m",
+                thinking="medium", schema="u_other",
+            )
+            self.assertEqual(len(key), 64)
+            self.assertNotEqual(key, other_prompt)
+            self.assertNotEqual(key, other_tenant)
+            self.assertTrue(llm_cache.put_response_cache(
+                key, text='{"items":[]}', stop_reason="stop", schema="public", now=1000.0))
+            hit = llm_cache.get_response_cache(key, schema="public", now=1060.0)
+            self.assertIsNotNone(hit)
+            self.assertEqual(hit["text"], '{"items":[]}')
+            self.assertIsNone(llm_cache.get_response_cache(key, schema="public", now=1201.0))
+            self.assertIsNone(llm_cache.get_response_cache(key, schema="public", now=1060.0))
+
+    def test_only_catalog_roles_use_response_cache(self):
+        self.assertTrue(llm_cache.response_cache_role("mcq"))
+        self.assertTrue(llm_cache.response_cache_role("mcq_verify"))
+        self.assertTrue(llm_cache.response_cache_role("pyq_research"))
+        self.assertFalse(llm_cache.response_cache_role("writing"))
+        self.assertFalse(llm_cache.response_cache_role("hints"))
+        self.assertFalse(llm_cache.response_cache_role("reading"))
+
+    def test_isolated_pi_turn_reuses_cached_reply_without_starting_pi(self):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        root = Path(td.name)
+        work = root / "work"
+        work.mkdir()
+        system = root / "mcq_review_system.md"
+        system.write_text("Static review policy long enough for the cache key.", encoding="utf-8")
+        calls = []
+
+        def fake_popen(cmd, **kw):
+            calls.append(list(cmd))
+            return _FakeProc(_ok_events("CACHED_REVIEW"))
+
+        env = {
+            "ZIVO_LLM_RESPONSE_CACHE": "1",
+            "ZIVO_LLM_RESPONSE_CACHE_DIR": str(root / "response-cache"),
+        }
+        tokens = tenant.activate("public", None)
+        try:
+            with mock.patch.dict(os.environ, env, clear=False), \
+                 mock.patch.object(th, "TUTOR_WORK", work), \
+                 mock.patch.object(th.llm_models, "active_selection", return_value={
+                     "provider": "amr-link", "model": "deepseek-v4.1-flash-eco-1214"}), \
+                 mock.patch.object(th.subprocess, "Popen", side_effect=fake_popen):
+                first = th._run_isolated_pi_turn(
+                    system, "Review this exact payload.", "low", prefix="mcqreview",
+                    session_prefix="mcqreview", role="mcq_review", label="review",
+                    default_thinking="low", require_available=lambda: True,
+                    cache_prime=False,
+                )
+                second = th._run_isolated_pi_turn(
+                    system, "Review this exact payload.", "low", prefix="mcqreview",
+                    session_prefix="mcqreview", role="mcq_review", label="review",
+                    default_thinking="low", require_available=lambda: True,
+                    cache_prime=False,
+                )
+        finally:
+            tenant.reset(tokens)
+        self.assertEqual(first["text"], "CACHED_REVIEW")
+        self.assertEqual(second["text"], "CACHED_REVIEW")
+        self.assertTrue(second.get("cached_reply"))
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(int(second["usage"]["totalTokens"]), 0)
+
+
 class DiagramCacheIdTests(unittest.TestCase):
     def test_diagram_runs_pass_stable_cache_session_id_and_keep_in_memory_session(self):
         with tempfile.TemporaryDirectory() as td:

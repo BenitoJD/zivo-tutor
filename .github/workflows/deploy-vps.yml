@@ -215,6 +215,9 @@ jobs:
           ZIVO_LLM_GATEWAY_TOKEN: ${{ secrets.ZIVO_LLM_GATEWAY_TOKEN }}
           ZIVO_LLM_PROVIDER: amr-link
           ZIVO_LLM_MODEL: deepseek-v4.1-flash-eco-1214
+          ZIVO_LLM_RESPONSE_CACHE: '1'
+          ZIVO_LLM_RESPONSE_CACHE_TTL_SEC: '86400'
+          ZIVO_LLM_RESPONSE_CACHE_MAX_ENTRIES: '4000'
           ZIVO_CATALOG_AGENT: '1'
           ZIVO_CATALOG_NEWS: '1'
           ZIVO_CATALOG_REFILL_TARGET: '12'
@@ -286,6 +289,9 @@ jobs:
             printf 'ZIVO_LLM_GATEWAY_TOKEN=%q\n' "$gateway_token"
             printf 'ZIVO_LLM_PROVIDER=%q\n' "$ZIVO_LLM_PROVIDER"
             printf 'ZIVO_LLM_MODEL=%q\n' "$ZIVO_LLM_MODEL"
+            printf 'ZIVO_LLM_RESPONSE_CACHE=%q\n' "$ZIVO_LLM_RESPONSE_CACHE"
+            printf 'ZIVO_LLM_RESPONSE_CACHE_TTL_SEC=%q\n' "$ZIVO_LLM_RESPONSE_CACHE_TTL_SEC"
+            printf 'ZIVO_LLM_RESPONSE_CACHE_MAX_ENTRIES=%q\n' "$ZIVO_LLM_RESPONSE_CACHE_MAX_ENTRIES"
             printf 'ZIVO_CATALOG_AGENT=%q\n' "$ZIVO_CATALOG_AGENT"
             printf 'ZIVO_CATALOG_NEWS=%q\n' "$ZIVO_CATALOG_NEWS"
             printf 'ZIVO_CATALOG_REFILL_TARGET=%q\n' "$ZIVO_CATALOG_REFILL_TARGET"
@@ -340,12 +346,15 @@ jobs:
           chmod 600 .env
           tmp="$(mktemp .env.XXXXXX)"
           chmod 600 "$tmp"
-          grep -v -E '^(AMR_LINK_API_KEY|AMR_LINK_API_KEYS|AMR_API_KEY|ZIVO_AMR_API_KEY|ZIVO_LLM_PROVIDER|ZIVO_LLM_MODEL|ZIVO_PI_PROVIDER|ZIVO_PI_MODEL|CMD_API_KEY|COMMANDCODE_API_KEY|ZIVO_CMD_API_KEY|OPENCODE_API_KEY|ZIVO_LLM_ENV_FILE|ZIVO_LLM_GATEWAY_.*|ZIVO_LLM_KEY_.*|ZIVO_VERIFY_VERIFIER_.*|ZIVO_RECALL_(MODEL|PROVIDER|BASE_URL)|PI_CACHE_RETENTION|ZIVO_CATALOG_.*|ZIVO_QUIZ_CONCURRENCY|ZIVO_ANSWER_CACHE|ZIVO_PREGEN|ZIVO_PI_WARM)=' .env > "$tmp" || true
+          grep -v -E '^(AMR_LINK_API_KEY|AMR_LINK_API_KEYS|AMR_API_KEY|ZIVO_AMR_API_KEY|ZIVO_LLM_PROVIDER|ZIVO_LLM_MODEL|ZIVO_PI_PROVIDER|ZIVO_PI_MODEL|CMD_API_KEY|COMMANDCODE_API_KEY|ZIVO_CMD_API_KEY|OPENCODE_API_KEY|ZIVO_LLM_ENV_FILE|ZIVO_LLM_GATEWAY_.*|ZIVO_LLM_KEY_.*|ZIVO_LLM_RESPONSE_CACHE.*|ZIVO_VERIFY_VERIFIER_.*|ZIVO_RECALL_(MODEL|PROVIDER|BASE_URL)|PI_CACHE_RETENTION|ZIVO_CATALOG_.*|ZIVO_QUIZ_CONCURRENCY|ZIVO_ANSWER_CACHE|ZIVO_PREGEN|ZIVO_PI_WARM)=' .env > "$tmp" || true
           if [ -n "${AMR_LINK_API_KEY:-}" ]; then printf 'AMR_LINK_API_KEY=%s\n' "$AMR_LINK_API_KEY" >> "$tmp"; fi
           if [ -n "${AMR_LINK_API_KEYS:-}" ]; then printf 'AMR_LINK_API_KEYS=%s\n' "$AMR_LINK_API_KEYS" >> "$tmp"; fi
           if [ -n "${ZIVO_LLM_GATEWAY_TOKEN:-}" ]; then printf 'ZIVO_LLM_GATEWAY_TOKEN=%s\n' "$ZIVO_LLM_GATEWAY_TOKEN" >> "$tmp"; fi
           printf 'ZIVO_LLM_PROVIDER=%s\n' "$ZIVO_LLM_PROVIDER" >> "$tmp"
           printf 'ZIVO_LLM_MODEL=%s\n' "$ZIVO_LLM_MODEL" >> "$tmp"
+          printf 'ZIVO_LLM_RESPONSE_CACHE=%s\n' "$ZIVO_LLM_RESPONSE_CACHE" >> "$tmp"
+          printf 'ZIVO_LLM_RESPONSE_CACHE_TTL_SEC=%s\n' "$ZIVO_LLM_RESPONSE_CACHE_TTL_SEC" >> "$tmp"
+          printf 'ZIVO_LLM_RESPONSE_CACHE_MAX_ENTRIES=%s\n' "$ZIVO_LLM_RESPONSE_CACHE_MAX_ENTRIES" >> "$tmp"
           printf 'ZIVO_CATALOG_AGENT=%s\n' "$ZIVO_CATALOG_AGENT" >> "$tmp"
           printf 'ZIVO_CATALOG_NEWS=%s\n' "$ZIVO_CATALOG_NEWS" >> "$tmp"
           printf 'ZIVO_CATALOG_REFILL_TARGET=%s\n' "$ZIVO_CATALOG_REFILL_TARGET" >> "$tmp"
@@ -493,7 +502,7 @@ jobs:
           done
           docker exec -u zivo zivo-app /app/.venv/bin/python -c 'import json, urllib.request; d=json.load(urllib.request.urlopen("http://llm-gateway:8788/status", timeout=4)); assert d["ok"] and d["pool"]["total"] >= 1, d; print("llm gateway verified: keys=%d available=%d" % (d["pool"]["total"], d["pool"]["available"]))'
           for c in zivo-app zivo-worker-io; do
-            docker exec -u zivo "$c" /app/.venv/bin/python -c 'import json, os, llm_models, llm_policy, llm_usage, catalog_verify, item_content; data=json.load(open("/app/harness/agent/models.json")); assert set(data["providers"]) == {"amr-link"}, set(data["providers"]); compat=data["providers"]["amr-link"]["compat"]; assert compat.get("supportsStore") is False and compat.get("promptCacheKeyMode") == "enabled" and compat.get("supportsLongCacheRetention") is True; assert catalog_verify.MCQ_VERIFY_SYSTEM.startswith(llm_policy.CATALOG_POLICY) and item_content.PASSAGE_SYSTEM.startswith(llm_policy.CATALOG_POLICY); assert llm_models.provider_env("amr-link", "k") == {"AMR_LINK_API_KEY": "k", "PI_CACHE_RETENTION": "long"}; s=llm_usage.normalize_usage({"prompt_tokens": 100, "prompt_tokens_details": {"cached_tokens": 80}, "completion_tokens": 10}); assert s["cache_read_tokens"] == 80 and s["cache_write_tokens"] == 20, s; assert os.environ.get("ZIVO_ANSWER_CACHE") == "1" and os.environ.get("ZIVO_PREGEN") == "1" and os.environ.get("ZIVO_LLM_CACHE_PRIME") == "1"; assert not os.environ.get("CMD_API_KEY") and not os.environ.get("OPENCODE_API_KEY") and not os.environ.get("ZIVO_VERIFY_VERIFIER_MODEL") and not os.environ.get("ZIVO_RECALL_MODEL"); print("llm cache wiring verified")' | sed "s/^/$c /"
+            docker exec -u zivo "$c" /app/.venv/bin/python -c 'import json, os, llm_models, llm_policy, llm_usage, catalog_verify, item_content; data=json.load(open("/app/harness/agent/models.json")); assert set(data["providers"]) == {"amr-link"}, set(data["providers"]); compat=data["providers"]["amr-link"]["compat"]; assert compat.get("supportsStore") is False and compat.get("promptCacheKeyMode") == "enabled" and compat.get("supportsLongCacheRetention") is True; assert catalog_verify.MCQ_VERIFY_SYSTEM.startswith(llm_policy.CATALOG_POLICY) and item_content.PASSAGE_SYSTEM.startswith(llm_policy.CATALOG_POLICY); assert llm_models.provider_env("amr-link", "k") == {"AMR_LINK_API_KEY": "k", "PI_CACHE_RETENTION": "long"}; s=llm_usage.normalize_usage({"prompt_tokens": 100, "prompt_tokens_details": {"cached_tokens": 80}, "completion_tokens": 10}); assert s["cache_read_tokens"] == 80 and s["cache_write_tokens"] == 20, s; assert os.environ.get("ZIVO_ANSWER_CACHE") == "1" and os.environ.get("ZIVO_PREGEN") == "1" and os.environ.get("ZIVO_LLM_CACHE_PRIME") == "1"; import llm_cache; assert llm_cache.response_cache_enabled() and llm_cache.response_cache_ttl_sec() == 86400.0 and llm_cache.response_cache_role("mcq") and not llm_cache.response_cache_role("writing"); assert not os.environ.get("CMD_API_KEY") and not os.environ.get("OPENCODE_API_KEY") and not os.environ.get("ZIVO_VERIFY_VERIFIER_MODEL") and not os.environ.get("ZIVO_RECALL_MODEL"); print("llm cache wiring verified")' | sed "s/^/$c /"
           done
           docker exec -u zivo zivo-worker-io /app/.venv/bin/python -c 'import os; assert os.environ.get("ZIVO_PI_WARM") == "1"; print("worker-io warm pool verified")'
           docker exec -u zivo zivo-app /app/.venv/bin/python -c 'import json, llm_models; assert llm_models.active_selection()["provider"] == "amr-link"; print("legacy provider env purged: llm_options=%d" % len(llm_models.options()))'

@@ -1623,8 +1623,6 @@ def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str
     """
     if timeout is None and timeout_sec is not None:
         timeout = timeout_sec
-    if not require_available():
-        raise RuntimeError("Pi %s unavailable (Pi binary, prompt, or provider key missing)" % label)
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("%s prompt is empty" % label)
     if cancel_event is not None and cancel_event.is_set():
@@ -1638,9 +1636,41 @@ def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str
     level = thinking if thinking in THINKING_LEVELS else default_thinking
     if level not in THINKING_LEVELS:
         level = "low"
-    TUTOR_WORK.mkdir(parents=True, exist_ok=True)
     sel = llm_models.active_selection()
     provider, model = sel["provider"], sel["model"]
+    response_key = ""
+    response_system_text = ""
+    if llm_cache.response_cache_enabled() and llm_cache.response_cache_role(role):
+        try:
+            response_system_text = system_file.read_text(encoding="utf-8")
+        except Exception:
+            response_system_text = ""
+        response_key = llm_cache.response_cache_key(
+            role=role, prompt=prompt, system_text=response_system_text,
+            system_file=system_file.name, provider=provider, model=model,
+            thinking=level, schema=tenant.current_schema(),
+        )
+        cached = llm_cache.get_response_cache(response_key, schema=tenant.current_schema())
+        if cached is not None:
+            zero_usage = {
+                "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0,
+                "reasoning": 0, "totalTokens": 0, "cost": {"total": 0.0},
+            }
+            return {
+                "text": cached["text"],
+                "usage": zero_usage,
+                "cache": summarize_pi_usage(zero_usage),
+                "seconds": 0.0,
+                "first_sec": 0.0,
+                "events": 0,
+                "stop_reason": cached.get("stop_reason") or "stop",
+                "returncode": 0,
+                "cached_reply": True,
+                "cached_at": cached.get("created_at"),
+            }
+    if not require_available():
+        raise RuntimeError("Pi %s unavailable (Pi binary, prompt, or provider key missing)" % label)
+    TUTOR_WORK.mkdir(parents=True, exist_ok=True)
     cache_sid = llm_models.cache_session_id(
         session_prefix, provider=provider, model=model, system=system_file.name)
     if cache_prime:
@@ -1651,10 +1681,11 @@ def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str
                     system_file, primer, role=role, provider=provider,
                     model=model, cache_sid=cache_sid, level=level,
                 )
-            _preflight_prompt_cache(
-                system_file, prompt, provider=provider, model=model,
-                cache_sid=cache_sid, level=level,
-            )
+            if llm_cache.preflight_enabled():
+                _preflight_prompt_cache(
+                    system_file, prompt, provider=provider, model=model,
+                    cache_sid=cache_sid, level=level,
+                )
         else:
             _maybe_prime_prompt_cache(
                 system_file, prompt, role=role, session_prefix=session_prefix,
@@ -1919,6 +1950,11 @@ def _run_isolated_pi_turn(system_file: Path, prompt: str, thinking: Optional[str
     raw = texts[-1].strip()
     if not raw:
         raise RuntimeError("Pi %s returned an empty reply" % label)
+    if response_key and last_stop not in ("length", "error", "aborted"):
+        llm_cache.put_response_cache(
+            response_key, text=raw, stop_reason=str(last_stop or "stop"),
+            schema=tenant.current_schema(),
+        )
     return {
         "text": raw,
         "usage": usage,
