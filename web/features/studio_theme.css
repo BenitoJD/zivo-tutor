@@ -1350,7 +1350,7 @@ body[data-page]:not([data-page="tutor"]):not([data-page="notes"]):not([data-page
   }
   body.voice-open #zsMobileTabBar,
   body.sidebar-drawer-open #zsMobileTabBar,
-  body[data-page="tutor"] #zsMobileTabBar {
+  body.zs-kb-open #zsMobileTabBar {
     display: none !important;
   }
   body:not([data-page="tutor"]) .app-page {
@@ -1369,7 +1369,7 @@ body[data-page]:not([data-page="tutor"]):not([data-page="notes"]):not([data-page
     background: transparent;
     color: var(--muted);
     font: inherit;
-    font-size: 10.5px;
+    font-size: 11px;
     font-weight: 560;
     letter-spacing: -0.01em;
     cursor: pointer;
@@ -1939,4 +1939,165 @@ html[data-theme="dark"] body #reviewOverlay .review-close:focus-visible {
     min-height: 44px !important;
   }
   .zs-close { min-width: 44px !important; }
+}
+
+/* ── World-class visual polish & WCAG fixes ──────────────────────────── */
+/* Quieter dark-mode active history & composer borders */
+html[data-theme="dark"] #historyList .history-item.is-active,
+html[data-theme="dark"] #historyList .history-item.active {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-theme="dark"] .composer:not(:focus-within) {
+  border-color: rgba(255, 255, 255, 0.11) !important;
+}
+
+/* Calm topbar MCQ shortcut (neutral pill with subtle dot) */
+.topbar #zsMcqLink {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+}
+.topbar #zsMcqLink:hover {
+  background: var(--soft) !important;
+  border-color: var(--line-strong) !important;
+}
+.topbar #zsMcqLink .zs-mcq-ico {
+  color: var(--clay, #9e4422) !important;
+  background: var(--clay-soft, #fbe3d9) !important;
+}
+html[data-theme="dark"] .topbar #zsMcqLink .zs-mcq-ico {
+  color: #f5b99b !important;
+  background: rgba(224, 122, 79, 0.18) !important;
+}
+
+/* Explore double search border fix */
+#pageExplore .ex-search-wrap .ex-search,
+#pageExplore .ex-search-wrap .ex-search:focus {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 0 !important;
+}
+
+/* Speaking lab chart legend matches actual bar colors */
+.sp-legend i { background: #cfcfcf !important; }
+.sp-legend i.is-latest { background: var(--ink) !important; }
+.sp-legend i.is-avg { background: #6b7268 !important; }
+html[data-theme="dark"] .sp-legend i { background: #555555 !important; }
+html[data-theme="dark"] .sp-legend i.is-latest { background: var(--ink) !important; }
+html[data-theme="dark"] .sp-legend i.is-avg { background: #9aa096 !important; }
+
+/* Review overlay tab row border consistency */
+#reviewOverlay .rev-tab,
+#reviewOverlay .review-mode-btn {
+  border: 1px solid var(--line) !important;
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+}
+#reviewOverlay .rev-tab.is-active,
+#reviewOverlay .review-mode-btn.is-active {
+  background: var(--ink) !important;
+  color: var(--bg) !important;
+  border-color: var(--ink) !important;
+}
+
+/* Today 7-day stacked bar harmony (warm studio tones, no periwinkle clash) */
+#pageToday .today-bar-a,
+#pageToday svg rect[fill="#b4c5f8"],
+#pageToday svg rect[fill="#b9ccfb"] {
+  fill: #829672 !important;
+}
+
+/* Contrast AA floor on muted/metadata labels & user bubble Edit action */
+.lib-count-line,
+.ex-card-meta,
+.ex-cat,
+.sp-legend,
+.sp-turn-meta,
+.msg.user .msg-meta,
+.msg.user .msg-edit,
+.msg-edit-btn,
+.zs-set-meta,
+.writing-meta,
+.rpt-cell small,
+.rpt-topic small,
+.sp-axis,
+.sk-group-title,
+.sk-row kbd {
+  color: #545b51 !important;
+}
+html[data-theme="dark"] .lib-count-line,
+html[data-theme="dark"] .ex-card-meta,
+html[data-theme="dark"] .ex-cat,
+html[data-theme="dark"] .sp-legend,
+html[data-theme="dark"] .sp-turn-meta,
+html[data-theme="dark"] .msg.user .msg-meta,
+html[data-theme="dark"] .msg.user .msg-edit,
+html[data-theme="dark"] .msg-edit-btn,
+html[data-theme="dark"] .zs-set-meta,
+html[data-theme="dark"] .writing-meta,
+html[data-theme="dark"] .rpt-cell small,
+html[data-theme="dark"] .rpt-topic small,
+html[data-theme="dark"] .sp-axis,
+html[data-theme="dark"] .sk-group-title,
+html[data-theme="dark"] .sk-row kbd {
+  color: #b5b8ae !important;
+}
+/* Diagrams studio Architecture select contrast */
+#pageDiagrams summary,
+#pageDiagrams select,
+#pageDiagrams .dg-summary-val {
+  color: var(--ink) !important;
+}
+
+/* Number memory: unify heading to Inter sans & calm oversized placeholder */
+#pageNumbers h2,
+#pageNumbers h3,
+.nm-card h2,
+.nm-card h3 {
+  font-family: var(--font-ui) !important;
+  letter-spacing: -0.02em !important;
+}
+#pageNumbers input::placeholder,
+.nm-input::placeholder {
+  font-weight: 400 !important;
+  color: #70756b !important;
+  opacity: 1 !important;
+}
+
+/* Help closed disclosure chevron */
+#pageHelp details.zs-more-tools > summary::after,
+#pageHelp details > summary {
+  cursor: pointer;
+}
+
+/* Mobile topbar: prevent "Tu...", "T", "Ho..." truncation */
+@media (max-width: 520px) {
+  .topbar #zsMcqLink { padding: 0 9px !important; gap: 0 !important; }
+  .topbar #zsMcqLink .zs-mcq-label { display: none !important; }
+  .topbar #topbarTitle.topbar-title {
+    max-width: min(44vw, 180px) !important;
+    font-size: 14px !important;
+  }
+}
+@media (max-width: 340px) {
+  #welcome .welcome-suggestions {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+  #welcome .suggestion {
+    padding: 12px 14px !important;
+  }
+}
+
+/* Prevent iOS Safari auto-zoom on every mobile input/select/textarea */
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
 }

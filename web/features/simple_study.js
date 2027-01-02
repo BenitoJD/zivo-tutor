@@ -530,7 +530,8 @@
       review: [tr('shell.toolReview', 'Review'), tr('shell.toolReviewSub', 'Cards that are due now')],
       notes: [tr('shell.toolNotes', 'Notes'), tr('shell.toolNotesSub', 'Turn a lesson or file into notes')],
       diagrams: [tr('shell.toolDiagrams', 'Diagrams'), tr('shell.toolDiagramsSub', 'Draw an idea')],
-      practice: [tr('shell.toolPractice', 'Practice'), tr('shell.toolPracticeSub', 'Answer a few questions')]
+      practice: [tr('shell.toolPractice', 'Practice'), tr('shell.toolPracticeSub', 'Answer a few questions')],
+      fileshare: [tr('shell.toolFileShare', 'File share'), tr('shell.toolFileShareSub', 'Send files with a 2-hour link')]
     };
     qsa('.zs-tool-tile').forEach(function (tile) {
       var info = tileMap[tile.getAttribute('data-zs-tool')];
@@ -3104,6 +3105,25 @@
       b.classList.toggle('is-active', on);
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
+    syncSlidingPills();
+  }
+
+  function syncKeyboardClass() {
+    try {
+      var vv = window.visualViewport;
+      var open = !!(vv && (window.innerHeight - vv.height) > 150);
+      document.body.classList.toggle('zs-kb-open', open);
+    } catch (e) {}
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncKeyboardClass);
+  }
+  window.addEventListener('resize', function () {
+    syncKeyboardClass();
+    requestAnimationFrame(syncSlidingPills);
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () { requestAnimationFrame(syncSlidingPills); }).catch(function () {});
   }
 
   /* ── Calm acoustic chimes (optional subtle Web Audio feedback) ───────── */
@@ -3164,6 +3184,7 @@
       }
       var hr = host.getBoundingClientRect();
       var ar = active.getBoundingClientRect();
+      if (ar.width < 4 || ar.height < 4) return;
       thumb.style.width = Math.max(0, ar.width) + 'px';
       thumb.style.height = Math.max(0, ar.height) + 'px';
       thumb.style.transform = 'translate(' + (ar.left - hr.left) + 'px,' + (ar.top - hr.top) + 'px)';

@@ -437,7 +437,7 @@
 }
 #thread .msg.ai { margin-bottom: 28px !important; }
 #thread .msg.ai .ai-text {
-  font-size: 15.5px !important;
+  font-size: 16px !important;
   line-height: 1.68 !important;
   color: var(--ink, #172317) !important;
 }
@@ -763,7 +763,7 @@ body:not(.voice-open) .composer > #input {
   min-height: 36px !important;
   max-height: 180px !important;
   padding: 8px 4px 7px 2px !important;
-  font-size: 15.5px !important;
+  font-size: 16px !important;
   line-height: 1.42 !important;
   color: var(--ink, #172317) !important;
 }
@@ -2916,13 +2916,34 @@ body.zs-guest-blocked #welcome { padding-bottom: 24px !important; }
 /* Listen bar always sits above the real composer height. */
 .listen-bar { bottom: calc(var(--composer-wrap-h, 118px) + 10px) !important; }
 
-/* Tools: four large tiles first, everything else behind More tools. */
+/* Tools: four large tiles first, plus a balanced wide fifth tile (no orphan gap). */
 .zs-tools-feature {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
   gap: 12px;
   margin: 4px 0 14px;
+}
+.zs-tools-feature > .zs-tool-tile:nth-child(5):last-child {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 18px 10px 10px;
+}
+.zs-tools-feature > .zs-tool-tile:nth-child(5):last-child .zs-tool-tile-art {
+  width: 156px;
+  flex: 0 0 156px;
+  margin-bottom: 0;
+}
+@media (max-width: 900px) {
+  .zs-tools-feature { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .zs-tools-feature > .zs-tool-tile:nth-child(5):last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .zs-tools-feature > .zs-tool-tile:nth-child(5):last-child .zs-tool-tile-art {
+    width: 112px;
+    flex: 0 0 112px;
+  }
 }
 .zs-tool-tile {
   display: flex;
@@ -3070,21 +3091,24 @@ html body .composer-wrap {
   .zs-speak-btn { height: 40px !important; }
 }
 @media (max-width: 768px) {
-  body[data-page="tutor"] #zsMobileTabBar#zsMobileTabBar { display: grid !important; }
-  body.voice-open #zsMobileTabBar#zsMobileTabBar,
-  body.sidebar-drawer-open #zsMobileTabBar#zsMobileTabBar { display: none !important; }
+  body[data-page="tutor"] #zsMobileTabBar { display: grid !important; }
+  body.voice-open #zsMobileTabBar,
+  body.sidebar-drawer-open #zsMobileTabBar,
+  body.zs-kb-open #zsMobileTabBar { display: none !important; }
   html body .composer-wrap {
-    bottom: calc(84px + env(safe-area-inset-bottom) + var(--kb-offset, 0px)) !important;
-    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+    bottom: calc(74px + env(safe-area-inset-bottom) + var(--kb-offset, 0px)) !important;
+    padding-bottom: 8px !important;
+    z-index: 30 !important;
   }
-  body[data-page="tutor"] .composer-wrap,
   body.voice-open .composer-wrap,
-  body.sidebar-drawer-open .composer-wrap {
+  body.sidebar-drawer-open .composer-wrap,
+  body.zs-kb-open .composer-wrap {
     bottom: calc(var(--kb-offset, 0px)) !important;
+    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
   }
   html body .composer-wrap.zs-in-welcome { bottom: auto !important; }
   body[data-page="tutor"] .thread { padding-bottom: calc(var(--composer-wrap-h, 118px) + 128px) !important; }
-  body[data-page="tutor"] #welcome { padding-bottom: 96px !important; }
+  body[data-page="tutor"] #welcome { padding-bottom: calc(var(--composer-wrap-h, 88px) + 104px) !important; }
   body.zs-first-run .composer-wrap { bottom: auto !important; }
   .listen-bar { bottom: calc(var(--composer-wrap-h, 118px) + var(--kb-offset, 0px) + 94px) !important; }
 }

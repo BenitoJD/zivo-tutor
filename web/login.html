@@ -203,7 +203,7 @@ try {
     font-variant-numeric: tabular-nums;
     color: rgba(255, 255, 255, 0.92);
   }
-  .scene-meta .sep { width: 12px; height: 1px; background: rgba(255, 255, 255, 0.45); }
+  .scene-meta .sep { width: 4px; height: 4px; border-radius: 50%; background: rgba(255, 255, 255, 0.72); }
 
   .gallery-bottom {
     display: flex;
@@ -295,7 +295,7 @@ try {
   }
   .thumb-preview img { width: 100%; height: 100%; object-fit: cover; }
   .thumb-text { display: flex; flex-direction: column; line-height: 1.15; }
-  .thumb-num { font-size: 10px; opacity: 0.65; font-variant-numeric: tabular-nums; }
+  .thumb-num { font-size: 11px; opacity: 0.72; font-variant-numeric: tabular-nums; }
   .thumb-name { font-size: 13px; font-weight: 550; }
   .thumb-progress {
     position: absolute;
@@ -584,6 +584,7 @@ try {
   }
   @media (max-width: 480px) {
     .gallery-sub { display: none; }
+    .gallery-scrim { background: linear-gradient(180deg, rgba(16, 20, 15, 0.42) 0%, rgba(16, 20, 15, 0.16) 36%, rgba(16, 20, 15, 0.82) 100%); }
     .thumb-btn { justify-content: center; padding: 5px; }
     .thumb-text { display: none; }
     .form-grid { grid-template-columns: 1fr; }
@@ -762,12 +763,8 @@ try {
     <footer class="auth-footer">
       <nav class="foot-links" aria-label="Zivo links">
         <a href="/site/">Home</a>
-        <a href="/site/how-it-works/">How it works</a>
-        <a href="/mcq/">Zivo MCQ</a>
-        <a href="/notes/">Zivo Notes</a>
-        <a href="/file-share/">Zivo File share</a>
-        <a href="/audiobooks/">Zivo Audiobooks</a>
         <a href="/tools/">All tools</a>
+        <a href="/audiobooks/">Audiobooks</a>
         <a href="/site/pricing/">Pricing</a>
         <a href="/site/privacy/">Privacy</a>
         <a href="/site/terms/">Terms</a>

@@ -56,6 +56,7 @@ body.fh-land {
   overflow-x: clip;
 }
 html[data-theme="dark"] body.fh-land {
+  --bg: #111310;
   --surface: #1a1d18;
   --surface-2: #242720;
   --ink: #f2f1ea;
@@ -234,7 +235,7 @@ html[data-theme="dark"] .fh-btn.is-primary:hover { background: var(--clay-deep);
 }
 .fh-share-badge b { font-size: 12px; font-weight: 700; color: var(--ink); }
 .fh-share-badge-a { right: -12px; top: -34px; transform: rotate(1.5deg); }
-.fh-share-badge-b { left: -16px; bottom: -18px; transform: rotate(-1.5deg); }
+.fh-share-badge-b { left: -16px; bottom: -48px; transform: rotate(-1.2deg); }
 
 /* Sections */
 .fh-section { padding: clamp(40px, 5.5vw, 78px) 0; }
@@ -393,7 +394,7 @@ html[data-theme="dark"] .fh-btn.is-primary:hover { background: var(--clay-deep);
   .fh-hero h1 { font-size: clamp(36px, 12vw, 52px); }
   .fh-hero-points { grid-template-columns: 1fr; gap: 10px; }
   .fh-share-badge-a { right: 2px; top: -34px; }
-  .fh-share-badge-b { left: 2px; bottom: -16px; }
+  .fh-share-badge-b { left: 2px; bottom: -46px; }
   .fh-cards, .fh-steps, .fh-faq-grid { grid-template-columns: 1fr; }
   .fh-final-in { border-radius: 22px; }
   .fh-final-actions { width: 100%; }

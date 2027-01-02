@@ -2224,9 +2224,11 @@ body.landing .corner-orb:hover { background: #263426; }
   .zv-hero { min-height: 540px; }
   .zv-hero__img { object-position: 72% 40%; }
   .zv-hero__shade {
-    background: linear-gradient(180deg, rgba(23, 35, 23, 0.36) 0%, rgba(23, 35, 23, 0.28) 28%, rgba(84, 36, 14, 0.72) 56%, rgba(84, 36, 14, 0.94) 100%);
+    background: linear-gradient(180deg, rgba(23, 35, 23, 0.56) 0%, rgba(23, 35, 23, 0.34) 26%, rgba(84, 36, 14, 0.74) 54%, rgba(84, 36, 14, 0.94) 100%);
   }
-  .zv-hero-bottom { padding: 96px 18px 22px; }
+  .zv-hero-bottom { padding: 96px 20px 24px; }
+  body.landing .zv-top,
+  body.landing .zv-hero-top { padding-left: 16px; padding-right: 16px; }
   body.landing .zv-brand { height: 38px; padding: 0 11px 0 7px; gap: 7px; }
   .zv-brand img { width: 21px; height: 21px; }
   .zv-brand-word { font-size: 14.5px; }
@@ -2291,6 +2293,13 @@ body.landing .corner-orb:hover { background: #263426; }
 /* Large displays and TVs: scale the whole layout so text stays readable */
 @media (min-width: 2100px) {
   html { zoom: 1.18; }
+  .zv-nav-right .zv-theme-toggle,
+  body.landing .zv-nav-right .nav-cta {
+    height: 40px;
+    line-height: 1;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
 }
 @media (min-width: 2600px) {
   html { zoom: 1.32; }

@@ -23,6 +23,11 @@
   }
   var curTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
   syncThemeBtn(curTheme);
+  if (typeof MutationObserver === "function") {
+    new MutationObserver(function () {
+      syncThemeBtn(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  }
   if (themeBtn) {
     themeBtn.addEventListener("click", function () {
       var next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";

@@ -662,32 +662,31 @@ pre { background: #172317; border-color: rgba(255, 255, 255, 0.1); border-radius
   color: #7a2d10 !important;
 }
 
-/* Corner quick-ask pill: compact & unobtrusive on reading pages */
+/* Hide distracting corner floating pill on reading pages (keeps landmark DOM intact) */
+.corner-orb-nav,
 .corner-orb {
-  bottom: 16px;
-  right: 16px;
-  height: 38px;
-  padding: 0 14px 0 10px;
-  gap: 8px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(23, 35, 23, 0.92);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  color: #ffffff !important;
-  font-family: var(--font);
-  font-size: 12.5px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  box-shadow: 0 12px 26px -14px rgba(23, 35, 23, 0.48);
-  opacity: 0.94;
-  transition: transform .25s var(--ease), background-color .25s var(--ease), opacity .2s var(--ease);
+  display: none !important;
 }
-.corner-orb:hover { opacity: 1; transform: translateY(-2px); background: #263426; border-color: transparent; color: #ffffff !important; }
-.corner-orb i { width: 8px; height: 8px; flex: 0 0 8px; background: #fe7439; box-shadow: 0 0 0 3px rgba(254, 116, 57, 0.24); animation: none; }
-.corner-orb i::before { content: none; }
-@media (max-width: 720px) {
-  .corner-orb { display: none !important; }
+
+/* Tighter blog index hero so articles appear above the fold on 1440px */
+.blog-index-hero {
+  padding-top: 22px !important;
+  padding-bottom: 18px !important;
+}
+.blog-index-hero .answer {
+  padding: 12px 16px !important;
+  margin-top: 12px !important;
+  margin-bottom: 12px !important;
+  font-size: 13.5px !important;
+  line-height: 1.5 !important;
+}
+.blog-index-hero h1 { margin: 6px 0 8px !important; }
+.blog-index-hero .lead { margin-bottom: 8px !important; font-size: 15px !important; }
+.blog-cat-nav { margin-top: 10px !important; }
+
+/* Raise tiny label floor across shared public pages */
+.kicker, .crumbs, .blog-card-meta, .blog-toc-title {
+  font-size: 11px !important;
 }
 
 /* Rounded studio footer card sitting on the #f3f3f3 canvas */

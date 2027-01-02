@@ -59,6 +59,7 @@ body.ab-land {
   overflow-x: clip;
 }
 html[data-theme="dark"] body.ab-land {
+  --bg: #111310;
   --surface: #1a1d18;
   --surface-2: #242720;
   --ink: #f2f1ea;

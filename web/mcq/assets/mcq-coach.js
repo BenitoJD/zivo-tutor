@@ -1715,9 +1715,9 @@
     state.messages = loadThread(state.threadKey);
     // Normalize the initial open/closed classes (inline body script usually set them).
     if (!document.body.classList.contains('mcq-chat-open') && !document.body.classList.contains('mcq-chat-closed')) {
-      var savedOpen = 'open';
+      var savedOpen = '';
       try { savedOpen = localStorage.getItem(OPEN_KEY) || ''; } catch (e) {}
-      var shouldOpen = savedOpen === 'open' || (savedOpen !== 'closed' && window.innerWidth >= 1100);
+      var shouldOpen = savedOpen === 'open';
       document.body.classList.toggle('mcq-chat-open', shouldOpen);
       document.body.classList.toggle('mcq-chat-closed', !shouldOpen);
     }

@@ -1,43 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 420" width="560" height="420">
 <defs>
-  <linearGradient id="fsbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8f7f3"/><stop offset="100%" stop-color="#eef1f6"/></linearGradient>
-  <linearGradient id="fspaper" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#f3f5f9"/></linearGradient>
-  <radialGradient id="fsblue" cx="35%" cy="30%" r="75%"><stop offset="0%" stop-color="#6fa6ff"/><stop offset="55%" stop-color="#2463eb"/><stop offset="100%" stop-color="#1746b5"/></radialGradient>
+  <linearGradient id="fsBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8f6f2"/><stop offset="100%" stop-color="#f1eee7"/></linearGradient>
+  <linearGradient id="fsWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c39d79"/><stop offset="100%" stop-color="#966f4e"/></linearGradient>
+  <linearGradient id="fsCream" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fffdf8"/><stop offset="100%" stop-color="#efe8da"/></linearGradient>
+  <linearGradient id="fsSage" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#a8b89f"/><stop offset="100%" stop-color="#788c70"/></linearGradient>
+  <linearGradient id="fsSlate" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#b7c6d4"/><stop offset="100%" stop-color="#7c92a7"/></linearGradient>
+  <radialGradient id="fsClay" cx="35%" cy="32%" r="72%"><stop offset="0%" stop-color="#ea8b63"/><stop offset="60%" stop-color="#c75f38"/><stop offset="100%" stop-color="#9e4422"/></radialGradient>
+  <radialGradient id="fsHalo" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#c75f38" stop-opacity="0.14"/><stop offset="100%" stop-color="#c75f38" stop-opacity="0"/></radialGradient>
 </defs>
-<rect width="560" height="420" fill="url(#fsbg)"/>
-<ellipse cx="280" cy="340" rx="176" ry="20" fill="#dce2ec" opacity="0.65"/>
+<rect width="560" height="420" fill="url(#fsBg)"/>
 
-<!-- back document card -->
-<g transform="rotate(-5 280 240)">
-  <rect x="170" y="112" width="216" height="224" rx="22" fill="#dfe8f7" stroke="#1d2635" stroke-width="2.2"/>
-  <rect x="186" y="128" width="184" height="196" rx="16" fill="url(#fspaper)" stroke="#1d2635" stroke-width="1.6"/>
-  <path d="M214 168h116M214 194h86M214 220h104" stroke="#aeb9cc" stroke-width="7" stroke-linecap="round"/>
+<!-- Soft studio shadow & glow -->
+<ellipse cx="280" cy="330" rx="174" ry="18" fill="#dad3c6" opacity="0.62"/>
+<circle cx="280" cy="208" r="144" fill="url(#fsHalo)"/>
+
+<!-- Botanical sage sprig -->
+<g opacity="0.9">
+  <path d="M138 190 C122 162 114 134 114 106" fill="none" stroke="#4f6148" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="116" cy="144" rx="16" ry="7" transform="rotate(-48 116 144)" fill="url(#fsSage)" stroke="#262c36" stroke-width="1.3"/>
+  <ellipse cx="131" cy="126" rx="14" ry="6.5" transform="rotate(24 131 126)" fill="url(#fsSage)" stroke="#262c36" stroke-width="1.3"/>
+  <ellipse cx="107" cy="116" rx="12" ry="5.5" transform="rotate(-18 107 116)" fill="url(#fsSage)" stroke="#262c36" stroke-width="1.3"/>
 </g>
 
-<!-- front document card -->
-<g transform="rotate(4 280 240)">
-  <rect x="214" y="126" width="196" height="216" rx="22" fill="url(#fspaper)" stroke="#1d2635" stroke-width="2.4"/>
-  <path d="M242 164h112M242 190h84M242 216h96" stroke="#8a96aa" stroke-width="7" stroke-linecap="round"/>
-  <rect x="242" y="252" width="104" height="36" rx="18" fill="#eaf1ff" stroke="#b9cdf7" stroke-width="1.8"/>
-  <path d="M258 270h70" stroke="#9eb9ee" stroke-width="6" stroke-linecap="round"/>
+<!-- Paper sheets emerging from envelope -->
+<g transform="rotate(-4 280 180)">
+  <rect x="190" y="96" width="176" height="162" rx="14" fill="url(#fsSlate)" stroke="#262c36" stroke-width="1.9" stroke-linejoin="round" opacity="0.55"/>
+</g>
+<g transform="rotate(2 280 182)">
+  <rect x="196" y="90" width="178" height="168" rx="14" fill="url(#fsCream)" stroke="#262c36" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M224 130h102M224 152h76M224 174h92" stroke="#b8ae9c" stroke-width="5.5" stroke-linecap="round"/>
+  <rect x="224" y="194" width="66" height="18" rx="9" fill="#f3e6dd" stroke="#d9b9aa" stroke-width="1.3"/>
 </g>
 
-<!-- upload badge -->
-<circle cx="376" cy="146" r="52" fill="url(#fsblue)" stroke="#172235" stroke-width="2.4"/>
-<path d="M376 172v-50M357 141l19-20 19 20" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+<!-- Linen-walnut folder envelope -->
+<rect x="150" y="182" width="260" height="136" rx="16" fill="url(#fsWood)" stroke="#262c36" stroke-width="2.1" stroke-linejoin="round"/>
+<path d="M150 198 L280 264 L410 198" fill="none" stroke="#262c36" stroke-width="1.9" stroke-linejoin="round"/>
+<path d="M150 198 L280 264 L410 198 L410 302 C410 311 403 318 394 318 L166 318 C157 318 150 311 150 302 Z" fill="url(#fsCream)" stroke="#262c36" stroke-width="2" stroke-linejoin="round"/>
 
-<!-- temporary clock badge -->
-<g>
-  <circle cx="162" cy="258" r="42" fill="#ffffff" stroke="#1d2635" stroke-width="2.2"/>
-  <circle cx="162" cy="258" r="31" fill="#fff3ee" stroke="#fb5b34" stroke-width="2"/>
-  <path d="M162 237v22l15 9" fill="none" stroke="#d8421f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="202" y="254" font-family="Avenir Next, Arial, sans-serif" font-size="22" font-weight="800" fill="#c93e1d">2h</text>
-</g>
+<!-- Clay wax seal with share arrow -->
+<circle cx="280" cy="258" r="27" fill="url(#fsClay)" stroke="#262c36" stroke-width="2"/>
+<path d="M280 269v-22M271 255l9-9 9 9" fill="none" stroke="#fffdf8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
 
-<!-- link chain accent -->
-<g fill="none" stroke="#1d2635" stroke-width="6.5" stroke-linecap="round">
-  <path d="M102 154c-12 12-12 32 0 44l15 15c12 12 32 12 44 0l10-10"/>
-  <path d="M126 142l10-10c12-12 32-12 44 0l15 15c12 12 12 32 0 44"/>
-  <path d="M125 176l30 30"/>
+<!-- Quiet brass 2h badge -->
+<g transform="translate(396 150)">
+  <circle cx="0" cy="0" r="30" fill="#fffdf8" stroke="#262c36" stroke-width="1.9"/>
+  <circle cx="0" cy="0" r="22" fill="#f6f1e6" stroke="#c3a476" stroke-width="1.6"/>
+  <path d="M0 -11v11l8 5" fill="none" stroke="#7f3418" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
 </g>
 </svg>

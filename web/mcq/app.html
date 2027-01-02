@@ -30,15 +30,14 @@
 <link rel="stylesheet" href="/mcq/assets/mcq-app.css">
 <link rel="stylesheet" href="/mcq/assets/mcq-coach.css">
 </head>
-<body class="mcq-body mcq-chat-open" data-page="prepare" data-surface="mcq">
+<body class="mcq-body mcq-chat-closed" data-page="prepare" data-surface="mcq">
 <script>
 (function () {
   try {
     var saved = localStorage.getItem('zivo-mcq-coach');
-    var closed = saved === 'closed' || (saved !== 'open' && window.innerWidth < 1100);
-    if (closed) {
-      document.body.classList.remove('mcq-chat-open');
-      document.body.classList.add('mcq-chat-closed');
+    if (saved === 'open') {
+      document.body.classList.remove('mcq-chat-closed');
+      document.body.classList.add('mcq-chat-open');
     }
   } catch (e) {}
 })();

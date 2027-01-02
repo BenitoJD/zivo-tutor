@@ -172,6 +172,13 @@ html[data-theme="dark"] .zs-wb-kicker {
 .zs-wb-tools::-webkit-scrollbar {
   display: none;
 }
+@media (max-width: 480px) {
+  .zs-wb-tools {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    row-gap: 6px;
+  }
+}
 
 .zs-wb-swatches {
   display: flex;

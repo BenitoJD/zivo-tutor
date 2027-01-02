@@ -2688,14 +2688,14 @@ html[data-theme="dark"] .sp-axis{fill:#8f9bb2}
 html[data-theme="dark"] .sp-gridline{stroke:rgba(255,255,255,.08)}
 html[data-theme="dark"] .sp-baseline{stroke:rgba(255,255,255,.16)}
 html[data-theme="dark"] .sp-avg{stroke:#7a8599}
-.sp-legend{display:flex;align-items:center;gap:14px;margin-top:8px;font-size:10.5px;font-weight:600;color:#7d8799}
+.sp-legend{display:flex;align-items:center;gap:14px;margin-top:8px;font-size:11px;font-weight:600;color:#545b51}
 .sp-legend span{display:inline-flex;align-items:center;gap:5px}
-.sp-legend i{width:8px;height:8px;border-radius:2px;background:#b9ccfb;display:inline-block}
-.sp-legend i.is-latest{background:#c75f38}
-.sp-legend i.is-avg{background:#8b93a4}
-html[data-theme="dark"] .sp-legend{color:#8d99ae}
-html[data-theme="dark"] .sp-legend i{background:#34466d}
-html[data-theme="dark"] .sp-legend i.is-latest{background:#7da5ff}
+.sp-legend i{width:8px;height:8px;border-radius:2px;background:#cfcfcf;display:inline-block}
+.sp-legend i.is-latest{background:var(--ink)}
+.sp-legend i.is-avg{background:#6b7268}
+html[data-theme="dark"] .sp-legend{color:#b5b8ae}
+html[data-theme="dark"] .sp-legend i{background:#555555}
+html[data-theme="dark"] .sp-legend i.is-latest{background:var(--ink)}
 .sp-pace{margin:6px 0 12px}
 .sp-pace-track{position:relative;display:flex;height:12px;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
 .sp-pace-seg{flex:1 1 0;height:100%}
@@ -4991,8 +4991,8 @@ html[data-theme="dark"] .set-voice-line{background:#111621!important;border-colo
 .set-choice kbd,.set-keys kbd{border-radius:6px!important;background:var(--surface-2)!important;border-color:var(--line)!important;color:var(--muted)!important}
 .data-block,.goal-row,.pg-practice,.dl-stat,.dl-item{background:var(--surface-2)!important;border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:none!important;padding:12px 13px!important}
 html[data-theme="dark"] .data-block,html[data-theme="dark"] .goal-row,html[data-theme="dark"] .dl-stat,html[data-theme="dark"] .dl-item{background:#111621!important;border-color:rgba(255,255,255,.09)!important}
-.set-input,.pr-input,.pp-field input,.pp-field select,.pp-field textarea,.weekly-field input,.weekly-field textarea,.weekly-field select,.teach-select,.set-textarea,.profile-field input,.profile-field textarea,.note-textarea,.pr-field-inline input,.lib-search,.ex-search,.vocab-page-form input,.vocab-page-form select{border-radius:12px!important;border:1px solid var(--line-strong)!important;background:var(--surface-2)!important;color:var(--ink)!important;font-family:var(--font-ui)!important;box-shadow:inset 0 1px 2px rgba(17,34,68,.03)!important}
-.set-input:focus,.pr-input:focus,.pp-field input:focus,.pp-field select:focus,.pp-field textarea:focus,.weekly-field input:focus,.weekly-field textarea:focus,.weekly-field select:focus,.teach-select:focus,.set-textarea:focus,.profile-field input:focus,.profile-field textarea:focus,.note-textarea:focus,.lib-search:focus,.ex-search:focus{outline:none!important;border-color:var(--blue)!important;background:var(--surface)!important;box-shadow:0 0 0 4px rgba(10,124,240,.12)!important}
+.set-input,.pr-input,.pp-field input,.pp-field select,.pp-field textarea,.weekly-field input,.weekly-field textarea,.weekly-field select,.teach-select,.set-textarea,.profile-field input,.profile-field textarea,.note-textarea,.pr-field-inline input,.lib-search,.vocab-page-form input,.vocab-page-form select{border-radius:12px!important;border:1px solid var(--line-strong)!important;background:var(--surface-2)!important;color:var(--ink)!important;font-family:var(--font-ui)!important;box-shadow:inset 0 1px 2px rgba(17,34,68,.03)!important}
+.set-input:focus,.pr-input:focus,.pp-field input:focus,.pp-field select:focus,.pp-field textarea:focus,.weekly-field input:focus,.weekly-field textarea:focus,.weekly-field select:focus,.teach-select:focus,.set-textarea:focus,.profile-field input:focus,.profile-field textarea:focus,.note-textarea:focus,.lib-search:focus{outline:none!important;border-color:var(--blue)!important;background:var(--surface)!important;box-shadow:0 0 0 4px rgba(10,124,240,.12)!important}
 html[data-theme="dark"] .set-input,html[data-theme="dark"] .pr-input,html[data-theme="dark"] .pp-field input,html[data-theme="dark"] .pp-field select,html[data-theme="dark"] .pp-field textarea,html[data-theme="dark"] .weekly-field input,html[data-theme="dark"] .weekly-field textarea,html[data-theme="dark"] .weekly-field select,html[data-theme="dark"] .teach-select,html[data-theme="dark"] .set-textarea,html[data-theme="dark"] .profile-field input,html[data-theme="dark"] .profile-field textarea,html[data-theme="dark"] .note-textarea,html[data-theme="dark"] .lib-search,html[data-theme="dark"] .ex-search{background:#111621!important;border-color:rgba(255,255,255,.12)!important;color:#e8eef9!important;box-shadow:none!important}
 .set-profile-field,.set-field,.pp-field{gap:6px}
 .set-field span,.pp-field span,.set-textarea,.profile-field span{font-family:var(--font-ui);color:var(--muted)}
@@ -21066,7 +21066,7 @@ function renderSourcesPage() {
   if (docState.error) host.appendChild(pgError(docState.error, 'Try again', function () { loadSourcesPage(); }));
   if (!docState.docs.length) {
     const searching = !!(docState.query.trim() || docState.collectionId);
-    host.appendChild(pgEmpty('sources', searching ? 'No matching sources' : 'Your source shelf is empty', searching ? 'Try a different search or collection, or clear the filters to see every source.' : 'Add a PDF, Word document, notes file, dataset, web page or screenshot. Zivo extracts the text on the server and keeps it ready for questions, quiz packs and study plans.', searching ? [{ label: 'Clear filters', cls: 'pg-btn', onClick: function () { docState.query = ''; docState.collectionId = null; sourcesQueryChanged(); } }] : [{ label: 'Add your first source', cls: 'pg-btn is-primary', onClick: function () { const fi = $('srcFileInput'); if (fi) { fi.value = ''; fi.click(); } } }]));
+    host.appendChild(pgEmpty('sources', searching ? 'No matching sources' : 'Your source shelf is empty', searching ? 'Try a different search or collection, or clear the filters to see every source.' : 'Add a PDF, Word document, notes file, web page or screenshot. Zivo reads it and keeps it ready for questions, quizzes and study plans.', searching ? [{ label: 'Clear filters', cls: 'pg-btn', onClick: function () { docState.query = ''; docState.collectionId = null; sourcesQueryChanged(); } }] : [{ label: 'Add your first source', cls: 'pg-btn is-primary', onClick: function () { const fi = $('srcFileInput'); if (fi) { fi.value = ''; fi.click(); } } }]));
   } else {
     const grid = wsNode('div', 'src-grid'); grid.id = 'srcGrid';
     docState.docs.forEach(function (doc) { grid.appendChild(docCard(doc)); });
@@ -21074,7 +21074,7 @@ function renderSourcesPage() {
   }
   const quota = docState.quota;
   if (quota && quota.max_docs) {
-    host.appendChild(wsNode('p', 'src-quota', (quota.docs || docState.docs.length) + ' of ' + quota.max_docs + ' documents · ' + fmtBytesShort(quota.chars || 0) + ' of ' + fmtBytesShort(quota.max_chars || 0) + ' extracted text saved. Unused documents are removed automatically when your space is full.'));
+    host.appendChild(wsNode('p', 'src-quota', (quota.docs || docState.docs.length) + ' of ' + quota.max_docs + ' documents saved · ' + fmtBytesShort(quota.chars || 0) + ' of ' + fmtBytesShort(quota.max_chars || 0) + ' used.'));
   }
   if (docState.restoreSearchFocus) {
     docState.restoreSearchFocus = false;
@@ -26957,7 +26957,7 @@ function renderPlanPage() {
   const deadlines = wsNode('section', 'pg-card');
   deadlines.appendChild(uiPageIconTitle('clock', 'Upcoming deadlines'));
   if (!st.lmsEvents.length) {
-    deadlines.appendChild(wsNode('p', 'ui-empty-note', 'No LMS or calendar deadlines imported yet. You can connect an iCalendar or Canvas feed in the Practice study plan tab.'));
+    deadlines.appendChild(wsNode('p', 'ui-empty-note', 'No external calendar deadlines imported yet. You can link a calendar feed in the Practice study plan tab.'));
   } else {
     st.lmsEvents.slice(0, 12).forEach(function (ev) {
       const row = wsNode('div', 'plan-lms-row');
@@ -27679,9 +27679,8 @@ function renderAccountPage() {
   identity.appendChild(identityRow);
   const kv = wsNode('div', '');
   const rows = [
-    ['Sign-in', authEnabled ? (authenticated ? 'Google OAuth' : (isGuest ? 'Guest preview' : 'Not signed in')) : 'Local mode'],
-    ['Workspace', d.workspace_is_default ? 'Default workspace' : (isGuest ? 'Temporary guest workspace' : 'Personal workspace')],
-    ['Workspace ID', isGuest ? 'Temporary' : (d.workspace || 'public')]
+    ['Sign-in', authEnabled ? (authenticated ? 'Google sign-in' : (isGuest ? 'Guest preview' : 'Not signed in')) : 'This device'],
+    ['Workspace', d.workspace_is_default ? 'Personal workspace' : (isGuest ? 'Temporary guest workspace' : 'Personal workspace')]
   ];
   if (authEnabled && (authenticated || isGuest) && d.day) rows.push(['Usage day', d.day]);
   rows.forEach(function (pair) {
@@ -27745,9 +27744,8 @@ function renderAccountPage() {
   const active = (st.llm && st.llm.active) || null;
   if (active) {
     const pv = wsNode('div', '');
-    [['LLM plan', active.title || active.plan || active.provider || 'Configured'],
-     ['Model', active.model || 'Default'],
-     ['Sign-in', authEnabled ? (authenticated ? 'Google OAuth' : (isGuest ? 'Guest preview' : 'Not signed in')) : 'Local mode']
+    [['Tutor', active.title || active.plan || 'Ready'],
+     ['Sign-in', authEnabled ? (authenticated ? 'Google sign-in' : (isGuest ? 'Guest preview' : 'Not signed in')) : 'This device']
     ].forEach(function (pair) {
       const row = wsNode('div', 'ui-kv');
       row.appendChild(wsNode('span', 'ui-kv-label', pair[0]));

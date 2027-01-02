@@ -17,6 +17,7 @@ body.tl-land {
   -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; overflow-x: clip;
 }
 html[data-theme="dark"] body.tl-land {
+  --bg: #111310;
   --surface: #1a1d18; --surface-2: #242720; --ink: #f2f1ea; --muted: #a5a69c;
   --rule: rgba(255,255,255,.1); --rule-strong: rgba(255,255,255,.22); --clay: #e07a4f; --clay-deep: #c75f38;
   --clay-soft: rgba(224,122,79,.16); --clay-ink: #f3b493; --green: #8ab86a; --green-soft: rgba(138,184,106,.14);

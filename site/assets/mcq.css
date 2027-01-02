@@ -287,16 +287,16 @@ body.mcq-public .mcq-hero .kicker {
 body.mcq-public .mcq-hero .kicker::before { background: #c75f38; }
 body.mcq-public .mcq-hero .crumbs {
   display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-bottom: 18px;
-  color: rgba(255, 255, 255, .66); font-family: var(--font); font-size: 11.5px; line-height: 1.5;
+  color: rgba(255, 255, 255, .92); font-family: var(--font); font-size: 11.5px; line-height: 1.5;
 }
 body.mcq-public .mcq-hero .crumbs a {
   display: inline-flex; align-items: center; min-height: 28px; padding: 0 11px;
-  border: 1px solid rgba(255, 255, 255, .34); border-radius: 999px;
-  background: rgba(255, 255, 255, .13); color: #fff; font-size: 11.5px; font-weight: 500; text-decoration: none;
+  border: 1px solid rgba(255, 255, 255, .36); border-radius: 999px;
+  background: rgba(255, 255, 255, .16); color: #fff; font-size: 11.5px; font-weight: 500; text-decoration: none;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
-body.mcq-public .mcq-hero .crumbs a:hover { background: rgba(255, 255, 255, .24); color: #fff; }
-body.mcq-public .mcq-hero .crumbs span { opacity: .5; }
+body.mcq-public .mcq-hero .crumbs a:hover { background: rgba(255, 255, 255, .26); color: #fff; }
+body.mcq-public .mcq-hero .crumbs span { color: rgba(255, 255, 255, .92); opacity: 1; }
 body.mcq-public .mcq-hero .answer {
   margin: 20px 0 0; max-width: 860px; padding: 16px 18px;
   border: 1px solid rgba(255, 255, 255, .26); border-radius: 22px;

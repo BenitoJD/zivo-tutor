@@ -183,20 +183,37 @@ html[data-theme="dark"] .dg-err-line{color:#f2a393}
   .dg-toolbar{gap:5px}
   .dg-toolbar .pg-btn{height:29px;padding:0 8px;font-size:11px}
   .dg-preset-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .dg-preset-name{font-size:9px}
+  .dg-preset-name{font-size:11px}
   .dg-powered{margin-left:0}
 }
 @media(max-width:390px){
   .dg-type-grid{grid-template-columns:1fr}
   .dg-preset-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
   .dg-tabs{gap:2px}
-  .dg-tab{font-size:10.5px;padding:0 5px}
+  .dg-tab{font-size:11px;padding:0 6px}
   .dg-refine-row{flex-wrap:wrap}
   .dg-refine-row .pg-btn{width:100%}
+}
+@media(max-width:640px){
+  .dg-prompt,.dg-panel input,.dg-panel select,.dg-panel textarea{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){
   .dg-tab,.dg-type-btn,.dg-preset-opt,.dg-card,.dg-load-dot{transition:none!important;animation:none!important}
 }
 
+/* Disclosure row spacing (standalone + workspace parity) */
+.dg-fold-head{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:10px 0}
+.dg-fold-head::-webkit-details-marker{display:none}
+.dg-fold-head::after{content:"";width:7px;height:7px;flex:0 0 7px;border-right:1.6px solid currentColor;border-bottom:1.6px solid currentColor;opacity:.55;transform:rotate(45deg);transition:transform .16s ease}
+.dg-option-fold[open] > .dg-fold-head::after{transform:rotate(225deg)}
+.dg-fold-head .dg-group-title{font-size:13px;font-weight:600;color:var(--ink,#172317)}
+.dg-fold-head .dg-fold-value{margin-left:auto;font-size:13px;font-weight:500;color:var(--muted,#545b51)}
+
+/* Blend studio illustration backgrounds seamlessly */
+html:not([data-theme="dark"]) .dg-empty-art img,
+html:not([data-theme="dark"]) .page-head-art img{mix-blend-mode:multiply}
+html[data-theme="dark"] .dg-empty-art img,
+html[data-theme="dark"] .page-head-art img{border-radius:16px;filter:brightness(.9) contrast(1.03)}
+
 /* Quiet empty-state toolbar */
-.dg-toolbar .pg-btn:disabled{opacity:.44}
+.dg-toolbar .pg-btn:disabled{opacity:.38}

@@ -127,7 +127,7 @@ html[data-theme="dark"] .mcq-top { background: rgba(17, 19, 16, .86); box-shadow
 .mcq-brand-mark svg, .mcq-brand-mark img { width: 100%; height: 100%; display: block; border-radius: 6px; }
 .mcq-brand-zivo { font-size: 18px; font-weight: 600; letter-spacing: -.04em; line-height: 1; }
 .mcq-brand-zivo i { font-style: normal; color: var(--clay-ink); }
-.mcq-brand-prod { font-size: 9px; font-weight: 650; letter-spacing: .12em; line-height: 1; padding: 3px 6px 2px; border: 1px solid var(--rule-strong); color: var(--muted); border-radius: 999px; }
+.mcq-brand-prod { font-size: 11px; font-weight: 650; letter-spacing: .08em; line-height: 1; padding: 3px 7px 3px; border: 1px solid var(--rule-strong); color: var(--muted); border-radius: 999px; }
 .mcq-menu-btn {
   display: none; align-items: center; justify-content: center; flex: none;
   width: 36px; height: 36px; padding: 0; border-radius: 50%;
@@ -161,7 +161,7 @@ html[data-theme="dark"] .mcq-toolbtn, html[data-theme="dark"] .mcq-iconbtn { bac
 .mcq-glyph-moon { display: none; }
 html[data-theme="dark"] .mcq-glyph-sun { display: none; }
 html[data-theme="dark"] .mcq-glyph-moon { display: block; }
-.mcq-theme-label { font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.mcq-theme-label { font-size: 11.5px; font-weight: 560; letter-spacing: 0; text-transform: none; }
 .mcq-account {
   display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 11px 0 6px; margin-left: 1px;
   border-radius: 999px; border: 1px solid var(--rule); background: rgba(255, 255, 255, .62);
@@ -262,10 +262,10 @@ body.mcq-chat-open .prep-room { right: var(--mcq-chat-w, 368px); }
 @media (min-width: 3200px) {
   body.mcq-body { --mcq-page-max: 2320px; }
 }
-@media (max-width: 1020px) {
+@media (max-width: 1120px) {
   .mcq-theme-label { display: none; }
 }
-@media (max-width: 920px) {
+@media (max-width: 1080px) {
   .mcq-menu-btn { display: inline-flex; }
   .mcq-nav {
     display: none; position: absolute; left: 12px; right: 12px; top: 56px; z-index: 30;
