@@ -19,14 +19,14 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; background: #ffffff; }
-html[data-theme="dark"] { background: #121212; color-scheme: dark; }
+html[data-theme="dark"] { background: #171717; color-scheme: dark; }
 
 body.fh-land {
   --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f7f7f5;
+  --surface-2: #f9f9f9;
   --ink: #111111;
-  --muted: #666666;
+  --muted: #6b6b6b;
   --rule: rgba(17, 17, 17, .09);
   --rule-strong: rgba(17, 17, 17, .17);
   --clay: #c75f38;
@@ -56,11 +56,11 @@ body.fh-land {
   overflow-x: clip;
 }
 html[data-theme="dark"] body.fh-land {
-  --bg: #121212;
-  --surface: #181818;
+  --bg: #171717;
+  --surface: #1f1f1f;
   --surface-2: #222222;
-  --ink: #f0f0f0;
-  --muted: #9e9e9e;
+  --ink: #e5e5e5;
+  --muted: #b3b3b3;
   --rule: rgba(255, 255, 255, .1);
   --rule-strong: rgba(255, 255, 255, .22);
   --clay: #e07a4f;
@@ -146,7 +146,7 @@ html[data-theme="dark"] .fh-btn.is-primary:hover { background: var(--clay-deep);
 .fh-btn.is-ghost { background: transparent; border-color: var(--rule-strong); color: var(--ink); }
 .fh-btn.is-ghost:hover { background: var(--surface); border-color: var(--clay); color: var(--clay-ink); }
 .fh-btn.is-light { background: #fff; border-color: #fff; color: #111; }
-.fh-btn.is-light:hover { background: #f7f7f5; border-color: #f7f7f5; }
+.fh-btn.is-light:hover { background: #f9f9f9; border-color: #f9f9f9; }
 .fh-btn.is-glass { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .4); color: #fff; }
 .fh-btn.is-glass:hover { background: rgba(255, 255, 255, .22); }
 .fh-btn.is-big { min-height: 52px; padding: 0 22px; font-size: 14px; }

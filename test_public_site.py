@@ -609,7 +609,7 @@ class PublicSiteSourceTests(unittest.TestCase):
         css = (SITE / 'assets' / 'landing.css').read_text(encoding='utf-8')
         self.assertIn('@media (prefers-color-scheme:dark)', css)
         dark = css.split('@media (prefers-color-scheme:dark)', 1)[1]
-        for token in ('--bg: #121212', '--bg-alt: #181818', '--surface: #181818', '--ink: #f0f0f0', '--muted: #9e9e9e', '--granite: #121212'):
+        for token in ('--bg: #171717', '--bg-alt: #1f1f1f', '--surface: #1f1f1f', '--ink: #e5e5e5', '--muted: #b3b3b3', '--granite: #171717'):
             self.assertIn(token, dark)
         for token in ('--bg: #ffffff', '--granite: #191919', '--clay: #9e4422'):
             self.assertIn(token, css)

@@ -3660,96 +3660,116 @@ html[data-theme="dark"] #historySidebar #reviewOpenBtn #reviewDueBadge {
   color: #f2f1ea !important;
 }
 
-/* Medium editorial polish across the main tutor app shell and reading thread. */
+/* Medium design system across the main tutor app shell and reading thread. */
 html, body {
   background: var(--bg, #ffffff) !important;
-  color: var(--ink, #191919) !important;
+  color: var(--ink, #242424) !important;
 }
-.topbar {
-  background: rgba(255, 255, 255, 0.94) !important;
-  border-bottom: 1px solid var(--line, rgba(25, 25, 25, 0.11)) !important;
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+html body .topbar {
+  height: calc(57px + env(safe-area-inset-top)) !important;
+  background: #ffffff !important;
+  border-bottom: 1px solid #f2f2f2 !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-html[data-theme="dark"] .topbar {
-  background: rgba(18, 18, 18, 0.94) !important;
-  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.10)) !important;
+html[data-theme="dark"] body .topbar {
+  background: #171717 !important;
+  border-bottom: 1px solid #3f3f3f !important;
 }
 #historySidebar {
   background: #fafafa !important;
-  border-right: 1px solid var(--line, rgba(25, 25, 25, 0.11)) !important;
+  border-right: 1px solid #f2f2f2 !important;
 }
 html[data-theme="dark"] #historySidebar {
-  background: #161616 !important;
-  border-right: 1px solid var(--line, rgba(255, 255, 255, 0.10)) !important;
+  background: #1a1a1a !important;
+  border-right: 1px solid #3f3f3f !important;
 }
-html body #welcome h1,
+html body #welcome h1 {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-weight: 400 !important;
+  font-size: clamp(2.35rem, 4.4vw, 3.5rem) !important;
+  line-height: 1.08 !important;
+  letter-spacing: -0.035em !important;
+  color: #242424 !important;
+}
+html[data-theme="dark"] body #welcome h1 {
+  color: #ffffff !important;
+}
+html body #welcome h1 em {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-style: italic !important;
+  color: inherit !important;
+}
 html body .app-page .page-head h1,
 html body .app-page .page-title,
 html body .review-title,
 html body .wc-title {
-  font-family: var(--serif, "Instrument Serif", Georgia, serif) !important;
-  font-weight: 400 !important;
-  letter-spacing: -0.02em !important;
-}
-html body #welcome h1 {
-  font-size: clamp(2.6rem, 5.2vw, 4.1rem) !important;
-  line-height: 1.02 !important;
-}
-html body #welcome h1 em {
-  font-family: var(--serif, "Instrument Serif", Georgia, serif) !important;
-  font-style: italic !important;
-  color: var(--clay-ink, #8f3d1e) !important;
+  font-family: var(--font-ui, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.014em !important;
 }
 #welcome .welcome-sub {
-  font-family: var(--serif-body, "Iowan Old Style", Georgia, serif) !important;
-  font-size: 16.5px !important;
-  color: var(--muted, #5f5f5f) !important;
+  font-family: var(--font-ui, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif) !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  line-height: 24px !important;
+  color: var(--muted, #6b6b6b) !important;
 }
 #welcome .zs-orb-caption {
   background: transparent !important;
   border: 0 !important;
   padding: 0 !important;
-  color: var(--muted, #5f5f5f) !important;
-  font-size: 11.5px !important;
-  font-weight: 550 !important;
-  letter-spacing: 0.08em !important;
+  color: var(--muted, #6b6b6b) !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.04em !important;
   text-transform: uppercase !important;
 }
-/* Calm Medium essay typography for AI tutor explanations */
+/* Exact live Medium article spec for AI tutor reading prose (20px / 32px / -0.003em Georgia) */
 html body #thread .msg.ai .ai-text,
 html body #thread .msg.ai .ai-text :where(p, li, blockquote, dd) {
-  font-family: var(--serif-body, "Iowan Old Style", "Source Serif 4", Georgia, Cambria, serif) !important;
-  font-size: clamp(17px, 1.15vw, 18.5px) !important;
-  line-height: 1.72 !important;
-  color: var(--ink, #191919) !important;
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif !important;
+  font-size: 20px !important;
+  font-weight: 400 !important;
+  line-height: 32px !important;
+  letter-spacing: -0.003em !important;
+  color: #242424 !important;
+}
+html[data-theme="dark"] body #thread .msg.ai .ai-text,
+html[data-theme="dark"] body #thread .msg.ai .ai-text :where(p, li, blockquote, dd) {
+  color: #e5e5e5 !important;
 }
 html body #thread .msg.ai .ai-text h1,
 html body #thread .msg.ai .ai-text h2,
 html body #thread .msg.ai .ai-text h3 {
-  font-family: var(--serif, "Instrument Serif", Georgia, serif) !important;
-  font-weight: 400 !important;
-  letter-spacing: -0.015em !important;
-  line-height: 1.15 !important;
-  margin: 1.1em 0 0.35em !important;
+  font-family: var(--font-ui, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.014em !important;
+  line-height: 1.24 !important;
+  margin: 1.35em 0 0.45em !important;
 }
-html body #thread .msg.ai .ai-text h2 { font-size: clamp(1.65rem, 2.2vw, 2rem) !important; }
+html body #thread .msg.ai .ai-text h2 { font-size: 24px !important; }
+html body #thread .msg.ai .ai-text h3 { font-size: 20px !important; }
 html body #historySidebar .zs-new-chat {
   background: #191919 !important;
   color: #ffffff !important;
   border-color: #191919 !important;
+  font-weight: 400 !important;
 }
 html[data-theme="dark"] #historySidebar .zs-new-chat {
-  background: #f0f0f0 !important;
+  background: #ffffff !important;
   color: #121212 !important;
-  border-color: #f0f0f0 !important;
+  border-color: #ffffff !important;
 }
 #thread .msg.ai .ai-text blockquote {
-  border-left: 2.5px solid var(--ink, #191919) !important;
+  border-left: 3px solid #242424 !important;
   background: transparent !important;
-  padding: 2px 0 2px 18px !important;
-  margin: 1.2em 0 !important;
+  padding: 2px 0 2px 20px !important;
+  margin: 1.4em 0 !important;
   font-style: italic !important;
+}
+html[data-theme="dark"] #thread .msg.ai .ai-text blockquote {
+  border-left-color: #e5e5e5 !important;
 }
 #thread .msg.ai .ai-text code,
 #thread .msg.ai .ai-text pre,
@@ -3758,56 +3778,56 @@ html[data-theme="dark"] #historySidebar .zs-new-chat {
 }
 #thread .msg.ai .ai-text .katex { font-family: KaTeX_Main, "Times New Roman", serif !important; }
 #thread .msg.user .bubble {
-  background: #f2f2ef !important;
-  color: #191919 !important;
-  border: 1px solid rgba(25, 25, 25, 0.08) !important;
+  background: #f2f2f2 !important;
+  color: #242424 !important;
+  border: 0 !important;
   border-radius: 18px 18px 4px 18px !important;
   box-shadow: none !important;
 }
 html[data-theme="dark"] #thread .msg.user .bubble {
-  background: #222222 !important;
-  color: #f0f0f0 !important;
-  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  background: #262626 !important;
+  color: #e5e5e5 !important;
+  border: 1px solid #3f3f3f !important;
 }
 .composer {
-  background: var(--surface, #ffffff) !important;
-  border: 1px solid var(--line-strong, rgba(25, 25, 25, 0.22)) !important;
+  background: #ffffff !important;
+  border: 1px solid #d2d2d2 !important;
   box-shadow: none !important;
 }
 .composer:focus-within {
-  border-color: var(--ink, #191919) !important;
+  border-color: #242424 !important;
   box-shadow: none !important;
 }
 html[data-theme="dark"] .composer {
-  background: #181818 !important;
-  border-color: rgba(255, 255, 255, 0.18) !important;
+  background: #1f1f1f !important;
+  border-color: #3f3f3f !important;
 }
 html[data-theme="dark"] .composer:focus-within {
-  border-color: #f0f0f0 !important;
+  border-color: #e5e5e5 !important;
 }
 .pg-card,
 .app-page .pg-card {
   border: 0 !important;
-  border-top: 1px solid var(--line, rgba(25, 25, 25, 0.11)) !important;
+  border-top: 1px solid var(--line, #f2f2f2) !important;
   border-radius: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
 }
 .zs-tool-tile {
-  border-radius: 10px !important;
+  border-radius: 8px !important;
   box-shadow: none !important;
-  border-color: var(--line, rgba(25, 25, 25, 0.11)) !important;
+  border-color: var(--line, #f2f2f2) !important;
 }
-.zs-tool-tile-art { border-radius: 6px !important; }
+.zs-tool-tile-art { border-radius: 4px !important; }
 html[data-theme="dark"] #welcome .zs-orb-caption {
-  color: #9e9e9e !important;
+  color: #b3b3b3 !important;
 }
 html[data-theme="dark"] .topbar .zs-mcq-link,
 html[data-theme="dark"] .topbar #themeBtn.theme-btn,
 html[data-theme="dark"] .zs-top-newchat {
-  background: #181818 !important;
-  border-color: rgba(255, 255, 255, 0.18) !important;
-  color: #f0f0f0 !important;
+  background: #1f1f1f !important;
+  border-color: #3f3f3f !important;
+  color: #e5e5e5 !important;
 }
 
 

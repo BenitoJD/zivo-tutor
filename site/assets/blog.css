@@ -19,10 +19,10 @@
 }
 
 :root {
-  --blog-display: "Instrument Serif", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --blog-serif-body: "Iowan Old Style", "Source Serif 4", Georgia, Cambria, "Times New Roman", serif;
-  --blog-sans: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --blog-measure: 720px;
+  --blog-display: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --blog-serif-body: Georgia, Cambria, "Times New Roman", Times, serif;
+  --blog-sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --blog-measure: 680px;
   --blog-rail: 224px;
   --blog-gutter: clamp(28px, 4.5vw, 72px);
 }
@@ -133,34 +133,32 @@
   justify-content: center;
 }
 
-.blog-post-hero h1 {
-  margin: 0;
-  max-width: none;
-  color: var(--ink-strong);
-  font-family: var(--blog-display);
-  font-size: clamp(2.75rem, 6vw, 4.7rem);
-  font-weight: 400;
-  line-height: 1.01;
-  letter-spacing: -0.015em;
+body:not(.home) .blog-post-hero h1 {
+  margin: 0 !important;
+  max-width: none !important;
+  color: var(--ink-strong) !important;
+  font-family: var(--blog-sans) !important;
+  font-size: clamp(2rem, 3.2vw, 2.625rem) !important;
+  font-weight: 700 !important;
+  line-height: 52px !important;
+  letter-spacing: -0.011em !important;
   text-wrap: balance;
 }
-.blog-index-hero h1 {
-  margin: 0 auto;
-  max-width: none;
-  color: var(--ink-strong);
-  font-family: var(--blog-display);
-  font-size: clamp(3.1rem, 7.4vw, 5.8rem);
-  font-weight: 400;
-  line-height: 0.98;
-  letter-spacing: -0.018em;
+body:not(.home) .blog-index-hero h1 {
+  margin: 0 auto !important;
+  max-width: none !important;
+  color: var(--ink-strong) !important;
+  font-family: var(--blog-sans) !important;
+  font-size: clamp(2.15rem, 3.5vw, 2.625rem) !important;
+  font-weight: 500 !important;
+  line-height: 52px !important;
+  letter-spacing: -0.011em !important;
 }
-.blog-index-hero h1 em {
-  color: var(--clay-ink);
-  font-family: var(--blog-display);
-  font-style: italic;
-  font-weight: 400;
-  font-size: 1.02em;
-  letter-spacing: -0.01em;
+body:not(.home) .blog-index-hero h1 em {
+  color: var(--ink-strong) !important;
+  font-family: var(--blog-sans) !important;
+  font-style: normal !important;
+  font-weight: 500 !important;
 }
 .blog-post-hero .lead {
   margin: 20px 0 0;
@@ -501,42 +499,44 @@ body:not(.home) .blog-index-hero .answer {
   text-underline-offset: 2px;
 }
 
-/* ---------- Prose: Medium literary serif reading rhythm ---------- */
+/* ---------- Prose: exact live Medium article spec (20px / 32px / -0.003em Georgia) ---------- */
 .blog-prose {
-  color: var(--text);
+  color: var(--ink);
   font-family: var(--blog-serif-body);
-  font-size: 1.2rem;
-  line-height: 1.78;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 32px;
+  letter-spacing: -0.003em;
   overflow-wrap: break-word;
 }
 .blog-prose > p {
   margin: 0 0 1.45em;
-  max-width: 78ch;
+  max-width: 72ch;
 }
 .blog-prose > p:first-child {
-  color: var(--ink-strong);
-  font-size: 1.26rem;
-  line-height: 1.72;
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 32px;
 }
 .blog-prose h2 {
-  margin: 1.85em 0 0.6em;
+  margin: 1.75em 0 0.45em;
   color: var(--ink-strong);
-  font-family: var(--blog-display);
-  font-size: clamp(1.95rem, 3.3vw, 2.45rem);
-  font-weight: 400;
-  line-height: 1.08;
-  letter-spacing: -0.012em;
-  scroll-margin-top: 92px;
+  font-family: var(--blog-sans);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+  letter-spacing: -0.016em;
+  scroll-margin-top: 84px;
 }
 .blog-prose h3 {
-  margin: 1.6em 0 0.5em;
+  margin: 1.5em 0 0.4em;
   color: var(--ink-strong);
-  font-family: var(--blog-display);
-  font-size: 1.55rem;
-  font-weight: 400;
-  line-height: 1.2;
-  letter-spacing: -0.005em;
-  scroll-margin-top: 92px;
+  font-family: var(--blog-sans);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: -0.012em;
+  scroll-margin-top: 84px;
 }
 .blog-prose a {
   color: var(--clay-ink);
@@ -967,11 +967,11 @@ body:not(.home) .blog-index-hero .answer {
 .blog-related .section-head h2 {
   margin: 0 0 8px;
   color: var(--ink-strong);
-  font-family: var(--blog-display);
-  font-size: clamp(2rem, 3.4vw, 2.7rem);
-  font-weight: 400;
-  line-height: 1.04;
-  letter-spacing: -0.012em;
+  font-family: var(--blog-sans);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 38px;
+  letter-spacing: -0.014em;
 }
 .blog-category-section .section-head p,
 .blog-featured .section-head p {
@@ -1086,13 +1086,13 @@ body:not(.home) .blog-index-hero .answer {
 .blog-card h3 {
   margin: 0;
   color: var(--ink-strong);
-  font-family: var(--blog-display);
-  font-size: clamp(1.45rem, 2vw, 1.9rem);
-  font-weight: 400;
-  line-height: 1.1;
+  font-family: var(--blog-sans);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 24px;
   letter-spacing: -0.012em;
   text-wrap: balance;
-  transition: color 0.16s ease;
+  transition: color 0.14s ease;
 }
 .blog-card:hover h3 {
   color: var(--clay-ink);
@@ -1139,10 +1139,11 @@ body:not(.home) .blog-index-hero .answer {
   font-size: 11px;
 }
 .blog-card-featured h3 {
-  font-size: clamp(2.1rem, 4vw, 3.45rem);
-  font-weight: 400;
-  line-height: 1.01;
-  letter-spacing: -0.018em;
+  font-family: var(--blog-sans);
+  font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.014em;
 }
 .blog-card-featured p {
   display: block;

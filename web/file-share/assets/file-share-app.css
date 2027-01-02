@@ -12,7 +12,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { background: #ffffff; }
-html[data-theme="dark"] { background: #121212; color-scheme: dark; }
+html[data-theme="dark"] { background: #171717; color-scheme: dark; }
 html[data-theme="light"] { background: #ffffff; color-scheme: light; }
 
 :root {
@@ -31,13 +31,13 @@ html[data-theme="light"] { background: #ffffff; color-scheme: light; }
   --fh-font: 'Inter', 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
 }
 html[data-theme="dark"] {
-  --fh-bg: #121212;
-  --fh-ink: #f0f0f0;
-  --fh-muted: #9e9e9e;
+  --fh-bg: #171717;
+  --fh-ink: #e5e5e5;
+  --fh-muted: #b3b3b3;
   --fh-line: rgba(255, 255, 255, .10);
   --fh-line-strong: rgba(255, 255, 255, .22);
   --fh-soft: #22261f;
-  --fh-surface: #181818;
+  --fh-surface: #1f1f1f;
   --fh-surface-2: #22261f;
   --fh-clay: #e07a4f;
   --fh-clay-hover: #f5b99b;
@@ -65,9 +65,9 @@ html[data-theme="light"] .fs-surface {
   --fs-err-line: rgba(199, 95, 56, 0.35);
 }
 html[data-theme="dark"] .fs-surface {
-  --fs-bg: #121212;
-  --fs-card: #181818;
-  --fs-ink: #f0f0f0;
+  --fs-bg: #171717;
+  --fs-card: #1f1f1f;
+  --fs-ink: #e5e5e5;
   --fs-muted: #a6a79d;
   --fs-faint: #9a9c91;
   --fs-line: rgba(255, 255, 255, 0.10);
@@ -90,7 +90,7 @@ html[data-theme="light"] .fs-surface .fs-btn-primary:hover {
   background: #263426; border-color: #263426; color: #ffffff;
 }
 html[data-theme="dark"] .fs-surface .fs-btn-primary {
-  background: #f0f0f0; border-color: #f0f0f0; color: #191919;
+  background: #e5e5e5; border-color: #e5e5e5; color: #191919;
 }
 html[data-theme="dark"] .fs-surface .fs-btn-primary:hover {
   background: #ffffff; border-color: #ffffff; color: #191919;

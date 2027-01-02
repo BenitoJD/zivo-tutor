@@ -12,18 +12,18 @@
 
 body.mcq-public {
   --bg: #ffffff;
-  --bg-alt: #f7f7f5;
+  --bg-alt: #f9f9f9;
   --paper: #ffffff;
-  --paper-2: #f7f7f5;
+  --paper-2: #f9f9f9;
   --card: #ffffff;
   --surface: #ffffff;
-  --surface-soft: #f7f7f5;
-  --soft: #f2f2ef;
+  --surface-soft: #f9f9f9;
+  --soft: #f2f2f2;
   --ink: #191919;
   --ink-strong: #191919;
   --text: #292929;
-  --muted: #666666;
-  --faint: #666666;
+  --muted: #6b6b6b;
+  --faint: #6b6b6b;
   --line: rgba(25, 25, 25, .11);
   --line-strong: rgba(25, 25, 25, .22);
   --rule: rgba(25, 25, 25, .11);
@@ -59,7 +59,7 @@ body.mcq-public {
   --page-gutter: clamp(14px, 2vw, 32px);
   --radius: 28px;
   --font: 'Inter', 'Inter Variable', 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --serif: 'Instrument Serif', Georgia, serif;
+  --serif: Georgia, Cambria, "Times New Roman", Times, serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --tint-a: #f7ece4;
   --tint-b: #edf2e8;
@@ -76,26 +76,26 @@ body.mcq-public {
 }
 @media (prefers-color-scheme: dark) {
   body.mcq-public {
-    --bg: #121212;
-    --bg-alt: #181818;
-    --paper: #121212;
-    --paper-2: #181818;
-    --card: #181818;
-    --surface: #181818;
+    --bg: #171717;
+    --bg-alt: #1f1f1f;
+    --paper: #171717;
+    --paper-2: #1f1f1f;
+    --card: #1f1f1f;
+    --surface: #1f1f1f;
     --surface-soft: #1f1f1f;
     --soft: #242424;
-    --ink: #f0f0f0;
+    --ink: #e5e5e5;
     --ink-strong: #f5f5f5;
     --text: #d6d6d6;
-    --muted: #9e9e9e;
-    --faint: #9e9e9e;
+    --muted: #b3b3b3;
+    --faint: #b3b3b3;
     --line: rgba(255, 255, 255, .10);
     --line-strong: rgba(255, 255, 255, .22);
     --rule: rgba(255, 255, 255, .10);
     --rule-strong: rgba(255, 255, 255, .22);
     --summit: #e4a382;
     --summit-text: #e4a382;
-    --summit-ink: #121212;
+    --summit-ink: #171717;
     --clay: #b4532b;
     --clay-deep: #9e4422;
     --clay-soft: rgba(224, 122, 79, .16);
@@ -125,31 +125,31 @@ body.mcq-public {
   }
 }
 html[data-theme="dark"] body.mcq-public {
-  --bg: #121212;
-  --bg-alt: #181818;
-  --paper: #121212;
-  --paper-2: #181818;
-  --card: #181818;
-  --surface: #181818;
+  --bg: #171717;
+  --bg-alt: #1f1f1f;
+  --paper: #171717;
+  --paper-2: #1f1f1f;
+  --card: #1f1f1f;
+  --surface: #1f1f1f;
   --surface-soft: #1f1f1f;
   --soft: #242424;
-  --ink: #f0f0f0;
+  --ink: #e5e5e5;
   --ink-strong: #f5f5f5;
   --text: #d6d6d6;
-  --muted: #9e9e9e;
-  --faint: #9e9e9e;
+  --muted: #b3b3b3;
+  --faint: #b3b3b3;
   --line: rgba(255, 255, 255, .10);
   --line-strong: rgba(255, 255, 255, .22);
   --rule: rgba(255, 255, 255, .10);
   --rule-strong: rgba(255, 255, 255, .22);
   --summit: #e4a382;
   --summit-text: #e4a382;
-  --summit-ink: #121212;
+  --summit-ink: #171717;
   --clay: #b4532b;
   --clay-deep: #9e4422;
   --clay-soft: rgba(228, 163, 130, .14);
   --clay-ink: #e4a382;
-  --granite: #121212;
+  --granite: #171717;
   --granite-raised: #1e1e1e;
   --night-rule: rgba(255, 255, 255, .12);
   --code-text: #f3efe5;
@@ -278,8 +278,8 @@ body.mcq-public .mcq-hero .wrap {
 body.mcq-public .mcq-hero .wrap > * { position: relative; z-index: 1; }
 body.mcq-public .mcq-hero h1 {
   margin: 0 0 14px; max-width: none; color: #fff;
-  font-family: var(--serif); font-weight: 400; font-size: clamp(2.5rem, 5vw, 4.4rem);
-  line-height: 1.01; letter-spacing: -.022em; text-wrap: balance;
+  font-family: var(--font); font-weight: 700; font-size: clamp(2rem, 3.4vw, 2.625rem);
+  line-height: 1.24; letter-spacing: -.011em; text-wrap: balance;
 }
 body.mcq-public .mcq-hero .kicker {
   color: #8d3f1f;
