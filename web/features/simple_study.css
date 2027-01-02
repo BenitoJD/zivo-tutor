@@ -3290,112 +3290,310 @@ html[data-theme="dark"] .topbar .zs-mcq-link {
 html[data-theme="dark"] .topbar .zs-mcq-link:hover { background: var(--surface-3, #363636) !important; }
 html[data-theme="dark"] .topbar .zs-mcq-link .zs-mcq-ico { background: #e07a4f !important; color: #1a120c !important; }
 
-/* Welcome suggestions: starter cards with a topic icon, question and go arrow. */
+/* Welcome suggestions: full-bleed editorial photo cards with tonal scrim and frosted go button. */
 #welcome .welcome-suggestions {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 10px !important;
+  gap: 14px !important;
   width: 100% !important;
-  max-width: 720px !important;
-  margin: 24px auto 0 !important;
+  max-width: 792px !important;
+  margin: 22px auto 0 !important;
   padding: 0 !important;
   align-items: stretch !important;
 }
 #welcome .welcome-suggestions .suggestion {
   position: relative !important;
-  display: flex !important;
-  flex-direction: row !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  gap: 10px !important;
+  display: block !important;
   width: 100% !important;
   height: auto !important;
-  min-height: 60px !important;
-  padding: 10px 11px !important;
-  border: 1px solid var(--line, #e4e7ec) !important;
-  border-radius: 16px !important;
-  background: var(--surface, #ffffff) !important;
-  color: var(--ink, #172317) !important;
-  font-size: 13px !important;
-  font-weight: 560 !important;
-  line-height: 1.3 !important;
+  min-height: 0 !important;
+  aspect-ratio: 3 / 2 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  border: 0 !important;
+  border-radius: 20px !important;
+  background: #1a1f1c !important;
+  color: #ffffff !important;
+  font-family: var(--font-ui, "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif) !important;
   text-align: left !important;
   white-space: normal !important;
-  box-shadow: 0 12px 24px -22px rgba(16, 24, 40, 0.35), 0 1px 2px rgba(16, 24, 40, 0.04) !important;
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease !important;
+  cursor: pointer !important;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 0 0.5px rgba(23, 35, 23, 0.10),
+    0 2px 6px rgba(23, 35, 23, 0.05),
+    0 16px 32px -18px rgba(23, 35, 23, 0.30) !important;
+  transition:
+    transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 #welcome .welcome-suggestions .suggestion::before { content: none !important; display: none !important; }
+#welcome .welcome-suggestions .suggestion::after {
+  content: '' !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 3 !important;
+  border-radius: inherit !important;
+  pointer-events: none !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  transition: box-shadow 0.32s ease !important;
+}
 #welcome .welcome-suggestions .suggestion:hover {
-  transform: translateY(-2px) !important;
-  border-color: var(--line-strong, #d7dce5) !important;
-  background: var(--surface, #ffffff) !important;
-  box-shadow: 0 18px 30px -22px rgba(16, 24, 40, 0.4), 0 2px 4px rgba(16, 24, 40, 0.05) !important;
+  transform: translateY(-3px) scale(1.006) !important;
+  background: #1a1f1c !important;
+  color: #ffffff !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 0 0 0.5px rgba(23, 35, 23, 0.12),
+    0 6px 14px -4px rgba(23, 35, 23, 0.10),
+    0 24px 44px -18px rgba(23, 35, 23, 0.38) !important;
 }
-#welcome .welcome-suggestions .suggestion:active { transform: translateY(0) scale(0.985) !important; }
-#welcome .zs-sug-ico {
+#welcome .welcome-suggestions .suggestion:hover::after {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.44) !important;
+}
+#welcome .welcome-suggestions .suggestion:active {
+  transform: translateY(0) scale(0.978) !important;
+  transition-duration: 0.12s !important;
+}
+#welcome .welcome-suggestions .suggestion:focus-visible {
+  outline: 2px solid var(--blue, #2463eb) !important;
+  outline-offset: 3px !important;
+}
+#welcome .welcome-suggestions .suggestion .sug-art {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  background: #1a1f1c !important;
+  overflow: hidden !important;
+}
+#welcome .welcome-suggestions .suggestion .sug-art img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: 50% 42% !important;
+  transform: scale(1.001) !important;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), filter 0.35s ease !important;
+}
+#welcome .welcome-suggestions .suggestion.is-sky .sug-art img { object-position: 56% 44% !important; }
+#welcome .welcome-suggestions .suggestion.is-lang .sug-art img { object-position: 50% 48% !important; }
+#welcome .welcome-suggestions .suggestion.is-quiz .sug-art img { object-position: 54% 26% !important; }
+#welcome .welcome-suggestions .suggestion:hover .sug-art img {
+  transform: scale(1.055) !important;
+}
+#welcome .zs-sug-scrim {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 1 !important;
+  pointer-events: none !important;
+  background: linear-gradient(180deg, rgba(16, 20, 18, 0) 38%, rgba(16, 20, 18, 0.24) 58%, rgba(12, 16, 14, 0.64) 80%, rgba(10, 13, 12, 0.84) 100%) !important;
+}
+#welcome .suggestion.is-sky .zs-sug-scrim {
+  background: linear-gradient(180deg, rgba(16, 36, 62, 0) 36%, rgba(13, 30, 52, 0.28) 56%, rgba(10, 24, 44, 0.70) 78%, rgba(8, 19, 34, 0.88) 100%) !important;
+}
+#welcome .suggestion.is-lang .zs-sug-scrim {
+  background: linear-gradient(180deg, rgba(44, 24, 14, 0) 40%, rgba(38, 20, 11, 0.20) 58%, rgba(28, 16, 9, 0.62) 80%, rgba(20, 11, 6, 0.86) 100%) !important;
+}
+#welcome .suggestion.is-quiz .zs-sug-scrim {
+  background: linear-gradient(180deg, rgba(18, 30, 22, 0) 40%, rgba(16, 28, 20, 0.22) 58%, rgba(11, 21, 15, 0.64) 80%, rgba(8, 16, 11, 0.86) 100%) !important;
+}
+#welcome .welcome-suggestions .suggestion > span.zs-sug-meta {
+  position: absolute !important;
+  inset: auto 0 0 0 !important;
+  z-index: 2 !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 13px 12px 13px 15px !important;
+}
+#welcome .zs-sug-copy {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+#welcome .zs-sug-kicker {
+  display: block !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  line-height: 1.15 !important;
+  text-transform: uppercase !important;
+  color: rgba(255, 255, 255, 0.78) !important;
+}
+#welcome .zs-sug-title {
+  display: block !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.018em !important;
+  line-height: 1.24 !important;
+  color: #ffffff !important;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.28) !important;
+}
+#welcome .zs-sug-go {
   display: grid !important;
   place-items: center !important;
-  width: 34px !important;
-  height: 34px !important;
-  flex: 0 0 34px !important;
-  border-radius: 11px !important;
-  background: var(--soft, #f2f3f5);
-  color: var(--ink, #172317);
+  width: 26px !important;
+  height: 26px !important;
+  flex: 0 0 26px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.18) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+  backdrop-filter: blur(12px) saturate(150%) !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.26) !important;
+  color: #ffffff !important;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.24s ease,
+    color 0.24s ease,
+    box-shadow 0.24s ease !important;
 }
-#welcome .zs-sug-ico svg { width: 19px !important; height: 19px !important; display: block !important; }
-#welcome .zs-sug-ico.is-sky { background: #e8f0ff !important; color: #2563eb !important; }
-#welcome .zs-sug-ico.is-lang { background: #fce8dc !important; color: #b4532a !important; }
-#welcome .zs-sug-ico.is-quiz { background: #e3f4ea !important; color: #16794c !important; }
-#welcome .zs-sug-text { flex: 1 1 auto; min-width: 0; }
-#welcome .zs-sug-arrow {
-  display: grid !important;
-  place-items: center !important;
-  width: 22px !important;
-  height: 22px !important;
-  padding: 0 !important;
-  flex: 0 0 22px !important;
-  color: var(--muted, #566176);
-  opacity: 0.55;
-  transition: transform 0.16s ease, opacity 0.16s ease, color 0.16s ease !important;
-}
-#welcome .zs-sug-arrow svg { width: 15px !important; height: 15px !important; display: block !important; }
-#welcome .welcome-suggestions .suggestion:hover .zs-sug-arrow {
-  opacity: 1;
-  transform: translateX(2px);
-  color: var(--ink, #172317);
+#welcome .zs-sug-go svg { width: 13.5px !important; height: 13.5px !important; display: block !important; }
+#welcome .welcome-suggestions .suggestion:hover .zs-sug-go {
+  background: rgba(255, 255, 255, 0.96) !important;
+  color: #141914 !important;
+  transform: translateX(2px) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22) !important;
 }
 html[data-theme="dark"] #welcome .welcome-suggestions .suggestion {
-  background: var(--surface, #171b24) !important;
-  border-color: var(--line, #29303d) !important;
-  color: var(--ink, #f2f1ea) !important;
-  box-shadow: 0 14px 28px -24px rgba(0, 0, 0, 0.7) !important;
+  background: #141715 !important;
+  border: 0 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 0 1px rgba(255, 255, 255, 0.10),
+    0 18px 34px -20px rgba(0, 0, 0, 0.78) !important;
 }
 html[data-theme="dark"] #welcome .welcome-suggestions .suggestion:hover {
-  background: var(--surface-2, #1d2330) !important;
-  border-color: var(--line-strong, #3a4456) !important;
+  background: #141715 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 0 0 1px rgba(255, 255, 255, 0.22),
+    0 24px 44px -18px rgba(0, 0, 0, 0.88) !important;
 }
-html[data-theme="dark"] #welcome .zs-sug-ico.is-sky { background: rgba(59, 130, 246, 0.18) !important; color: #9dc1ff !important; }
-html[data-theme="dark"] #welcome .zs-sug-ico.is-lang { background: rgba(224, 122, 79, 0.2) !important; color: #f0a078 !important; }
-html[data-theme="dark"] #welcome .zs-sug-ico.is-quiz { background: rgba(22, 121, 76, 0.22) !important; color: #7dd8aa !important; }
-html[data-theme="dark"] #welcome .zs-sug-arrow { color: var(--muted, #9aa6bd); }
-html[data-theme="dark"] #welcome .welcome-suggestions .suggestion:hover .zs-sug-arrow { color: var(--ink, #f2f1ea); }
-@media (max-width: 760px) {
+html[data-theme="dark"] #welcome .welcome-suggestions .suggestion .sug-art img {
+  filter: brightness(0.92) contrast(1.03) saturate(0.96) !important;
+}
+html[data-theme="dark"] #welcome .welcome-suggestions .suggestion:hover .sug-art img {
+  filter: brightness(0.98) contrast(1.03) saturate(1) !important;
+}
+html[dir="rtl"] #welcome .welcome-suggestions .suggestion { text-align: right !important; }
+html[dir="rtl"] #welcome .welcome-suggestions .suggestion > span.zs-sug-meta { padding: 13px 15px 13px 12px !important; }
+html[dir="rtl"] #welcome .zs-sug-go svg { transform: scaleX(-1) !important; }
+html[dir="rtl"] #welcome .welcome-suggestions .suggestion:hover .zs-sug-go { transform: translateX(-2px) !important; }
+@media (max-height: 760px) and (min-width: 761px) {
   #welcome .welcome-suggestions {
-    grid-template-columns: 1fr !important;
-    gap: 8px !important;
-    max-width: 360px !important;
+    max-width: 768px !important;
+    gap: 12px !important;
     margin-top: 18px !important;
   }
   #welcome .welcome-suggestions .suggestion {
-    min-height: 50px !important;
-    padding: 8px 10px !important;
-    border-radius: 14px !important;
-    font-size: 13px !important;
-    box-shadow: 0 10px 20px -20px rgba(16, 24, 40, 0.32), 0 1px 2px rgba(16, 24, 40, 0.04) !important;
+    aspect-ratio: 16 / 10 !important;
+    padding: 0 !important;
+    border-radius: 18px !important;
   }
-  #welcome .zs-sug-ico { width: 30px !important; height: 30px !important; flex-basis: 30px !important; border-radius: 9px !important; }
-  #welcome .zs-sug-ico svg { width: 17px !important; height: 17px !important; }
-  #welcome .zs-sug-arrow { width: 20px !important; height: 20px !important; flex-basis: 20px !important; }
+  #welcome .welcome-suggestions .suggestion > span.zs-sug-meta { padding: 12px 11px 12px 14px !important; }
+}
+@media (max-width: 760px) {
+  #welcome .welcome-suggestions {
+    grid-template-columns: 1fr !important;
+    gap: 9px !important;
+    max-width: 380px !important;
+    margin-top: 18px !important;
+  }
+  #welcome .welcome-suggestions .suggestion {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+    aspect-ratio: auto !important;
+    min-height: 72px !important;
+    padding: 7px 13px 7px 7px !important;
+    border: 1px solid var(--line, rgba(23, 35, 23, 0.09)) !important;
+    border-radius: 18px !important;
+    background: var(--surface, #ffffff) !important;
+    color: var(--ink, #172317) !important;
+    box-shadow: 0 1px 2px rgba(23, 35, 23, 0.04), 0 12px 26px -20px rgba(23, 35, 23, 0.24) !important;
+    -webkit-mask-image: none;
+  }
+  #welcome .welcome-suggestions .suggestion::after,
+  #welcome .zs-sug-scrim { display: none !important; }
+  #welcome .welcome-suggestions .suggestion:hover {
+    transform: translateY(-1px) !important;
+    background: var(--surface, #ffffff) !important;
+    border-color: var(--line-strong, rgba(23, 35, 23, 0.16)) !important;
+    color: var(--ink, #172317) !important;
+    box-shadow: 0 2px 4px rgba(23, 35, 23, 0.05), 0 16px 30px -20px rgba(23, 35, 23, 0.30) !important;
+  }
+  #welcome .welcome-suggestions .suggestion .sug-art {
+    position: relative !important;
+    inset: auto !important;
+    width: 90px !important;
+    height: 60px !important;
+    flex: 0 0 90px !important;
+    border-radius: 11px !important;
+    box-shadow: inset 0 0 0 1px rgba(23, 35, 23, 0.06) !important;
+  }
+  #welcome .welcome-suggestions .suggestion > span.zs-sug-meta {
+    position: static !important;
+    inset: auto !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    align-items: center !important;
+    padding: 0 !important;
+    gap: 10px !important;
+  }
+  #welcome .zs-sug-kicker { color: var(--muted, #5d625a) !important; }
+  #welcome .zs-sug-title {
+    color: var(--ink, #172317) !important;
+    font-size: 13.5px !important;
+    text-shadow: none !important;
+  }
+  #welcome .zs-sug-go {
+    width: 28px !important;
+    height: 28px !important;
+    flex: 0 0 28px !important;
+    background: var(--soft, #f1f0ea) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+    color: var(--muted, #5d625a) !important;
+  }
+  #welcome .welcome-suggestions .suggestion:hover .zs-sug-go {
+    background: var(--ink, #172317) !important;
+    color: var(--surface, #ffffff) !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="dark"] #welcome .welcome-suggestions .suggestion {
+    background: var(--surface, #1a1d18) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    color: var(--ink, #f2f1ea) !important;
+    box-shadow: 0 14px 28px -22px rgba(0, 0, 0, 0.72) !important;
+  }
+  html[data-theme="dark"] #welcome .welcome-suggestions .suggestion:hover {
+    background: var(--surface-2, #222620) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+  }
+  html[data-theme="dark"] #welcome .zs-sug-kicker { color: var(--muted, #a1a39b) !important; }
+  html[data-theme="dark"] #welcome .zs-sug-title { color: var(--ink, #f2f1ea) !important; }
+  html[data-theme="dark"] #welcome .zs-sug-go {
+    background: rgba(255, 255, 255, 0.08) !important;
+    color: rgba(242, 241, 234, 0.80) !important;
+  }
+  html[data-theme="dark"] #welcome .welcome-suggestions .suggestion:hover .zs-sug-go {
+    background: #f2f1ea !important;
+    color: #141715 !important;
+  }
+  html[dir="rtl"] #welcome .welcome-suggestions .suggestion { padding: 7px 7px 7px 12px !important; }
 }
 @media (max-width: 420px) {
   .topbar .top-right { gap: 5px !important; }
@@ -3409,9 +3607,12 @@ html[data-theme="dark"] #welcome .welcome-suggestions .suggestion:hover .zs-sug-
 }
 @media (prefers-reduced-motion: reduce) {
   #welcome .welcome-suggestions .suggestion,
-  #welcome .zs-sug-arrow { transition: none !important; }
-  #welcome .welcome-suggestions .suggestion:hover { transform: none !important; }
-  #welcome .welcome-suggestions .suggestion:hover .zs-sug-arrow { transform: none !important; }
+  #welcome .welcome-suggestions .suggestion::after,
+  #welcome .welcome-suggestions .suggestion .sug-art img,
+  #welcome .zs-sug-go { transition: none !important; }
+  #welcome .welcome-suggestions .suggestion:hover,
+  #welcome .welcome-suggestions .suggestion:hover .sug-art img,
+  #welcome .welcome-suggestions .suggestion:hover .zs-sug-go { transform: none !important; }
 }
 
 /* Alignment polish: links styled as buttons, Today/Progress headers, Tool badges, dark composer rest ring, sidebar list fade. */
@@ -3457,6 +3658,156 @@ html[data-theme="dark"] body:not(.voice-open) .composer:not(:focus-within) {
 html[data-theme="dark"] #historySidebar #reviewOpenBtn #reviewDueBadge {
   background: rgba(242, 241, 234, 0.16) !important;
   color: #f2f1ea !important;
+}
+
+/* Medium editorial polish across the main tutor app shell and reading thread. */
+html, body {
+  background: var(--bg, #ffffff) !important;
+  color: var(--ink, #191919) !important;
+}
+.topbar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border-bottom: 1px solid var(--line, rgba(25, 25, 25, 0.11)) !important;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+html[data-theme="dark"] .topbar {
+  background: rgba(18, 18, 18, 0.94) !important;
+  border-bottom: 1px solid var(--line, rgba(255, 255, 255, 0.10)) !important;
+}
+#historySidebar {
+  background: #fafafa !important;
+  border-right: 1px solid var(--line, rgba(25, 25, 25, 0.11)) !important;
+}
+html[data-theme="dark"] #historySidebar {
+  background: #161616 !important;
+  border-right: 1px solid var(--line, rgba(255, 255, 255, 0.10)) !important;
+}
+html body #welcome h1,
+html body .app-page .page-head h1,
+html body .app-page .page-title,
+html body .review-title,
+html body .wc-title {
+  font-family: var(--serif, "Instrument Serif", Georgia, serif) !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.02em !important;
+}
+html body #welcome h1 {
+  font-size: clamp(2.6rem, 5.2vw, 4.1rem) !important;
+  line-height: 1.02 !important;
+}
+html body #welcome h1 em {
+  font-family: var(--serif, "Instrument Serif", Georgia, serif) !important;
+  font-style: italic !important;
+  color: var(--clay-ink, #8f3d1e) !important;
+}
+#welcome .welcome-sub {
+  font-family: var(--serif-body, "Iowan Old Style", Georgia, serif) !important;
+  font-size: 16.5px !important;
+  color: var(--muted, #5f5f5f) !important;
+}
+#welcome .zs-orb-caption {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  color: var(--muted, #5f5f5f) !important;
+  font-size: 11.5px !important;
+  font-weight: 550 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+/* Calm Medium essay typography for AI tutor explanations */
+html body #thread .msg.ai .ai-text,
+html body #thread .msg.ai .ai-text :where(p, li, blockquote, dd) {
+  font-family: var(--serif-body, "Iowan Old Style", "Source Serif 4", Georgia, Cambria, serif) !important;
+  font-size: clamp(17px, 1.15vw, 18.5px) !important;
+  line-height: 1.72 !important;
+  color: var(--ink, #191919) !important;
+}
+html body #thread .msg.ai .ai-text h1,
+html body #thread .msg.ai .ai-text h2,
+html body #thread .msg.ai .ai-text h3 {
+  font-family: var(--serif, "Instrument Serif", Georgia, serif) !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.015em !important;
+  line-height: 1.15 !important;
+  margin: 1.1em 0 0.35em !important;
+}
+html body #thread .msg.ai .ai-text h2 { font-size: clamp(1.65rem, 2.2vw, 2rem) !important; }
+html body #historySidebar .zs-new-chat {
+  background: #191919 !important;
+  color: #ffffff !important;
+  border-color: #191919 !important;
+}
+html[data-theme="dark"] #historySidebar .zs-new-chat {
+  background: #f0f0f0 !important;
+  color: #121212 !important;
+  border-color: #f0f0f0 !important;
+}
+#thread .msg.ai .ai-text blockquote {
+  border-left: 2.5px solid var(--ink, #191919) !important;
+  background: transparent !important;
+  padding: 2px 0 2px 18px !important;
+  margin: 1.2em 0 !important;
+  font-style: italic !important;
+}
+#thread .msg.ai .ai-text code,
+#thread .msg.ai .ai-text pre,
+#thread .msg.ai .ai-text pre code {
+  font-family: var(--mono, ui-monospace, Menlo, monospace) !important;
+}
+#thread .msg.ai .ai-text .katex { font-family: KaTeX_Main, "Times New Roman", serif !important; }
+#thread .msg.user .bubble {
+  background: #f2f2ef !important;
+  color: #191919 !important;
+  border: 1px solid rgba(25, 25, 25, 0.08) !important;
+  border-radius: 18px 18px 4px 18px !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] #thread .msg.user .bubble {
+  background: #222222 !important;
+  color: #f0f0f0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+}
+.composer {
+  background: var(--surface, #ffffff) !important;
+  border: 1px solid var(--line-strong, rgba(25, 25, 25, 0.22)) !important;
+  box-shadow: none !important;
+}
+.composer:focus-within {
+  border-color: var(--ink, #191919) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] .composer {
+  background: #181818 !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+html[data-theme="dark"] .composer:focus-within {
+  border-color: #f0f0f0 !important;
+}
+.pg-card,
+.app-page .pg-card {
+  border: 0 !important;
+  border-top: 1px solid var(--line, rgba(25, 25, 25, 0.11)) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.zs-tool-tile {
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  border-color: var(--line, rgba(25, 25, 25, 0.11)) !important;
+}
+.zs-tool-tile-art { border-radius: 6px !important; }
+html[data-theme="dark"] #welcome .zs-orb-caption {
+  color: #9e9e9e !important;
+}
+html[data-theme="dark"] .topbar .zs-mcq-link,
+html[data-theme="dark"] .topbar #themeBtn.theme-btn,
+html[data-theme="dark"] .zs-top-newchat {
+  background: #181818 !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #f0f0f0 !important;
 }
 
 

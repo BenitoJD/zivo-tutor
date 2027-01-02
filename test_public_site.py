@@ -609,9 +609,9 @@ class PublicSiteSourceTests(unittest.TestCase):
         css = (SITE / 'assets' / 'landing.css').read_text(encoding='utf-8')
         self.assertIn('@media (prefers-color-scheme:dark)', css)
         dark = css.split('@media (prefers-color-scheme:dark)', 1)[1]
-        for token in ('--bg: #111310', '--bg-alt: #171a15', '--surface: #1a1d18', '--ink: #f2f1ea', '--muted: #a6a79d', '--granite: #151713'):
+        for token in ('--bg: #121212', '--bg-alt: #181818', '--surface: #181818', '--ink: #f0f0f0', '--muted: #9e9e9e', '--granite: #121212'):
             self.assertIn(token, dark)
-        for token in ('--bg: #f6f5f0', '--granite: #172317', '--clay: #9e4422'):
+        for token in ('--bg: #ffffff', '--granite: #191919', '--clay: #9e4422'):
             self.assertIn(token, css)
         self.assertIn('.zv-tile:hover', css)
         self.assertNotIn('#1944bd', css)

@@ -18,15 +18,15 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; background: #f6f5f0; }
-html[data-theme="dark"] { background: #111310; color-scheme: dark; }
+html { scroll-behavior: smooth; background: #ffffff; }
+html[data-theme="dark"] { background: #121212; color-scheme: dark; }
 
 body.m-land {
-  --bg: #f6f5f0;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #ecebe4;
+  --surface-2: #f7f7f5;
   --ink: #111111;
-  --muted: #5f5f59;
+  --muted: #666666;
   --rule: rgba(17, 17, 17, .09);
   --rule-strong: rgba(17, 17, 17, .17);
   --clay: #9e4422;
@@ -46,7 +46,7 @@ body.m-land {
   --glass-line: rgba(255, 255, 255, .4);
   --font: 'Inter', 'Inter Variable', 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --wrap: 1320px;
+  --wrap: 100%;
   margin: 0;
   min-height: 100vh;
   display: flex;
@@ -61,11 +61,11 @@ body.m-land {
   overflow-x: clip;
 }
 html[data-theme="dark"] body.m-land {
-  --bg: #111310;
-  --surface: #1a1d18;
-  --surface-2: #242720;
-  --ink: #f2f1ea;
-  --muted: #a5a69c;
+  --bg: #121212;
+  --surface: #181818;
+  --surface-2: #222222;
+  --ink: #f0f0f0;
+  --muted: #9e9e9e;
   --rule: rgba(255, 255, 255, .1);
   --rule-strong: rgba(255, 255, 255, .22);
   --clay: #b4532b;
@@ -525,7 +525,7 @@ html[data-theme="dark"] .tone-blue { --accent: #7fc4b3; }
 html[data-theme="dark"] .tone-green { --accent: #9cc77d; }
 html[data-theme="dark"] .tone-coral { --accent: #f09a76; }
 html[data-theme="dark"] .tone-ochre { --accent: #e2ab61; }
-html[data-theme="dark"] .tone-ink { --accent: #f2f1ea; }
+html[data-theme="dark"] .tone-ink { --accent: #f0f0f0; }
 .m-shelf-foot {
   position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 10px 12px; flex-wrap: wrap;
   margin-top: 22px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .26);
@@ -672,7 +672,7 @@ html[data-theme="dark"] .m-cta-card {
     font: inherit; font-size: 14px; font-weight: 550; text-decoration: none; cursor: pointer;
   }
   .m-nav-extra .m-nav-cta { background: #111; color: #fff; }
-  html[data-theme="dark"] .m-nav-extra .m-nav-cta { background: #f2f1ea; color: #111; }
+  html[data-theme="dark"] .m-nav-extra .m-nav-cta { background: #f0f0f0; color: #111; }
   .m-menu-btn { display: inline-flex; }
   .m-theme-label { display: none; }
   .m-hero-in { grid-template-columns: minmax(0, 1fr); align-items: start; min-height: 0; }

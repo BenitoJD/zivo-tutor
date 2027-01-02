@@ -18,15 +18,15 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; background: #f6f5f0; }
-html[data-theme="dark"] { background: #111310; color-scheme: dark; }
+html { scroll-behavior: smooth; background: #ffffff; }
+html[data-theme="dark"] { background: #121212; color-scheme: dark; }
 
 body.n-land {
-  --bg: #f6f5f0;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #ecebe4;
+  --surface-2: #f7f7f5;
   --ink: #111111;
-  --muted: #5f5f59;
+  --muted: #666666;
   --rule: rgba(17, 17, 17, .09);
   --rule-strong: rgba(17, 17, 17, .17);
   --clay: #9e4422;
@@ -43,7 +43,7 @@ body.n-land {
   --shadow-sm: 0 1px 2px rgba(17, 17, 17, .04), 0 10px 28px rgba(17, 17, 17, .06);
   --shadow-md: 0 2px 8px rgba(17, 17, 17, .05), 0 24px 60px rgba(17, 17, 17, .11);
   --font: 'Inter', 'Inter Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  --wrap: 1280px;
+  --wrap: 100%;
   margin: 0;
   min-height: 100vh;
   display: flex;
@@ -58,11 +58,11 @@ body.n-land {
   overflow-x: clip;
 }
 html[data-theme="dark"] body.n-land {
-  --bg: #111310;
-  --surface: #1a1d18;
-  --surface-2: #242720;
-  --ink: #f2f1ea;
-  --muted: #a5a69c;
+  --bg: #121212;
+  --surface: #181818;
+  --surface-2: #222222;
+  --ink: #f0f0f0;
+  --muted: #9e9e9e;
   --rule: rgba(255, 255, 255, .1);
   --rule-strong: rgba(255, 255, 255, .22);
   --clay: #b4532b;
@@ -91,11 +91,11 @@ body.n-land :where(a, button, summary):focus-visible { outline: 2px solid var(--
 
 .n-top {
   position: sticky; top: 0; z-index: 40;
-  background: rgba(246, 245, 240, .9);
+  background: rgba(255, 255, 255, .94);
   -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2);
   box-shadow: 0 1px 0 var(--rule);
 }
-html[data-theme="dark"] .n-top { background: rgba(17, 19, 16, .9); }
+html[data-theme="dark"] .n-top { background: rgba(18, 18, 18, .94); }
 .n-top-in { height: 62px; display: flex; align-items: center; gap: 14px; position: relative; }
 .n-brand {
   display: inline-flex; align-items: center; gap: 7px; text-decoration: none; color: var(--ink); flex: none;
@@ -155,7 +155,7 @@ html[data-theme="dark"] .n-btn.is-primary:hover { background: var(--clay-deep); 
 .n-btn.is-ghost { background: transparent; border-color: var(--rule-strong); color: var(--ink); }
 .n-btn.is-ghost:hover { background: var(--surface); border-color: var(--clay); color: var(--clay-ink); }
 .n-btn.is-light { background: #fff; border-color: #fff; color: #111; }
-.n-btn.is-light:hover { background: #ecebe4; border-color: #ecebe4; }
+.n-btn.is-light:hover { background: #f7f7f5; border-color: #f7f7f5; }
 .n-btn.is-glass { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .4); color: #fff; }
 .n-btn.is-glass:hover { background: rgba(255, 255, 255, .22); }
 .n-btn.is-big { min-height: 52px; padding: 0 22px; font-size: 14px; }

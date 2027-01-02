@@ -22,3 +22,12 @@ Do not rename or mimic third-party version strings that must keep their form:
 These are external or historical constraints. Never introduce a new app-owned identifier that follows their versioned style.
 
 This rule applies to everyone, human or agent, changing this repository.
+
+## Full-width fluid layouts across all resolutions
+
+Zivo pages occupy the full available viewport width across every aspect ratio and resolution (phones, tablets, laptops, desktops, ultrawides, and TVs).
+
+- Never cap page shells, navbars, footers, section wrappers, grids, callout cards, or tables with narrow centered `max-width` / `width: min(1240px, ...)` containers that leave empty side gutters.
+- Use `width: 100%; max-width: none;` on page wrappers (`.wrap`, `.zv-shell`, `.zv-wrap`, `.blog-layout`, `.ab-wrap`, `.fh-wrap`, `.m-wrap`, `.n-wrap`, `.tl-wrap`, `.site-head .wrap`, `.site-foot .wrap`) with `--max: 100%;` / `--wrap: 100%;` and compact responsive edge padding (`clamp(14px, 2vw, 32px)` desktop, `12px` mobile).
+- Never use `none` inside CSS `min()` (use `100%` or remove `min()`). Avoid double horizontal padding on nested wrappers.
+- Keep `overflow-x: clip` / zero horizontal overflow at every viewport from `320px` phones to `2560px+` ultrawides.

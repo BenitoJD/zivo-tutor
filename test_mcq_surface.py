@@ -216,7 +216,7 @@ class McqSurfaceRenderTests(unittest.TestCase):
             if name.endswith(".css"):
                 # Studio theme contract: soft grey canvas, rounded cards, clay accent, local assets only.
                 if name in ("mcq-landing.css", "mcq-app.css"):
-                    self.assertIn("#f6f5f0", text, name)
+                    self.assertIn("#ffffff", text, name)
                 self.assertIn("border-radius", text, name)
                 self.assertIn("Inter", text, name)
                 self.assertIn("#9e4422", text, name)

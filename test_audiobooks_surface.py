@@ -141,7 +141,7 @@ class AudiobooksSurfaceRenderTests(unittest.TestCase):
                 self.assertIn("border-radius", text, name)
                 self.assertIn("Inter", text, name)
                 self.assertIn("#9e4422", text, name)
-                self.assertIn("#f6f5f0", text, name)
+                self.assertIn("#ffffff", text, name)
                 self.assertNotIn("url(http", text, name)
 
     def test_audiobooks_js_supports_standalone_shell(self):

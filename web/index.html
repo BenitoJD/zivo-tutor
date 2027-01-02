@@ -9354,9 +9354,39 @@ try {
     <h1>What do you want to <em>learn?</em></h1>
     <p class="welcome-sub">Type a question or tap the orb to talk.</p>
     <div class="welcome-suggestions" role="group" aria-label="Suggested questions">
-      <button class="suggestion" type="button">Why is the sky blue?</button>
-      <button class="suggestion" type="button">Teach me basic Spanish</button>
-      <button class="suggestion" type="button">Quiz me on animals</button>
+      <button class="suggestion is-sky" type="button" data-zs-ask="Why is the sky blue?" aria-label="Ask: Why is the sky blue?">
+        <span class="sug-art" aria-hidden="true"><img src="/studio/starter-sky.webp" alt="" width="960" height="640" loading="eager" fetchpriority="high" decoding="async"></span>
+        <span class="zs-sug-scrim" aria-hidden="true"></span>
+        <span class="zs-sug-meta">
+          <span class="zs-sug-copy">
+            <span class="zs-sug-kicker">Science</span>
+            <span class="zs-sug-title">Why is the sky blue?</span>
+          </span>
+          <span class="zs-sug-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6.5l5.5 5.5L13 17.5"/></svg></span>
+        </span>
+      </button>
+      <button class="suggestion is-lang" type="button" data-zs-ask="Teach me basic Spanish" aria-label="Ask: Teach me basic Spanish">
+        <span class="sug-art" aria-hidden="true"><img src="/studio/starter-spanish.webp" alt="" width="960" height="640" loading="eager" fetchpriority="high" decoding="async"></span>
+        <span class="zs-sug-scrim" aria-hidden="true"></span>
+        <span class="zs-sug-meta">
+          <span class="zs-sug-copy">
+            <span class="zs-sug-kicker">Language</span>
+            <span class="zs-sug-title">Teach me basic Spanish</span>
+          </span>
+          <span class="zs-sug-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6.5l5.5 5.5L13 17.5"/></svg></span>
+        </span>
+      </button>
+      <button class="suggestion is-quiz" type="button" data-zs-ask="Quiz me on animals" aria-label="Ask: Quiz me on animals">
+        <span class="sug-art" aria-hidden="true"><img src="/studio/starter-animals.webp" alt="" width="960" height="640" loading="eager" fetchpriority="high" decoding="async"></span>
+        <span class="zs-sug-scrim" aria-hidden="true"></span>
+        <span class="zs-sug-meta">
+          <span class="zs-sug-copy">
+            <span class="zs-sug-kicker">Quiz</span>
+            <span class="zs-sug-title">Quiz me on animals</span>
+          </span>
+          <span class="zs-sug-go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6.5l5.5 5.5L13 17.5"/></svg></span>
+        </span>
+      </button>
     </div>
   </section>
   <section id="thread" class="thread" role="log" aria-live="off" aria-relevant="additions" aria-label="Conversation"></section>
